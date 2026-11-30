@@ -135,6 +135,7 @@ import {
   dispatchBrowserRecurringNotifications,
   dispatchManualDuePushNotifications,
 } from './utils/recurringNotifications';
+import { isLocalFileContext } from './utils/notifications';
 import {
   getFxSettings,
   saveFxSettings,
@@ -682,10 +683,18 @@ export default function App() {
     } else if (res === 'denied') {
       showToast(
         language === 'de'
-          ? 'Benachrichtigungen im Browser blockiert'
+          ? 'Benachrichtigungen blockiert: Bitte in den Browser-/App-Einstellungen freigeben'
           : language === 'en'
-            ? 'Notifications blocked in browser settings'
-            : 'Notifiche bloccate dalle impostazioni del browser'
+            ? 'Notifications blocked: please allow them in your browser/app settings'
+            : 'Notifiche bloccate: riabilitale dalle impostazioni sito del browser o app Android'
+      );
+    } else if (isLocalFileContext()) {
+      showToast(
+        language === 'de'
+          ? 'In lokaler Datei (file://) blockiert der Browser OS-Push. In-App-Banner aktiv; für Push HTTPS oder Play-App nutzen.'
+          : language === 'en'
+            ? 'Browser blocks OS Push on local file (file://). In-app banner active; use HTTPS Web App or Android App for OS Push.'
+            : 'Su file locale (file://) il browser blocca le Push di sistema: restano attivi i banner in-app. Per le Push usa la Web App HTTPS o l’App Android.'
       );
     } else {
       showToast(
@@ -775,10 +784,20 @@ export default function App() {
   }, [runScheduledAutoRecurring, recurring]);
 
   useEffect(() => {
+    if (isRecurringModalOpen) {
+      setBrowserNotifStatus(getBrowserNotificationStatus());
+    }
+  }, [isRecurringModalOpen]);
+
+  useEffect(() => {
     const onVisibility = () => {
       if (document.visibilityState === 'visible') {
+        setBrowserNotifStatus(getBrowserNotificationStatus());
         runScheduledAutoRecurring();
       }
+    };
+    const onFocus = () => {
+      setBrowserNotifStatus(getBrowserNotificationStatus());
     };
     const interval = setInterval(() => {
       if (document.visibilityState === 'visible') {
@@ -786,9 +805,11 @@ export default function App() {
       }
     }, 60000);
     document.addEventListener('visibilitychange', onVisibility);
+    window.addEventListener('focus', onFocus);
     return () => {
       clearInterval(interval);
       document.removeEventListener('visibilitychange', onVisibility);
+      window.removeEventListener('focus', onFocus);
     };
   }, [runScheduledAutoRecurring]);
 

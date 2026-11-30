@@ -35,6 +35,19 @@ function mountStandaloneApp() {
   }
 }
 
+// Register Service Worker when served over HTTP/HTTPS (e.g. Vercel / localhost) so Android Chrome Push works
+if (
+  typeof window !== 'undefined' &&
+  window.location?.protocol?.startsWith('http') &&
+  'serviceWorker' in navigator
+) {
+  navigator.serviceWorker
+    .register('/sw.js', { scope: '/' })
+    .catch(() => {
+      // Ignore if sw.js is unavailable on custom static hosts
+    });
+}
+
 if (document.readyState === 'loading') {
   document.addEventListener('DOMContentLoaded', mountStandaloneApp);
 } else {

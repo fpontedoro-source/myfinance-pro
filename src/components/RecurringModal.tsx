@@ -5,6 +5,7 @@ import { formatCurrency, getAccountDisplayName, getCurrencySymbol, formatDateEur
 import { Language, Translations, getCategoryDisplayName } from '../utils/translations';
 import { formatRecurringFrequencyLabel, getTodayIsoDate } from '../utils/recurringScheduler';
 import { BrowserNotifPermissionState } from '../utils/recurringNotifications';
+import { isLocalFileContext } from '../utils/notifications';
 import { mergeUniqueTags, normalizeTag, parseTagsInput } from '../utils/categorizationRules';
 
 interface RecurringModalProps {
@@ -173,6 +174,7 @@ export const RecurringModal: React.FC<RecurringModalProps> = ({
   const isDe = language === 'de';
   const isEn = language === 'en';
   const currencySym = getCurrencySymbol();
+  const isLocalFile = isLocalFileContext();
 
   return (
     <div className="fixed inset-0 bg-slate-950/80 backdrop-blur-sm z-50 flex items-end sm:items-center justify-center no-print">
@@ -284,11 +286,17 @@ export const RecurringModal: React.FC<RecurringModalProps> = ({
                             : isEn
                               ? 'Enable Push alerts on this phone'
                               : 'Abilita le notifiche su questo telefono'
-                          : isDe
-                            ? 'In-App-Banner aktiv'
-                            : isEn
-                              ? 'In-app banner active'
-                              : 'Push browser non disponibile (banner attivo)'}
+                          : isLocalFile
+                            ? isDe
+                              ? 'Lokale Datei (file://): OS-Push blockiert · Banner aktiv'
+                              : isEn
+                                ? 'Local file (file://): OS Push blocked · Banner active'
+                                : 'File locale (file://): Push bloccate · Banner in-app attivo'
+                            : isDe
+                              ? 'In-App-Banner aktiv'
+                              : isEn
+                                ? 'In-app banner active'
+                                : 'Push browser non disponibile (banner attivo)'}
                   </span>
                 </div>
 
@@ -309,7 +317,9 @@ export const RecurringModal: React.FC<RecurringModalProps> = ({
                       className={`px-2.5 py-1 rounded-lg text-[10px] font-bold border transition ${
                         browserNotifStatus === 'denied'
                           ? 'bg-rose-500/15 hover:bg-rose-500/25 border-rose-500/30 text-rose-300'
-                          : 'bg-indigo-500/20 hover:bg-indigo-500/30 border-indigo-500/30 text-indigo-300'
+                          : browserNotifStatus === 'unsupported'
+                            ? 'bg-amber-500/15 hover:bg-amber-500/25 border-amber-500/30 text-amber-300'
+                            : 'bg-indigo-500/20 hover:bg-indigo-500/30 border-indigo-500/30 text-indigo-300'
                       }`}
                     >
                       {browserNotifStatus === 'denied'
@@ -318,11 +328,17 @@ export const RecurringModal: React.FC<RecurringModalProps> = ({
                           : isEn
                             ? 'Push Blocked'
                             : 'Push Bloccato'
-                        : isDe
-                          ? 'Push aktivieren'
-                          : isEn
-                            ? 'Enable Push'
-                            : 'Attiva Push Telefono'}
+                        : browserNotifStatus === 'unsupported'
+                          ? isDe
+                            ? 'Info Push'
+                            : isEn
+                              ? 'Push Info'
+                              : 'Info Push'
+                          : isDe
+                            ? 'Push aktivieren'
+                            : isEn
+                              ? 'Enable Push'
+                              : 'Attiva Push Telefono'}
                     </button>
                   )}
                 </div>

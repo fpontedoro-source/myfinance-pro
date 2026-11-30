@@ -1,6 +1,11 @@
 import { Account, RecurringMovement, Transaction } from '../types/finance';
 import { formatCurrency, formatDateEuropean, getAccountDisplayName } from './formatters';
-import { sendLocalPushNotification } from './notifications';
+import {
+  getNotificationPermission,
+  isNotificationSupported,
+  requestNotificationPermission,
+  sendLocalPushNotification,
+} from './notifications';
 import { Language } from './translations';
 
 export interface AutoRecurringNotification {
@@ -64,20 +69,17 @@ export function setRecurringNotificationsEnabled(enabled: boolean): void {
 }
 
 export function getBrowserNotificationStatus(): BrowserNotifPermissionState {
-  if (typeof window === 'undefined' || typeof Notification === 'undefined') {
-    return 'unsupported';
-  }
-  return Notification.permission as BrowserNotifPermissionState;
+  return getNotificationPermission() as BrowserNotifPermissionState;
 }
 
 export async function requestBrowserNotificationPermission(
   language: Language = 'it'
 ): Promise<BrowserNotifPermissionState> {
-  if (typeof window === 'undefined' || typeof Notification === 'undefined') {
+  if (!isNotificationSupported()) {
     return 'unsupported';
   }
   try {
-    const permission = await Notification.requestPermission();
+    const permission = await requestNotificationPermission();
     if (permission === 'granted') {
       const title = 'MyFinance Pro';
       const body =
@@ -234,8 +236,7 @@ export async function dispatchBrowserRecurringNotifications(
     // ignore vibration errors
   }
 
-  if (typeof window === 'undefined' || typeof Notification === 'undefined') return;
-  if (Notification.permission !== 'granted') return;
+  if (!isNotificationSupported() || getNotificationPermission() !== 'granted') return;
 
   for (const item of pushableItems.slice(0, 3)) {
     const accName = getAccountDisplayName(item.account, accounts);
@@ -286,8 +287,16 @@ export async function dispatchManualDuePushNotifications(
   language: Language
 ): Promise<void> {
   if (dueRules.length === 0) return;
-  if (typeof window === 'undefined' || typeof Notification === 'undefined') return;
-  if (Notification.permission !== 'granted') return;
+
+  try {
+    if (typeof navigator !== 'undefined' && typeof navigator.vibrate === 'function') {
+      navigator.vibrate([120, 60, 120]);
+    }
+  } catch {
+    // ignore vibration errors
+  }
+
+  if (!isNotificationSupported() || getNotificationPermission() !== 'granted') return;
 
   let sentMap: Record<string, string> = {};
   try {

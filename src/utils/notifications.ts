@@ -24,17 +24,36 @@ export const DEFAULT_REMINDER_SETTINGS: ReminderSettings = {
 
 const STORAGE_KEY = 'myfinance_reminder_settings_v1';
 
+export function isLocalFileContext(): boolean {
+  if (typeof window === 'undefined') return false;
+  const proto = window.location?.protocol || '';
+  if (proto === 'file:' || proto === 'content:') return true;
+  if (window.isSecureContext === false) return true;
+  return false;
+}
+
 export function isNotificationSupported(): boolean {
-  return typeof window !== 'undefined' && 'Notification' in window;
+  if (typeof window === 'undefined') return false;
+  if (isLocalFileContext()) return false;
+  return 'Notification' in window;
 }
 
 export function isServiceWorkerSupported(): boolean {
-  return typeof window !== 'undefined' && 'serviceWorker' in navigator;
+  return (
+    typeof window !== 'undefined' &&
+    !isLocalFileContext() &&
+    window.location?.protocol?.startsWith('http') &&
+    'serviceWorker' in navigator
+  );
 }
 
 export function getNotificationPermission(): NotificationPermission | 'unsupported' {
   if (!isNotificationSupported()) return 'unsupported';
-  return Notification.permission;
+  try {
+    return Notification.permission;
+  } catch {
+    return 'unsupported';
+  }
 }
 
 export async function requestNotificationPermission(): Promise<NotificationPermission | 'unsupported'> {
@@ -44,7 +63,11 @@ export async function requestNotificationPermission(): Promise<NotificationPermi
     return permission;
   } catch (err) {
     console.warn('Errore durante la richiesta permessi notifiche:', err);
-    return Notification.permission;
+    try {
+      return Notification.permission;
+    } catch {
+      return 'unsupported';
+    }
   }
 }
 
@@ -94,8 +117,31 @@ export function calculateMsUntilTime(timeStr: string): number {
   return target.getTime() - now.getTime();
 }
 
+async function resolveActiveServiceWorkerRegistration(): Promise<ServiceWorkerRegistration | undefined> {
+  if (!isServiceWorkerSupported()) return undefined;
+  try {
+    let reg = await navigator.serviceWorker.getRegistration();
+    if (!reg) {
+      reg = await Promise.race([
+        navigator.serviceWorker.register('/sw.js', { scope: '/' }),
+        new Promise<undefined>((resolve) => setTimeout(() => resolve(undefined), 1500)),
+      ]);
+    }
+    if (reg && !reg.active) {
+      await Promise.race([
+        navigator.serviceWorker.ready,
+        new Promise<undefined>((resolve) => setTimeout(() => resolve(undefined), 1500)),
+      ]);
+      reg = (await navigator.serviceWorker.getRegistration()) || reg;
+    }
+    return reg;
+  } catch {
+    return undefined;
+  }
+}
+
 /**
- * Triggers a notification via Service Worker registration if available,
+ * Triggers a notification via Service Worker registration if available (without hanging),
  * with standard Notification constructor fallback.
  */
 export async function sendLocalPushNotification(
@@ -107,7 +153,7 @@ export async function sendLocalPushNotification(
   }
 
   // Ensure permission
-  let permission: NotificationPermission | 'unsupported' = Notification.permission;
+  let permission: NotificationPermission | 'unsupported' = getNotificationPermission();
   if (permission === 'default') {
     permission = await requestNotificationPermission();
   }
@@ -125,20 +171,18 @@ export async function sendLocalPushNotification(
     ...options,
   };
 
-  // Try Service Worker registration first (standard for PWAs on Android & Desktop)
-  if (isServiceWorkerSupported()) {
+  // Try Service Worker registration first (required for PWAs on Android Chrome), never hang if absent
+  const reg = await resolveActiveServiceWorkerRegistration();
+  if (reg && 'showNotification' in reg) {
     try {
-      const reg = await navigator.serviceWorker.ready;
-      if (reg && 'showNotification' in reg) {
-        await reg.showNotification(title, notificationOptions as NotificationOptions);
-        return true;
-      }
+      await reg.showNotification(title, notificationOptions as NotificationOptions);
+      return true;
     } catch (swErr) {
       console.warn('Service Worker showNotification non riuscito, fallback a new Notification:', swErr);
     }
   }
 
-  // Fallback to Window Notification API
+  // Fallback to Window Notification API (works on Desktop Chrome/Firefox/Edge/Safari even without SW)
   try {
     new Notification(title, notificationOptions as NotificationOptions);
     return true;
