@@ -1,10 +1,13 @@
-import { Account, Transaction } from '../types/finance';
+import { Account, RecurringMovement, Transaction } from '../types/finance';
 import { formatCurrency, formatDateEuropean, getAccountDisplayName } from './formatters';
+import { sendLocalPushNotification } from './notifications';
 import { Language } from './translations';
 
 export interface AutoRecurringNotification {
   id: string;
   transactionId: string;
+  ruleId?: string;
+  pushEnabled?: boolean;
   type: 'EXPENSE' | 'INCOME';
   description: string;
   amount: number;
@@ -17,6 +20,7 @@ export interface AutoRecurringNotification {
 
 const PENDING_AUTO_NOTIFS_KEY = 'myfinance_auto_recurring_notifs_v1';
 const AUTO_NOTIFS_ENABLED_KEY = 'myfinance_auto_recurring_notif_enabled_v1';
+const MANUAL_DUE_PUSH_SENT_KEY = 'myfinance_manual_due_push_sent_v1';
 
 export type BrowserNotifPermissionState = 'granted' | 'denied' | 'default' | 'unsupported';
 
@@ -78,19 +82,17 @@ export async function requestBrowserNotificationPermission(
       const title = 'MyFinance Pro';
       const body =
         language === 'de'
-          ? 'Benachrichtigungen für automatische Dauerbuchungen aktiviert.'
+          ? 'Push-Benachrichtigungen auf dem Smartphone für Fälligkeiten aktiviert.'
           : language === 'en'
-            ? 'Notifications for automatic scheduled bills enabled.'
-            : 'Notifiche attive per le registrazioni automatiche dello scadenzario.';
-      try {
-        new Notification(title, {
-          body,
-          icon: '/pwa-192x192.png',
-          tag: 'myfinance-notif-enabled',
-        });
-      } catch {
-        // Ignore in restricted webviews where Notification constructor throws
-      }
+            ? 'Phone push notifications enabled for scheduled bills.'
+            : 'Push sul telefono attivate per le scadenze dello scadenzario.';
+      await sendLocalPushNotification(title, {
+        body,
+        icon: '/pwa-192x192.png',
+        badge: '/pwa-192x192.png',
+        tag: 'myfinance-notif-enabled',
+        vibrate: [120, 60, 120],
+      });
     }
     return permission as BrowserNotifPermissionState;
   } catch {
@@ -98,9 +100,36 @@ export async function requestBrowserNotificationPermission(
   }
 }
 
+export async function sendTestRecurringPushNotification(
+  language: Language = 'it'
+): Promise<boolean> {
+  const title =
+    language === 'de'
+      ? 'MyFinance Pro · Test-Benachrichtigung'
+      : language === 'en'
+        ? 'MyFinance Pro · Test Notification'
+        : 'MyFinance Pro · Push di Prova';
+  const body =
+    language === 'de'
+      ? 'Die Push-Benachrichtigungen für deinen Terminplaner funktionieren auf diesem Gerät!'
+      : language === 'en'
+        ? 'Scheduled bills push notifications are working properly on your phone!'
+        : 'Le notifiche Push dello Scadenzario funzionano correttamente sul tuo telefono!';
+
+  return sendLocalPushNotification(title, {
+    body,
+    icon: '/pwa-192x192.png',
+    badge: '/pwa-192x192.png',
+    tag: 'myfinance-recurring-test-push',
+    renotify: true,
+    vibrate: [150, 80, 150],
+  });
+}
+
 export function buildAutoRecurringNotificationsFromTransactions(
   generatedTransactions: Transaction[],
-  accounts: Account[]
+  accounts: Account[],
+  recurringRules: RecurringMovement[] = []
 ): AutoRecurringNotification[] {
   const nowIso = new Date().toISOString();
   return generatedTransactions
@@ -111,9 +140,12 @@ export function buildAutoRecurringNotificationsFromTransactions(
       const matchedAcc = accounts.find(
         (a) => a.id === tx.account || a.name === tx.account
       );
+      const matchedRule = recurringRules.find((r) => tx.id.startsWith(`auto_${r.id}_`));
       return {
         id: `notif_${tx.id}`,
         transactionId: tx.id,
+        ruleId: matchedRule?.id,
+        pushEnabled: matchedRule ? matchedRule.pushNotification !== false : true,
         type: tx.type,
         description: tx.description,
         amount: tx.amount,
@@ -191,7 +223,8 @@ export async function dispatchBrowserRecurringNotifications(
   accounts: Account[],
   language: Language
 ): Promise<void> {
-  if (items.length === 0) return;
+  const pushableItems = items.filter((item) => item.pushEnabled !== false);
+  if (pushableItems.length === 0) return;
 
   try {
     if (typeof navigator !== 'undefined' && typeof navigator.vibrate === 'function') {
@@ -204,7 +237,7 @@ export async function dispatchBrowserRecurringNotifications(
   if (typeof window === 'undefined' || typeof Notification === 'undefined') return;
   if (Notification.permission !== 'granted') return;
 
-  for (const item of items.slice(0, 3)) {
+  for (const item of pushableItems.slice(0, 3)) {
     const accName = getAccountDisplayName(item.account, accounts);
     const sign = item.type === 'EXPENSE' ? '-' : '+';
     const amountFormatted = `${sign}${formatCurrency(item.amount, true, item.currency)}`;
@@ -236,26 +269,77 @@ export async function dispatchBrowserRecurringNotifications(
             ? `Hai un movimento in uscita: ${item.description} (${amountFormatted}) su ${accName} · ${formattedDate}`
             : `Hai un movimento in entrata: ${item.description} (${amountFormatted}) su ${accName} · ${formattedDate}`;
 
-    const options: NotificationOptions = {
+    await sendLocalPushNotification(title, {
       body,
       icon: '/pwa-192x192.png',
       badge: '/pwa-192x192.png',
       tag: item.id,
-    };
+      renotify: true,
+      vibrate: [150, 80, 150],
+    });
+  }
+}
 
+export async function dispatchManualDuePushNotifications(
+  dueRules: RecurringMovement[],
+  accounts: Account[],
+  language: Language
+): Promise<void> {
+  if (dueRules.length === 0) return;
+  if (typeof window === 'undefined' || typeof Notification === 'undefined') return;
+  if (Notification.permission !== 'granted') return;
+
+  let sentMap: Record<string, string> = {};
+  try {
+    const raw = localStorage.getItem(MANUAL_DUE_PUSH_SENT_KEY);
+    if (raw) sentMap = JSON.parse(raw) || {};
+  } catch {
+    sentMap = {};
+  }
+
+  let updated = false;
+  for (const rule of dueRules.slice(0, 3)) {
+    const dueKey = `${rule.id}_${rule.nextDueDate || ''}`;
+    if (sentMap[rule.id] === dueKey) continue;
+
+    const accName = getAccountDisplayName(rule.account, accounts);
+    const sign = rule.type === 'EXPENSE' ? '-' : '+';
+    const amountFormatted = `${sign}${formatCurrency(rule.amount, true)}`;
+    const dueFormatted = rule.nextDueDate ? formatDateEuropean(rule.nextDueDate) : '';
+
+    const title =
+      language === 'de'
+        ? 'Scadenzario: Fällige Erinnerung'
+        : language === 'en'
+          ? 'Scheduler: Bill Due Reminder'
+          : 'Scadenzario: Scadenza in arrivo';
+    const body =
+      language === 'de'
+        ? `${rule.description} (${amountFormatted}) auf ${accName} · ${dueFormatted}`
+        : language === 'en'
+          ? `${rule.description} (${amountFormatted}) on ${accName} · ${dueFormatted}`
+          : `${rule.description} (${amountFormatted}) su ${accName} · ${dueFormatted}`;
+
+    const ok = await sendLocalPushNotification(title, {
+      body,
+      icon: '/pwa-192x192.png',
+      badge: '/pwa-192x192.png',
+      tag: `due_${dueKey}`,
+      renotify: true,
+      vibrate: [150, 80, 150],
+    });
+
+    if (ok) {
+      sentMap[rule.id] = dueKey;
+      updated = true;
+    }
+  }
+
+  if (updated) {
     try {
-      if (typeof navigator !== 'undefined' && 'serviceWorker' in navigator && navigator.serviceWorker.controller) {
-        const reg = await navigator.serviceWorker.ready;
-        await reg.showNotification(title, options);
-      } else {
-        new Notification(title, options);
-      }
+      localStorage.setItem(MANUAL_DUE_PUSH_SENT_KEY, JSON.stringify(sentMap));
     } catch {
-      try {
-        new Notification(title, options);
-      } catch {
-        // ignore restricted environments (e.g. file:// standalone Android WebView)
-      }
+      // ignore
     }
   }
 }

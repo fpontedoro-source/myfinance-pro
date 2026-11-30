@@ -88,6 +88,7 @@ export function processAutoRecurringMovements(
           amount: rule.amount,
           description: rule.description,
           notes: `Auto (${freq.toLowerCase()})`,
+          tags: rule.tags && rule.tags.length > 0 ? [...rule.tags] : undefined,
         });
         lastApplied = dueDate;
         changed = true;
@@ -113,6 +114,19 @@ export function processAutoRecurringMovements(
   }
 
   return { updatedRecurring, generatedTransactions };
+}
+
+export function getDueManualRecurringForPush(
+  recurringList: RecurringMovement[],
+  todayStr: string = getTodayIsoDate()
+): RecurringMovement[] {
+  return recurringList.filter(
+    (rule) =>
+      !rule.autoExecute &&
+      rule.pushNotification !== false &&
+      isValidIsoDate(rule.nextDueDate) &&
+      rule.nextDueDate <= todayStr
+  );
 }
 
 export interface ScheduledRecurringView {

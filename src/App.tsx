@@ -14,6 +14,8 @@ import {
   PlusCircle,
   TrendingUp,
   AlertTriangle,
+  BellRing,
+  BellOff,
 } from 'lucide-react';
 import {
   Account,
@@ -113,6 +115,7 @@ import {
 import {
   processAutoRecurringMovements,
   getScheduledRecurringItems,
+  getDueManualRecurringForPush,
   advanceRecurringDate,
   getTodayIsoDate,
   formatDueStatusLabel,
@@ -126,9 +129,11 @@ import {
   setRecurringNotificationsEnabled,
   getBrowserNotificationStatus,
   requestBrowserNotificationPermission,
+  sendTestRecurringPushNotification,
   buildAutoRecurringNotificationsFromTransactions,
   getAutoRecurringToastMessage,
   dispatchBrowserRecurringNotifications,
+  dispatchManualDuePushNotifications,
 } from './utils/recurringNotifications';
 import {
   getFxSettings,
@@ -693,6 +698,28 @@ export default function App() {
     }
   };
 
+  const handleTestRecurringPushNotification = async () => {
+    const sent = await sendTestRecurringPushNotification(language);
+    setBrowserNotifStatus(getBrowserNotificationStatus());
+    if (sent) {
+      showToast(
+        language === 'de'
+          ? 'Test-Push an dein Smartphone gesendet!'
+          : language === 'en'
+            ? 'Test push sent to your phone!'
+            : 'Push di prova inviata al telefono!'
+      );
+    } else {
+      showToast(
+        language === 'de'
+          ? 'Push konnte nicht gesendet werden. Prüfe die Berechtigung.'
+          : language === 'en'
+            ? 'Could not send push. Check phone notification permissions.'
+            : 'Impossibile inviare la Push. Controlla i permessi notifiche sul telefono.'
+      );
+    }
+  };
+
   // Execute due automatic recurring movements safely after storage hydration & auth unlock
   const runScheduledAutoRecurring = useCallback(() => {
     if (!isStorageHydrated || showAuthGate) return;
@@ -707,7 +734,8 @@ export default function App() {
 
       const newNotifs = buildAutoRecurringNotificationsFromTransactions(
         generatedTransactions,
-        accountsRef.current
+        accountsRef.current,
+        recurringRef.current
       );
 
       if (recurringNotifEnabledRef.current && newNotifs.length > 0) {
@@ -732,6 +760,13 @@ export default function App() {
       }
     } else if (updatedRecurring !== recurringRef.current) {
       setRecurring(updatedRecurring);
+    }
+
+    if (recurringNotifEnabledRef.current) {
+      const dueManual = getDueManualRecurringForPush(updatedRecurring, todayStr);
+      if (dueManual.length > 0) {
+        dispatchManualDuePushNotifications(dueManual, accountsRef.current, language);
+      }
     }
   }, [isStorageHydrated, showAuthGate, language]);
 
@@ -1027,8 +1062,8 @@ export default function App() {
   const effectiveNetWorth = unifiedNetWorth.totalUnified + debtCreditSummary.netAdjustment;
 
   const availableTags = useMemo(
-    () => collectAllUsedTags(transactions, categoryRules),
-    [transactions, categoryRules]
+    () => collectAllUsedTags(transactions, categoryRules, recurring),
+    [transactions, categoryRules, recurring]
   );
 
   const monthlyForecast = useMemo(
@@ -1876,6 +1911,7 @@ export default function App() {
           category: item.category,
           amount: item.amount,
           description: item.description,
+          tags: item.tags && item.tags.length > 0 ? [...item.tags] : undefined,
         };
 
         setTransactions((prev) => [newTx, ...prev]);
@@ -1957,6 +1993,7 @@ export default function App() {
           category: r.category,
           amount: r.amount,
           description: r.description,
+          tags: r.tags && r.tags.length > 0 ? [...r.tags] : undefined,
         }));
 
         setTransactions((prev) => [...newItems, ...prev]);
@@ -2964,6 +3001,17 @@ export default function App() {
                                       <span>Auto</span>
                                     </span>
                                   )}
+                                  {rule.pushNotification !== false ? (
+                                    <BellRing
+                                      className="w-3 h-3 text-indigo-400 flex-shrink-0"
+                                      aria-label="Push ON"
+                                    />
+                                  ) : (
+                                    <BellOff
+                                      className="w-3 h-3 text-slate-600 flex-shrink-0"
+                                      aria-label="Push OFF"
+                                    />
+                                  )}
                                 </div>
                                 <div className="text-[11px] text-slate-400 mt-0.5 truncate">
                                   <span className={isUrgent ? 'text-amber-300 font-semibold' : 'text-cyan-300'}>
@@ -2974,6 +3022,18 @@ export default function App() {
                                   {' · '}
                                   <span>{getAccountDisplayName(rule.account, accounts)}</span>
                                 </div>
+                                {rule.tags && rule.tags.length > 0 && (
+                                  <div className="flex flex-wrap gap-1 mt-1">
+                                    {rule.tags.slice(0, 3).map((tg) => (
+                                      <span
+                                        key={tg}
+                                        className="px-1.5 py-0.5 rounded bg-cyan-500/10 border border-cyan-500/20 text-cyan-300 text-[9px] font-medium"
+                                      >
+                                        #{tg}
+                                      </span>
+                                    ))}
+                                  </div>
+                                )}
                               </div>
                             </div>
 
@@ -3334,6 +3394,7 @@ export default function App() {
         recurring={recurring}
         accounts={accounts}
         categories={categories}
+        availableTags={availableTags}
         onSaveRecurring={handleSaveRecurring}
         onDeleteRecurring={handleDeleteRecurring}
         onApplyRecurring={handleApplyRecurring}
@@ -3342,6 +3403,7 @@ export default function App() {
         onToggleNotifications={handleToggleRecurringNotifications}
         browserNotifStatus={browserNotifStatus}
         onEnableBrowserNotifications={handleEnableBrowserNotifications}
+        onTestPushNotification={handleTestRecurringPushNotification}
         language={language}
         t={t}
       />

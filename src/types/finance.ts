@@ -38,6 +38,7 @@ export interface RecurringMovement {
   category: string;
   frequency?: RecurringFrequency;
   autoExecute?: boolean;
+  pushNotification?: boolean;
   nextDueDate?: string;
   lastAppliedDate?: string;
   tags?: string[];

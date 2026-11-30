@@ -1,10 +1,11 @@
 import React, { useState, useMemo, useRef, useEffect } from 'react';
-import { Repeat, Play, Pencil, Trash2, X, Search, AlertTriangle, CalendarClock, Zap, BellRing, BellOff } from 'lucide-react';
+import { Repeat, Play, Pencil, Trash2, X, Search, AlertTriangle, CalendarClock, Zap, BellRing, BellOff, Smartphone } from 'lucide-react';
 import { Account, RecurringFrequency, RecurringMovement } from '../types/finance';
 import { formatCurrency, getAccountDisplayName, getCurrencySymbol, formatDateEuropean } from '../utils/formatters';
 import { Language, Translations, getCategoryDisplayName } from '../utils/translations';
 import { formatRecurringFrequencyLabel, getTodayIsoDate } from '../utils/recurringScheduler';
 import { BrowserNotifPermissionState } from '../utils/recurringNotifications';
+import { mergeUniqueTags, normalizeTag, parseTagsInput } from '../utils/categorizationRules';
 
 interface RecurringModalProps {
   isOpen: boolean;
@@ -12,6 +13,7 @@ interface RecurringModalProps {
   recurring: RecurringMovement[];
   accounts: Account[];
   categories: string[];
+  availableTags?: string[];
   onSaveRecurring: (item: RecurringMovement) => void;
   onDeleteRecurring: (id: string) => void;
   onApplyRecurring: (id: string) => void;
@@ -20,6 +22,7 @@ interface RecurringModalProps {
   onToggleNotifications?: () => void;
   browserNotifStatus?: BrowserNotifPermissionState;
   onEnableBrowserNotifications?: () => void;
+  onTestPushNotification?: () => void;
   language?: Language;
   t?: Translations;
 }
@@ -30,6 +33,7 @@ export const RecurringModal: React.FC<RecurringModalProps> = ({
   recurring,
   accounts,
   categories,
+  availableTags = [],
   onSaveRecurring,
   onDeleteRecurring,
   onApplyRecurring,
@@ -38,6 +42,7 @@ export const RecurringModal: React.FC<RecurringModalProps> = ({
   onToggleNotifications,
   browserNotifStatus = 'unsupported',
   onEnableBrowserNotifications,
+  onTestPushNotification,
   language = 'it',
   t,
 }) => {
@@ -50,6 +55,9 @@ export const RecurringModal: React.FC<RecurringModalProps> = ({
   const [frequency, setFrequency] = useState<RecurringFrequency>('MONTHLY');
   const [nextDueDate, setNextDueDate] = useState(getTodayIsoDate());
   const [autoExecute, setAutoExecute] = useState(true);
+  const [pushNotification, setPushNotification] = useState(true);
+  const [tags, setTags] = useState<string[]>([]);
+  const [tagDraft, setTagDraft] = useState('');
   const [searchQuery, setSearchQuery] = useState('');
   const [formError, setFormError] = useState<string | null>(null);
   const scrollContainerRef = useRef<HTMLDivElement | null>(null);
@@ -65,6 +73,9 @@ export const RecurringModal: React.FC<RecurringModalProps> = ({
     setFrequency('MONTHLY');
     setNextDueDate(getTodayIsoDate());
     setAutoExecute(true);
+    setPushNotification(true);
+    setTags([]);
+    setTagDraft('');
     setFormError(null);
   };
 
@@ -86,6 +97,9 @@ export const RecurringModal: React.FC<RecurringModalProps> = ({
     setFrequency(rec.frequency || 'MONTHLY');
     setNextDueDate(rec.nextDueDate || getTodayIsoDate());
     setAutoExecute(Boolean(rec.autoExecute));
+    setPushNotification(rec.pushNotification !== false);
+    setTags(rec.tags || []);
+    setTagDraft('');
 
     if (scrollContainerRef.current) {
       scrollContainerRef.current.scrollTo({ top: 0, behavior: 'smooth' });
@@ -119,6 +133,8 @@ export const RecurringModal: React.FC<RecurringModalProps> = ({
           : 'Movimento Ricorrente';
 
     const existingRule = editingId ? recurring.find((r) => r.id === editingId) : undefined;
+    const pendingDraftTags = parseTagsInput(tagDraft);
+    const finalTags = mergeUniqueTags(tags, pendingDraftTags);
 
     onSaveRecurring({
       id: editingId || Date.now().toString(),
@@ -129,23 +145,26 @@ export const RecurringModal: React.FC<RecurringModalProps> = ({
       category: category || categories[0] || '',
       frequency,
       autoExecute,
+      pushNotification,
       nextDueDate: nextDueDate || getTodayIsoDate(),
       lastAppliedDate: existingRule?.lastAppliedDate,
+      tags: finalTags.length > 0 ? finalTags : undefined,
     });
 
     resetForm();
   };
 
-  // Filter models by name (description), category (raw or localized), or account
+  // Filter models by name (description), category (raw or localized), account, or tag
   const filteredRecurring = useMemo(() => {
-    const q = searchQuery.toLowerCase().trim();
+    const q = searchQuery.toLowerCase().trim().replace(/^#/, '');
     if (!q) return recurring;
     return recurring.filter(
       (rec) =>
         rec.description.toLowerCase().includes(q) ||
         rec.category.toLowerCase().includes(q) ||
         getCategoryDisplayName(rec.category, language).toLowerCase().includes(q) ||
-        rec.account.toLowerCase().includes(q)
+        rec.account.toLowerCase().includes(q) ||
+        (rec.tags || []).some((tg) => tg.toLowerCase().includes(q))
     );
   }, [recurring, searchQuery, language]);
 
@@ -183,70 +202,56 @@ export const RecurringModal: React.FC<RecurringModalProps> = ({
 
         <div ref={scrollContainerRef} className="flex-1 overflow-y-auto space-y-3 no-scrollbar pr-1">
 
-        {/* Auto-Execution Notification Settings Bar */}
+        {/* Auto-Execution & Phone Push Notification Settings Bar */}
         {onToggleNotifications && (
-          <div className="mb-3 p-2.5 rounded-2xl bg-slate-950 border border-slate-800 flex items-center justify-between gap-2">
-            <button
-              type="button"
-              onClick={onToggleNotifications}
-              className="flex items-center gap-2 min-w-0 flex-1 text-left"
-            >
-              <div
-                className={`p-1.5 rounded-lg flex-shrink-0 ${
-                  notificationsEnabled
-                    ? 'bg-amber-500/15 text-amber-300'
-                    : 'bg-slate-800 text-slate-500'
-                }`}
-              >
-                {notificationsEnabled ? (
-                  <BellRing className="w-3.5 h-3.5" />
-                ) : (
-                  <BellOff className="w-3.5 h-3.5" />
-                )}
-              </div>
-              <div className="min-w-0">
-                <div className="text-[11px] font-bold text-slate-200 truncate">
-                  {isDe
-                    ? 'Benachrichtigung bei Fälligkeit'
-                    : isEn
-                      ? 'Notify on auto-record'
-                      : 'Notifica alla registrazione'}
-                </div>
-                <div className="text-[10px] text-slate-400 truncate">
-                  {notificationsEnabled
-                    ? isDe
-                      ? 'Meldet automatisch Ausgaben & Einnahmen'
-                      : isEn
-                        ? 'Alerts for outgoing & incoming auto entries'
-                        : 'Avvisa se hai movimenti in uscita o in entrata'
-                    : isDe
-                      ? 'Stumm (nur im Verlauf)'
-                      : isEn
-                        ? 'Muted (recorded silently)'
-                        : 'Disattivata (registra senza avviso)'}
-                </div>
-              </div>
-            </button>
-
-            <div className="flex items-center gap-1.5 flex-shrink-0">
-              {notificationsEnabled && browserNotifStatus === 'default' && onEnableBrowserNotifications && (
-                <button
-                  type="button"
-                  onClick={onEnableBrowserNotifications}
-                  className="px-2 py-1 rounded-lg bg-indigo-500/20 hover:bg-indigo-500/30 border border-indigo-500/30 text-indigo-300 text-[10px] font-bold transition"
-                >
-                  {isDe ? 'Push aktivieren' : isEn ? 'Device Push' : 'Push Dispositivo'}
-                </button>
-              )}
-              {notificationsEnabled && browserNotifStatus === 'granted' && (
-                <span className="px-2 py-0.5 rounded-md bg-emerald-500/15 border border-emerald-500/30 text-emerald-300 text-[10px] font-semibold">
-                  {isDe ? 'Push AN' : isEn ? 'Push ON' : 'Push ON'}
-                </span>
-              )}
+          <div className="mb-3 p-2.5 rounded-2xl bg-slate-950 border border-slate-800 space-y-2">
+            <div className="flex items-center justify-between gap-2">
               <button
                 type="button"
                 onClick={onToggleNotifications}
-                className={`px-2 py-1 rounded-lg text-[10px] font-bold border transition ${
+                className="flex items-center gap-2 min-w-0 flex-1 text-left"
+              >
+                <div
+                  className={`p-1.5 rounded-lg flex-shrink-0 ${
+                    notificationsEnabled
+                      ? 'bg-amber-500/15 text-amber-300'
+                      : 'bg-slate-800 text-slate-500'
+                  }`}
+                >
+                  {notificationsEnabled ? (
+                    <BellRing className="w-3.5 h-3.5" />
+                  ) : (
+                    <BellOff className="w-3.5 h-3.5" />
+                  )}
+                </div>
+                <div className="min-w-0">
+                  <div className="text-[11px] font-bold text-slate-200 truncate">
+                    {isDe
+                      ? 'Benachrichtigung bei Fälligkeit'
+                      : isEn
+                        ? 'Notify on due date'
+                        : 'Notifica & Push sul Telefono'}
+                  </div>
+                  <div className="text-[10px] text-slate-400 truncate">
+                    {notificationsEnabled
+                      ? isDe
+                        ? 'Meldet automatisch Ausgaben & Fälligkeiten'
+                        : isEn
+                          ? 'Alerts for auto entries & due dates'
+                          : 'Avvisa su scadenze e registrazioni automatiche'
+                      : isDe
+                        ? 'Stumm (nur im Verlauf)'
+                        : isEn
+                          ? 'Muted (recorded silently)'
+                          : 'Disattivata (registra senza avviso)'}
+                  </div>
+                </div>
+              </button>
+
+              <button
+                type="button"
+                onClick={onToggleNotifications}
+                className={`px-2.5 py-1 rounded-lg text-[10px] font-bold border transition flex-shrink-0 ${
                   notificationsEnabled
                     ? 'bg-emerald-500/15 border-emerald-500/30 text-emerald-300'
                     : 'bg-slate-800 border-slate-700 text-slate-400'
@@ -255,6 +260,74 @@ export const RecurringModal: React.FC<RecurringModalProps> = ({
                 {notificationsEnabled ? 'ON' : 'OFF'}
               </button>
             </div>
+
+            {notificationsEnabled && (
+              <div className="flex items-center justify-between gap-2 pt-1.5 border-t border-slate-800/80">
+                <div className="flex items-center gap-1.5 min-w-0 text-[10px] text-slate-400">
+                  <Smartphone className="w-3.5 h-3.5 text-indigo-400 flex-shrink-0" />
+                  <span className="truncate">
+                    {browserNotifStatus === 'granted'
+                      ? isDe
+                        ? 'Smartphone-Push aktiv'
+                        : isEn
+                          ? 'Phone Push active'
+                          : 'Push sul Telefono attive'
+                      : browserNotifStatus === 'denied'
+                        ? isDe
+                          ? 'In Browser-Einstellungen blockiert'
+                          : isEn
+                            ? 'Blocked in phone/browser settings'
+                            : 'Bloccate nelle impostazioni telefono'
+                        : browserNotifStatus === 'default'
+                          ? isDe
+                            ? 'Push auf diesem Gerät aktivieren'
+                            : isEn
+                              ? 'Enable Push alerts on this phone'
+                              : 'Abilita le notifiche su questo telefono'
+                          : isDe
+                            ? 'In-App-Banner aktiv'
+                            : isEn
+                              ? 'In-app banner active'
+                              : 'Push browser non disponibile (banner attivo)'}
+                  </span>
+                </div>
+
+                <div className="flex items-center gap-1.5 flex-shrink-0">
+                  {browserNotifStatus === 'granted' && onTestPushNotification && (
+                    <button
+                      type="button"
+                      onClick={onTestPushNotification}
+                      className="px-2.5 py-1 rounded-lg bg-indigo-500/20 hover:bg-indigo-500/30 border border-indigo-500/30 text-indigo-300 text-[10px] font-bold transition"
+                    >
+                      {isDe ? 'Push testen' : isEn ? 'Test Push' : 'Test Push'}
+                    </button>
+                  )}
+                  {browserNotifStatus !== 'granted' && onEnableBrowserNotifications && (
+                    <button
+                      type="button"
+                      onClick={onEnableBrowserNotifications}
+                      className={`px-2.5 py-1 rounded-lg text-[10px] font-bold border transition ${
+                        browserNotifStatus === 'denied'
+                          ? 'bg-rose-500/15 hover:bg-rose-500/25 border-rose-500/30 text-rose-300'
+                          : 'bg-indigo-500/20 hover:bg-indigo-500/30 border-indigo-500/30 text-indigo-300'
+                      }`}
+                    >
+                      {browserNotifStatus === 'denied'
+                        ? isDe
+                          ? 'Push blockiert'
+                          : isEn
+                            ? 'Push Blocked'
+                            : 'Push Bloccato'
+                        : isDe
+                          ? 'Push aktivieren'
+                          : isEn
+                            ? 'Enable Push'
+                            : 'Attiva Push Telefono'}
+                    </button>
+                  )}
+                </div>
+              </div>
+            )}
           </div>
         )}
 
@@ -409,30 +482,151 @@ export const RecurringModal: React.FC<RecurringModalProps> = ({
             </div>
           </div>
 
-          {/* Auto-Execute Toggle */}
-          <button
-            type="button"
-            onClick={() => setAutoExecute((v) => !v)}
-            className={`w-full px-3 py-2 rounded-xl border text-xs flex items-center justify-between transition ${
-              autoExecute
-                ? 'bg-emerald-500/10 border-emerald-500/30 text-emerald-300'
-                : 'bg-slate-900 border-slate-800 text-slate-400'
-            }`}
-          >
-            <span className="flex items-center gap-2 font-semibold">
-              <Zap className={`w-3.5 h-3.5 ${autoExecute ? 'text-emerald-400' : 'text-slate-500'}`} />
-              <span>
-                {isDe
-                  ? 'Automatisch bei Fälligkeit buchen'
-                  : isEn
-                    ? 'Auto-record on due date'
-                    : 'Registra automaticamente alla scadenza'}
+          {/* Tag (#) Input */}
+          <div>
+            <div className="flex items-center justify-between mb-1">
+              <label className="block text-[10px] text-slate-400">
+                {isDe ? 'Tags (#)' : isEn ? 'Tags (#)' : 'Tag (#)'}
+              </label>
+              <span className="text-[10px] text-slate-500">
+                {isDe ? 'Optional' : isEn ? 'Optional' : 'Opzionale'}
               </span>
-            </span>
-            <span className="text-[11px] font-bold">
-              {autoExecute ? 'ON' : 'OFF'}
-            </span>
-          </button>
+            </div>
+
+            {tags.length > 0 && (
+              <div className="flex flex-wrap gap-1 mb-1.5">
+                {tags.map((tg) => (
+                  <button
+                    key={tg}
+                    type="button"
+                    onClick={() => setTags((prev) => prev.filter((item) => item !== tg))}
+                    className="px-2 py-0.5 rounded-lg bg-cyan-500/15 border border-cyan-500/30 text-cyan-200 text-[10px] font-medium flex items-center gap-1 hover:bg-rose-500/20 hover:border-rose-500/30 hover:text-rose-200 transition"
+                  >
+                    <span>#{tg}</span>
+                    <X className="w-2.5 h-2.5" />
+                  </button>
+                ))}
+              </div>
+            )}
+
+            <div className="flex gap-1.5">
+              <input
+                type="text"
+                value={tagDraft}
+                onChange={(e) => setTagDraft(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter' || e.key === ',') {
+                    e.preventDefault();
+                    const parsed = parseTagsInput(tagDraft);
+                    if (parsed.length > 0) {
+                      setTags((prev) => mergeUniqueTags(prev, parsed));
+                      setTagDraft('');
+                    }
+                  }
+                }}
+                placeholder={
+                  isDe
+                    ? 'z.B. miete, abo, fixkosten...'
+                    : isEn
+                      ? 'e.g. rent, bills, subscription...'
+                      : 'es. affitto, bollette, fisso...'
+                }
+                className="flex-1 bg-slate-800 border border-slate-700 text-white rounded-xl px-2.5 py-1.5 text-xs focus:outline-none focus:border-cyan-500 select-text"
+              />
+              <button
+                type="button"
+                onClick={() => {
+                  const parsed = parseTagsInput(tagDraft);
+                  if (parsed.length > 0) {
+                    setTags((prev) => mergeUniqueTags(prev, parsed));
+                    setTagDraft('');
+                  }
+                }}
+                className="px-2.5 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-cyan-300 text-[11px] font-semibold transition flex-shrink-0"
+              >
+                + Tag
+              </button>
+            </div>
+
+            {availableTags.length > 0 && (
+              <div className="flex flex-wrap gap-1 mt-1.5">
+                {availableTags
+                  .filter((sug) => !tags.includes(normalizeTag(sug)))
+                  .slice(0, 6)
+                  .map((sug) => (
+                    <button
+                      key={sug}
+                      type="button"
+                      onClick={() => setTags((prev) => mergeUniqueTags(prev, [sug]))}
+                      className="px-2 py-0.5 rounded-md bg-slate-900 hover:bg-slate-800 border border-slate-800 text-[10px] text-slate-400 hover:text-cyan-300 transition"
+                    >
+                      +#{sug}
+                    </button>
+                  ))}
+              </div>
+            )}
+          </div>
+
+          {/* Auto-Execute & Push Notification Toggles */}
+          <div className="grid grid-cols-1 gap-1.5">
+            <button
+              type="button"
+              onClick={() => setAutoExecute((v) => !v)}
+              className={`w-full px-3 py-2 rounded-xl border text-xs flex items-center justify-between transition ${
+                autoExecute
+                  ? 'bg-emerald-500/10 border-emerald-500/30 text-emerald-300'
+                  : 'bg-slate-900 border-slate-800 text-slate-400'
+              }`}
+            >
+              <span className="flex items-center gap-2 font-semibold">
+                <Zap className={`w-3.5 h-3.5 ${autoExecute ? 'text-emerald-400' : 'text-slate-500'}`} />
+                <span>
+                  {isDe
+                    ? 'Automatisch bei Fälligkeit buchen'
+                    : isEn
+                      ? 'Auto-record on due date'
+                      : 'Registra automaticamente alla scadenza'}
+                </span>
+              </span>
+              <span className="text-[11px] font-bold">
+                {autoExecute ? 'ON' : 'OFF'}
+              </span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => {
+                const next = !pushNotification;
+                setPushNotification(next);
+                if (next && browserNotifStatus === 'default' && onEnableBrowserNotifications) {
+                  onEnableBrowserNotifications();
+                }
+              }}
+              className={`w-full px-3 py-2 rounded-xl border text-xs flex items-center justify-between transition ${
+                pushNotification
+                  ? 'bg-indigo-500/10 border-indigo-500/30 text-indigo-300'
+                  : 'bg-slate-900 border-slate-800 text-slate-400'
+              }`}
+            >
+              <span className="flex items-center gap-2 font-semibold">
+                {pushNotification ? (
+                  <BellRing className="w-3.5 h-3.5 text-indigo-400" />
+                ) : (
+                  <BellOff className="w-3.5 h-3.5 text-slate-500" />
+                )}
+                <span>
+                  {isDe
+                    ? 'Push-Benachrichtigung auf Telefon'
+                    : isEn
+                      ? 'Phone Push Notification'
+                      : 'Notifica Push sul Telefono'}
+                </span>
+              </span>
+              <span className="text-[11px] font-bold">
+                {pushNotification ? 'ON' : 'OFF'}
+              </span>
+            </button>
+          </div>
 
           <div className="flex gap-2 pt-0.5">
             {editingId && (
@@ -540,7 +734,6 @@ export const RecurringModal: React.FC<RecurringModalProps> = ({
                         {getCategoryDisplayName(rec.category, language)}
                       </span>
                     </div>
-                    {(rec.nextDueDate || rec.frequency) && (
                       <div className="text-[10px] text-slate-500 flex items-center gap-1.5 mt-0.5 truncate">
                         <CalendarClock className="w-3 h-3 text-amber-400/80 flex-shrink-0" />
                         <span>{freqLabel}</span>
@@ -555,19 +748,39 @@ export const RecurringModal: React.FC<RecurringModalProps> = ({
                         <span>·</span>
                         <span className={rec.autoExecute ? 'text-emerald-400 font-medium' : 'text-slate-400'}>
                           {rec.autoExecute
-                            ? isDe
-                              ? 'Auto'
-                              : isEn
-                                ? 'Auto'
-                                : 'Auto'
+                            ? 'Auto'
                             : isDe
                               ? 'Manuell'
                               : isEn
                                 ? 'Manual'
                                 : 'Manuale'}
                         </span>
+                        <span>·</span>
+                        <span
+                          className={`inline-flex items-center gap-0.5 ${
+                            rec.pushNotification !== false ? 'text-indigo-300 font-medium' : 'text-slate-500'
+                          }`}
+                        >
+                          {rec.pushNotification !== false ? (
+                            <BellRing className="w-2.5 h-2.5" />
+                          ) : (
+                            <BellOff className="w-2.5 h-2.5" />
+                          )}
+                          <span>Push</span>
+                        </span>
                       </div>
-                    )}
+                      {rec.tags && rec.tags.length > 0 && (
+                        <div className="flex flex-wrap gap-1 mt-1">
+                          {rec.tags.slice(0, 4).map((tg) => (
+                            <span
+                              key={tg}
+                              className="px-1.5 py-0.5 rounded bg-cyan-500/10 border border-cyan-500/20 text-cyan-300 text-[9px] font-medium"
+                            >
+                              #{tg}
+                            </span>
+                          ))}
+                        </div>
+                      )}
                   </button>
 
                   <div className="flex items-center space-x-1 flex-shrink-0">

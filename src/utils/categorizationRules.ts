@@ -69,7 +69,11 @@ export function mergeUniqueTags(existing: string[] = [], extra: string[] = []): 
   return Array.from(new Set(normalized));
 }
 
-export function collectAllUsedTags(transactions: Transaction[], rules: CategoryRule[] = []): string[] {
+export function collectAllUsedTags(
+  transactions: Transaction[],
+  rules: CategoryRule[] = [],
+  recurring: { tags?: string[] }[] = []
+): string[] {
   const set = new Set<string>();
   transactions.forEach((tx) => {
     (tx.tags || []).forEach((tag) => {
@@ -79,6 +83,12 @@ export function collectAllUsedTags(transactions: Transaction[], rules: CategoryR
   });
   rules.forEach((r) => {
     (r.tags || []).forEach((tag) => {
+      const n = normalizeTag(tag);
+      if (n) set.add(n);
+    });
+  });
+  recurring.forEach((rec) => {
+    (rec.tags || []).forEach((tag) => {
       const n = normalizeTag(tag);
       if (n) set.add(n);
     });
