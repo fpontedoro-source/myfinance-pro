@@ -454,12 +454,12 @@ export const LockScreen: React.FC<LockScreenProps> = ({
         {!registered ? (
           <>
             {/* First-Launch Mandatory Registration View */}
-            <p className="text-xs text-slate-300 mt-1 text-center max-w-[310px] leading-relaxed">
+            <p className="text-xs text-slate-300 mt-1 text-center max-w-[300px] leading-relaxed">
               {isDe
-                ? 'Registrieren Sie sich mit Vorname, Nachname, E-Mail und Passwort, um die App zu öffnen.'
+                ? 'Registrieren Sie sich einmalig, um Ihre Finanzdaten lokal zu schützen und den persönlichen Passwort-Schutz zu aktivieren.'
                 : isEn
-                  ? 'Register with your First Name, Last Name, Email and Password to open the app.'
-                  : 'Registrati con Nome, Cognome, Email e Password per accedere all\'applicazione.'}
+                  ? 'Register your local profile to save and protect your personal finance data on this device.'
+                  : 'Registrati in locale per salvare e proteggere i tuoi dati finanziari sul tuo dispositivo.'}
             </p>
 
             <form
