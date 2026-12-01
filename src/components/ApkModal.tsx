@@ -449,7 +449,7 @@ Questo pacchetto contiene tutti i parametri pronti per generare un file .APK o .
                   </div>
                   <div className="text-[11px] text-slate-300">
                     <strong className="text-white block">2. Se cancelli la cronologia di Chrome?</strong>
-                    I tuoi movimenti finanziari <strong>non vengono cancellati</strong>. La cronologia di Chrome memorizza solo i link visitati, mentre MyFinance risiede nel database nativo IndexedDB.
+                    Se elimini solo la <strong>"Cronologia di navigazione"</strong> i tuoi dati restano intatti. <strong>Attenzione però</strong>: in Chrome la voce <strong>"Cookie e dati dei siti"</strong> è spesso spuntata di default e cancella tutti i dati locali delle app Web/Play Store; togli quella spunta prima di confermare!
                   </div>
                 </div>
 
@@ -570,15 +570,15 @@ Questo pacchetto contiene tutti i parametri pronti per generare un file .APK o .
               )}
 
               {/* Spiegazione Cronologia Chrome */}
-              <div className="p-3.5 rounded-2xl bg-slate-900 border border-slate-800 space-y-1.5">
-                <div className="flex items-center gap-2 text-xs font-bold text-emerald-300">
-                  <ShieldCheck className="w-4 h-4 text-emerald-400 flex-shrink-0" />
-                  <span>Come cancellare la cronologia senza cancellare i tuoi conti:</span>
+              <div className="p-3.5 rounded-2xl bg-slate-900 border border-amber-500/30 space-y-1.5">
+                <div className="flex items-center gap-2 text-xs font-bold text-amber-300">
+                  <ShieldCheck className="w-4 h-4 text-amber-400 flex-shrink-0" />
+                  <span>Come svuotare la cronologia senza perdere i conti:</span>
                 </div>
                 <p className="text-[11px] text-slate-300 leading-relaxed">
-                  Quando vai su <em>Chrome &gt; Cancella dati di navigazione</em>:
-                  lascia selezionata <strong>"Cronologia di navigazione"</strong> e <strong>togli la spunta da "Cookie e dati dei siti"</strong>.
-                  In questo modo la cronologia web viene eliminata ma la memoria locale di MyFinance rimane intatta al 100%!
+                  Quando apri <em>Chrome &gt; Cronologia &gt; Cancella dati di navigazione</em>:
+                  lascia selezionata solo <strong>"Cronologia di navigazione"</strong> e <strong>togli sempre la spunta da "Cookie e dati dei siti"</strong>.
+                  (Su Android l'app Play Store usa la memoria di Chrome: se lasci "Cookie e dati dei siti", Chrome cancella anche i dati dell'app). Tieni sempre attivo il <strong>Backup Giornaliero (.JSON)</strong> nei tuoi file!
                 </p>
               </div>
 

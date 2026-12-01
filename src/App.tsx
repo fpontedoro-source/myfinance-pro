@@ -89,6 +89,8 @@ import { MyFinanceIcon } from './components/MyFinanceIcon';
 import {
   saveToIndexedDB,
   loadFromIndexedDB,
+  saveStateMirror,
+  loadStateMirror,
   requestDeviceStoragePersistence,
   getDeviceStorageStats,
 } from './utils/deviceStorage';
@@ -512,46 +514,167 @@ export default function App() {
 
     const hydrateFromIndexedDB = async () => {
       try {
-        const idbTx = await loadFromIndexedDB<Transaction[]>('transactions');
-        const idbAcc = await loadFromIndexedDB<Account[]>('accounts');
-        const idbCat = await loadFromIndexedDB<string[]>('categories');
-        const idbRec = await loadFromIndexedDB<RecurringMovement[]>('recurring');
-        const idbBud = await loadFromIndexedDB<Record<string, number>>('budgets');
-        const idbGoals = await loadFromIndexedDB<Goal[]>('goals');
-        const idbRules = await loadFromIndexedDB<CategoryRule[]>('rules');
-        const idbFx = await loadFromIndexedDB<FxSettings>('fxSettings');
-        const idbShortcuts = await loadFromIndexedDB<QuickShortcut[]>('quickShortcuts');
-        const idbDebtsCredits = await loadFromIndexedDB<DebtCreditEntry[]>('debtsCredits');
+        const [
+          mirror,
+          idbTx,
+          idbAcc,
+          idbCat,
+          idbRec,
+          idbBud,
+          idbGoals,
+          idbRules,
+          idbFx,
+          idbShortcuts,
+          idbDebtsCredits,
+          idbSecurity,
+        ] = await Promise.all([
+          loadStateMirror<Record<string, unknown>>(),
+          loadFromIndexedDB<Transaction[]>('transactions'),
+          loadFromIndexedDB<Account[]>('accounts'),
+          loadFromIndexedDB<string[]>('categories'),
+          loadFromIndexedDB<RecurringMovement[]>('recurring'),
+          loadFromIndexedDB<Record<string, number>>('budgets'),
+          loadFromIndexedDB<Goal[]>('goals'),
+          loadFromIndexedDB<CategoryRule[]>('rules'),
+          loadFromIndexedDB<FxSettings>('fxSettings'),
+          loadFromIndexedDB<QuickShortcut[]>('quickShortcuts'),
+          loadFromIndexedDB<DebtCreditEntry[]>('debtsCredits'),
+          loadFromIndexedDB<SecuritySettings>('securitySettings'),
+        ]);
 
-        if (idbTx && idbTx.length > 0 && !localStorage.getItem('myfinance_transactions_v3')) {
-          setTransactions(idbTx);
+        const resolvedTx =
+          idbTx && idbTx.length > 0
+            ? idbTx
+            : Array.isArray(mirror?.transactions) && mirror.transactions.length > 0
+              ? (mirror.transactions as Transaction[])
+              : null;
+        if (resolvedTx && !localStorage.getItem('myfinance_transactions_v3')) {
+          setTransactions(resolvedTx);
+          localStorage.setItem('myfinance_transactions_v3', JSON.stringify(resolvedTx));
         }
-        if (idbAcc && idbAcc.length > 0 && !localStorage.getItem('myfinance_accounts_v3')) {
-          setAccounts(idbAcc);
+
+        const resolvedAcc =
+          idbAcc && idbAcc.length > 0
+            ? idbAcc
+            : Array.isArray(mirror?.accounts) && mirror.accounts.length > 0
+              ? (mirror.accounts as Account[])
+              : null;
+        if (resolvedAcc && !localStorage.getItem('myfinance_accounts_v3')) {
+          setAccounts(resolvedAcc);
+          localStorage.setItem('myfinance_accounts_v3', JSON.stringify(resolvedAcc));
         }
-        if (idbCat && idbCat.length > 0 && !localStorage.getItem('myfinance_categories_v3')) {
-          setCategories(idbCat);
+
+        const resolvedCat =
+          idbCat && idbCat.length > 0
+            ? idbCat
+            : Array.isArray(mirror?.categories) && mirror.categories.length > 0
+              ? (mirror.categories as string[])
+              : null;
+        if (resolvedCat && !localStorage.getItem('myfinance_categories_v3')) {
+          setCategories(resolvedCat);
+          localStorage.setItem('myfinance_categories_v3', JSON.stringify(resolvedCat));
         }
-        if (idbRec && idbRec.length > 0 && !localStorage.getItem('myfinance_recurring_v3')) {
-          setRecurring(idbRec);
+
+        const resolvedRec =
+          idbRec && idbRec.length > 0
+            ? idbRec
+            : Array.isArray(mirror?.recurring) && mirror.recurring.length > 0
+              ? (mirror.recurring as RecurringMovement[])
+              : null;
+        if (resolvedRec && !localStorage.getItem('myfinance_recurring_v3')) {
+          setRecurring(resolvedRec);
+          localStorage.setItem('myfinance_recurring_v3', JSON.stringify(resolvedRec));
         }
-        if (idbBud && Object.keys(idbBud).length > 0 && !localStorage.getItem('myfinance_budgets_v3')) {
-          setBudgets(idbBud);
+
+        const resolvedBud =
+          idbBud && Object.keys(idbBud).length > 0
+            ? idbBud
+            : mirror?.budgets && typeof mirror.budgets === 'object'
+              ? (mirror.budgets as Record<string, number>)
+              : null;
+        if (resolvedBud && Object.keys(resolvedBud).length > 0 && !localStorage.getItem('myfinance_budgets_v3')) {
+          setBudgets(resolvedBud);
+          localStorage.setItem('myfinance_budgets_v3', JSON.stringify(resolvedBud));
         }
-        if (idbGoals && idbGoals.length > 0 && !localStorage.getItem('myfinance_goals_v3')) {
-          setGoals(idbGoals);
+
+        const resolvedGoals =
+          idbGoals && idbGoals.length > 0
+            ? idbGoals
+            : Array.isArray(mirror?.goals) && mirror.goals.length > 0
+              ? (mirror.goals as Goal[])
+              : null;
+        if (resolvedGoals && !localStorage.getItem('myfinance_goals_v3')) {
+          setGoals(resolvedGoals);
+          localStorage.setItem('myfinance_goals_v3', JSON.stringify(resolvedGoals));
         }
-        if (idbRules && Array.isArray(idbRules) && !localStorage.getItem(RULES_STORAGE_KEY)) {
-          setCategoryRules(idbRules);
+
+        const resolvedRules =
+          Array.isArray(idbRules)
+            ? idbRules
+            : Array.isArray(mirror?.categoryRules)
+              ? (mirror.categoryRules as CategoryRule[])
+              : null;
+        if (resolvedRules && !localStorage.getItem(RULES_STORAGE_KEY)) {
+          setCategoryRules(resolvedRules);
+          localStorage.setItem(RULES_STORAGE_KEY, JSON.stringify(resolvedRules));
         }
-        if (idbFx && idbFx.baseCurrency && !localStorage.getItem(FX_STORAGE_KEY)) {
-          setFxSettings(idbFx);
+
+        const resolvedFx =
+          idbFx && idbFx.baseCurrency
+            ? idbFx
+            : mirror?.fxSettings && typeof mirror.fxSettings === 'object'
+              ? (mirror.fxSettings as FxSettings)
+              : null;
+        if (resolvedFx && resolvedFx.baseCurrency && !localStorage.getItem(FX_STORAGE_KEY)) {
+          setFxSettings(resolvedFx);
+          saveFxSettings(resolvedFx);
         }
-        if (idbShortcuts && Array.isArray(idbShortcuts) && !localStorage.getItem(SHORTCUTS_STORAGE_KEY)) {
-          setQuickShortcuts(idbShortcuts);
+
+        const resolvedShortcuts =
+          Array.isArray(idbShortcuts)
+            ? idbShortcuts
+            : Array.isArray(mirror?.quickShortcuts)
+              ? (mirror.quickShortcuts as QuickShortcut[])
+              : null;
+        if (resolvedShortcuts && !localStorage.getItem(SHORTCUTS_STORAGE_KEY)) {
+          setQuickShortcuts(resolvedShortcuts);
+          saveQuickShortcuts(resolvedShortcuts);
         }
-        if (idbDebtsCredits && Array.isArray(idbDebtsCredits) && !localStorage.getItem(DEBTS_CREDITS_STORAGE_KEY)) {
-          setDebtsCredits(idbDebtsCredits);
+
+        const resolvedDebts =
+          Array.isArray(idbDebtsCredits)
+            ? idbDebtsCredits
+            : Array.isArray(mirror?.debtsCredits)
+              ? (mirror.debtsCredits as DebtCreditEntry[])
+              : null;
+        if (resolvedDebts && !localStorage.getItem(DEBTS_CREDITS_STORAGE_KEY)) {
+          setDebtsCredits(resolvedDebts);
+          saveDebtsCredits(resolvedDebts);
+        }
+
+        const resolvedSecurity =
+          idbSecurity && (idbSecurity.passwordHash || idbSecurity.email)
+            ? idbSecurity
+            : mirror?.securitySettings && typeof mirror.securitySettings === 'object'
+              ? (mirror.securitySettings as SecuritySettings)
+              : null;
+        if (
+          resolvedSecurity &&
+          (resolvedSecurity.passwordHash || resolvedSecurity.email) &&
+          !localStorage.getItem('myfinance_security_settings_v1')
+        ) {
+          saveSecuritySettings(resolvedSecurity);
+          setSecuritySettings(resolvedSecurity);
+          setIsAppLocked(shouldAppBeLocked(resolvedSecurity));
+        }
+
+        if (mirror?.categoryIcons && typeof mirror.categoryIcons === 'object' && !localStorage.getItem('myfinance_category_icons_v3')) {
+          localStorage.setItem('myfinance_category_icons_v3', JSON.stringify(mirror.categoryIcons));
+          setCategoryVisualVersion((v) => v + 1);
+        }
+        if (mirror?.categoryColors && typeof mirror.categoryColors === 'object' && !localStorage.getItem('myfinance_category_colors_v3')) {
+          localStorage.setItem('myfinance_category_colors_v3', JSON.stringify(mirror.categoryColors));
+          setCategoryVisualVersion((v) => v + 1);
         }
       } catch (err) {
         console.warn('Hydration IndexedDB:', err);
@@ -585,57 +708,105 @@ export default function App() {
     }
   };
 
-  // Sync to localStorage & IndexedDB (Smartphone Internal Storage)
+  // Sync to localStorage & IndexedDB (guarded until initial hydration completes so IndexedDB is never overwritten with defaults)
   useEffect(() => {
+    if (!isStorageHydrated) return;
     localStorage.setItem('myfinance_accounts_v3', JSON.stringify(accounts));
     saveToIndexedDB('accounts', accounts);
-  }, [accounts]);
+  }, [accounts, isStorageHydrated]);
 
   useEffect(() => {
+    if (!isStorageHydrated) return;
     localStorage.setItem('myfinance_transactions_v3', JSON.stringify(transactions));
     saveToIndexedDB('transactions', transactions);
     getDeviceStorageStats().then(setStorageStats);
-  }, [transactions]);
+  }, [transactions, isStorageHydrated]);
 
   useEffect(() => {
+    if (!isStorageHydrated) return;
     localStorage.setItem('myfinance_categories_v3', JSON.stringify(categories));
     saveToIndexedDB('categories', categories);
-  }, [categories]);
+  }, [categories, isStorageHydrated]);
 
   useEffect(() => {
+    if (!isStorageHydrated) return;
     localStorage.setItem('myfinance_recurring_v3', JSON.stringify(recurring));
     saveToIndexedDB('recurring', recurring);
-  }, [recurring]);
+  }, [recurring, isStorageHydrated]);
 
   useEffect(() => {
+    if (!isStorageHydrated) return;
     localStorage.setItem('myfinance_budgets_v3', JSON.stringify(budgets));
     saveToIndexedDB('budgets', budgets);
-  }, [budgets]);
+  }, [budgets, isStorageHydrated]);
 
   useEffect(() => {
+    if (!isStorageHydrated) return;
     localStorage.setItem('myfinance_goals_v3', JSON.stringify(goals));
     saveToIndexedDB('goals', goals);
-  }, [goals]);
+  }, [goals, isStorageHydrated]);
 
   useEffect(() => {
+    if (!isStorageHydrated) return;
     localStorage.setItem(RULES_STORAGE_KEY, JSON.stringify(categoryRules));
     saveToIndexedDB('rules', categoryRules);
-  }, [categoryRules]);
+  }, [categoryRules, isStorageHydrated]);
 
   useEffect(() => {
+    if (!isStorageHydrated) return;
     saveFxSettings(fxSettings);
     saveToIndexedDB('fxSettings', fxSettings);
-  }, [fxSettings]);
+  }, [fxSettings, isStorageHydrated]);
 
   useEffect(() => {
+    if (!isStorageHydrated) return;
     saveQuickShortcuts(quickShortcuts);
     saveToIndexedDB('quickShortcuts', quickShortcuts);
-  }, [quickShortcuts]);
+  }, [quickShortcuts, isStorageHydrated]);
 
   useEffect(() => {
+    if (!isStorageHydrated) return;
     saveDebtsCredits(debtsCredits);
     saveToIndexedDB('debtsCredits', debtsCredits);
-  }, [debtsCredits]);
+  }, [debtsCredits, isStorageHydrated]);
+
+  // Mirror full state to IndexedDB + OPFS for recovery after partial storage eviction
+  useEffect(() => {
+    if (!isStorageHydrated) return;
+    const timer = setTimeout(() => {
+      saveStateMirror({
+        accounts,
+        transactions,
+        categories,
+        recurring,
+        budgets,
+        goals,
+        categoryRules,
+        fxSettings,
+        quickShortcuts,
+        debtsCredits,
+        securitySettings,
+        categoryIcons: getSavedCategoryIcons(),
+        categoryColors: getSavedCategoryColors(),
+        updatedAt: new Date().toISOString(),
+      });
+    }, 350);
+    return () => clearTimeout(timer);
+  }, [
+    isStorageHydrated,
+    accounts,
+    transactions,
+    categories,
+    recurring,
+    budgets,
+    goals,
+    categoryRules,
+    fxSettings,
+    quickShortcuts,
+    debtsCredits,
+    securitySettings,
+    categoryVisualVersion,
+  ]);
 
   // Check and execute daily automatic backup on startup (only after registration/unlock)
   useEffect(() => {
@@ -647,8 +818,9 @@ export default function App() {
   }, [language, showAuthGate]);
 
   useEffect(() => {
+    if (!isStorageHydrated) return;
     savePendingAutoRecurringNotifications(autoRecurringNotifications);
-  }, [autoRecurringNotifications]);
+  }, [autoRecurringNotifications, isStorageHydrated]);
 
   const handleToggleRecurringNotifications = () => {
     const next = !recurringNotifEnabled;
@@ -2251,6 +2423,11 @@ export default function App() {
     categoryIcons: getSavedCategoryIcons(),
     categoryColors: getSavedCategoryColors(),
     recurringNotificationsEnabled: recurringNotifEnabled,
+    userProfile: {
+      firstName: securitySettings.firstName || '',
+      lastName: securitySettings.lastName || '',
+      email: securitySettings.email || securitySettings.recoveryEmail || '',
+    },
     exportDate: new Date().toISOString(),
     version: '3.3.0',
   });
@@ -3602,6 +3779,7 @@ export default function App() {
           settings={securitySettings}
           onUnlockSuccess={handleUnlockSuccess}
           onOpenPrivacyPolicy={() => setIsPrivacyModalOpen(true)}
+          onImportJson={handleImportJson}
           language={language}
           onLanguageChange={handleLanguageChange}
           t={t}

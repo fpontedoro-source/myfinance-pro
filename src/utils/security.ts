@@ -2,6 +2,7 @@
  * Security, User Registration & App Lock Utilities (Password & Email OTP Recovery)
  * Fully offline, standalone and privacy-preserving.
  */
+import { saveToIndexedDB } from './deviceStorage';
 
 export interface SecuritySettings {
   enabled: boolean;
@@ -130,6 +131,7 @@ export function saveSecuritySettings(settings: SecuritySettings): void {
       registeredAt: settings.registeredAt,
     };
     localStorage.setItem(SECURITY_STORAGE_KEY, JSON.stringify(clean));
+    saveToIndexedDB('securitySettings', clean);
   } catch (e) {
     console.error('Error saving security settings:', e);
   }

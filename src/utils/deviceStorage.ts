@@ -191,3 +191,62 @@ export function exportFileToDevice(
     return false;
   }
 }
+
+const OPFS_BACKUP_FILE = 'myfinance_state_mirror_v1.json';
+const IDB_MIRROR_KEY = 'full_state_mirror_v1';
+
+/**
+ * Mirror full state to IndexedDB + Origin Private File System (OPFS)
+ * so partial web-storage or localStorage cleanups never lose data.
+ */
+export async function saveStateMirror(snapshot: Record<string, unknown>): Promise<void> {
+  await saveToIndexedDB(IDB_MIRROR_KEY, snapshot);
+
+  if (typeof navigator === 'undefined' || !navigator.storage) return;
+  const storageWithDir = navigator.storage as StorageManager & {
+    getDirectory?: () => Promise<FileSystemDirectoryHandle>;
+  };
+  if (typeof storageWithDir.getDirectory !== 'function') return;
+
+  try {
+    const rootDir = await storageWithDir.getDirectory();
+    const fileHandle = await rootDir.getFileHandle(OPFS_BACKUP_FILE, { create: true });
+    const writable = await (
+      fileHandle as unknown as {
+        createWritable: () => Promise<{ write: (data: string) => Promise<void>; close: () => Promise<void> }>;
+      }
+    ).createWritable();
+    await writable.write(JSON.stringify(snapshot));
+    await writable.close();
+  } catch {
+    // OPFS unavailable (e.g. file:// or restricted WebView)
+  }
+}
+
+/**
+ * Load full state mirror from IndexedDB or OPFS fallback
+ */
+export async function loadStateMirror<T = Record<string, unknown>>(): Promise<T | null> {
+  const fromIdb = await loadFromIndexedDB<T>(IDB_MIRROR_KEY);
+  if (fromIdb && typeof fromIdb === 'object') {
+    return fromIdb;
+  }
+
+  if (typeof navigator === 'undefined' || !navigator.storage) return null;
+  const storageWithDir = navigator.storage as StorageManager & {
+    getDirectory?: () => Promise<FileSystemDirectoryHandle>;
+  };
+  if (typeof storageWithDir.getDirectory !== 'function') return null;
+
+  try {
+    const rootDir = await storageWithDir.getDirectory();
+    const fileHandle = await rootDir.getFileHandle(OPFS_BACKUP_FILE, { create: false });
+    const file = await fileHandle.getFile();
+    const text = await file.text();
+    if (!text) return null;
+    const parsed = JSON.parse(text);
+    return parsed && typeof parsed === 'object' ? (parsed as T) : null;
+  } catch {
+    return null;
+  }
+}

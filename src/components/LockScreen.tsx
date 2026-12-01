@@ -19,6 +19,7 @@ import {
   UserPlus,
   Globe,
   Fingerprint,
+  Upload,
 } from 'lucide-react';
 import {
   SecuritySettings,
@@ -37,6 +38,7 @@ interface LockScreenProps {
   settings: SecuritySettings;
   onUnlockSuccess: (updatedSettings?: SecuritySettings) => void;
   onOpenPrivacyPolicy?: () => void;
+  onImportJson?: (jsonData: unknown) => boolean;
   language?: Language;
   onLanguageChange?: (lang: Language) => void;
   t?: Translations;
@@ -46,6 +48,7 @@ export const LockScreen: React.FC<LockScreenProps> = ({
   settings,
   onUnlockSuccess,
   onOpenPrivacyPolicy,
+  onImportJson,
   language = 'it',
   onLanguageChange,
   t,
@@ -74,6 +77,7 @@ export const LockScreen: React.FC<LockScreenProps> = ({
   const [regHint, setRegHint] = useState('');
   const [showRegPassword, setShowRegPassword] = useState(false);
   const [regError, setRegError] = useState<string | null>(null);
+  const [regRestoreSuccess, setRegRestoreSuccess] = useState<string | null>(null);
   const [isRegistering, setIsRegistering] = useState(false);
 
   // Password recovery states
@@ -93,6 +97,7 @@ export const LockScreen: React.FC<LockScreenProps> = ({
 
   const inputRef = useRef<HTMLInputElement | null>(null);
   const firstNameInputRef = useRef<HTMLInputElement | null>(null);
+  const backupFileInputRef = useRef<HTMLInputElement | null>(null);
 
   useEffect(() => {
     if (registered) {
@@ -105,6 +110,54 @@ export const LockScreen: React.FC<LockScreenProps> = ({
   const triggerShake = () => {
     setShake(true);
     setTimeout(() => setShake(false), 500);
+  };
+
+  const handleRestoreBackupFromFile = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file || !onImportJson) return;
+    setRegError(null);
+    setRegRestoreSuccess(null);
+    const reader = new FileReader();
+    reader.onload = (ev) => {
+      try {
+        const parsed = JSON.parse(String(ev.target?.result || ''));
+        const ok = onImportJson(parsed);
+        if (ok) {
+          const profile = parsed?.userProfile;
+          if (profile && typeof profile === 'object') {
+            if (!firstName && typeof profile.firstName === 'string') setFirstName(profile.firstName);
+            if (!lastName && typeof profile.lastName === 'string') setLastName(profile.lastName);
+            if (!email && typeof profile.email === 'string') setEmail(profile.email);
+          }
+          setRegRestoreSuccess(
+            isDe
+              ? 'Backup geladen! Erstelle jetzt dein Profil-Passwort, um deine Daten zu öffnen.'
+              : isEn
+                ? 'Backup loaded! Complete your profile below to access your restored data.'
+                : 'Backup caricato! Completa il profilo qui sotto per aprire tutti i tuoi dati.'
+          );
+        } else {
+          setRegError(
+            isDe
+              ? 'Die ausgewählte Datei enthält kein gültiges Backup.'
+              : isEn
+                ? 'Selected file does not contain a valid backup.'
+                : 'Il file selezionato non contiene un backup valido.'
+          );
+        }
+      } catch {
+        setRegError(
+          isDe
+            ? 'Ungültige JSON-Backup-Datei.'
+            : isEn
+              ? 'Invalid JSON backup file.'
+              : 'File di backup JSON non valido.'
+        );
+      } finally {
+        e.target.value = '';
+      }
+    };
+    reader.readAsText(file);
   };
 
   const fullName = [settings.firstName, settings.lastName].filter(Boolean).join(' ').trim();
@@ -572,6 +625,13 @@ export const LockScreen: React.FC<LockScreenProps> = ({
                 </div>
               )}
 
+              {regRestoreSuccess && (
+                <div className="p-2.5 rounded-xl bg-emerald-500/10 border border-emerald-500/30 text-emerald-300 text-xs flex items-start gap-2">
+                  <CheckCircle2 className="w-4 h-4 flex-shrink-0 text-emerald-400 mt-0.5" />
+                  <span className="leading-snug font-medium">{regRestoreSuccess}</span>
+                </div>
+              )}
+
               <button
                 type="submit"
                 disabled={isRegistering}
@@ -592,6 +652,32 @@ export const LockScreen: React.FC<LockScreenProps> = ({
                         : 'Registrati e Apri l\'App'}
                 </span>
               </button>
+
+              {onImportJson && (
+                <div className="pt-1 border-t border-slate-800/80">
+                  <input
+                    ref={backupFileInputRef}
+                    type="file"
+                    accept=".json,application/json"
+                    onChange={handleRestoreBackupFromFile}
+                    className="hidden"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => backupFileInputRef.current?.click()}
+                    className="w-full py-2.5 rounded-xl bg-slate-950 hover:bg-slate-800 border border-slate-700 text-cyan-300 text-[11px] font-semibold flex items-center justify-center gap-1.5 transition"
+                  >
+                    <Upload className="w-3.5 h-3.5" />
+                    <span>
+                      {isDe
+                        ? 'Bestehendes Backup (.JSON) wiederherstellen'
+                        : isEn
+                          ? 'Restore Existing Backup (.JSON)'
+                          : 'Ripristina un Backup esistente (.JSON)'}
+                    </span>
+                  </button>
+                </div>
+              )}
             </form>
           </>
         ) : (
