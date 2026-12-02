@@ -38,6 +38,7 @@ import {
   executeAutoBackup,
   shareBackupFile,
 } from '../utils/autoBackup';
+import { exportFileToDevice } from '../utils/deviceStorage';
 import { formatCurrency } from '../utils/formatters';
 import { Language, Translations } from '../utils/translations';
 
@@ -223,15 +224,7 @@ export const AutoBackupModal: React.FC<AutoBackupModalProps> = ({
 
   const handleDownloadSnapshot = (snap: BackupSnapshot) => {
     try {
-      const blob = new Blob([snap.payloadJson], { type: 'application/json' });
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement('a');
-      a.href = url;
-      a.download = snap.fileName;
-      document.body.appendChild(a);
-      a.click();
-      document.body.removeChild(a);
-      setTimeout(() => URL.revokeObjectURL(url), 1000);
+      exportFileToDevice(snap.payloadJson, snap.fileName, 'application/json');
       onShowToast(
         isDe
           ? `Datei ${snap.fileName} heruntergeladen!`

@@ -179,7 +179,7 @@ export const ApkModal: React.FC<ApkModalProps> = ({
   const handleDownloadAndroidBundle = () => {
     // Generate an APK readiness bundle containing manifest, instructions, and twa configuration
     const twaConfig = {
-      packageId: "com.myfinance.pro.android",
+      packageId: "com.pontedoro.myfinancepro",
       host: window.location.host,
       name: "MyFinance Pro",
       launcherName: "MyFinance",
@@ -449,7 +449,7 @@ Questo pacchetto contiene tutti i parametri pronti per generare un file .APK o .
                   </div>
                   <div className="text-[11px] text-slate-300">
                     <strong className="text-white block">2. Se cancelli la cronologia di Chrome?</strong>
-                    Se elimini solo la <strong>"Cronologia di navigazione"</strong> i tuoi dati restano intatti. <strong>Attenzione però</strong>: in Chrome la voce <strong>"Cookie e dati dei siti"</strong> è spesso spuntata di default e cancella tutti i dati locali delle app Web/Play Store; togli quella spunta prima di confermare!
+                    Nell&apos;app Android nativa compilata con <strong>Capacitor (.aab Play Store)</strong> i dati risiedono nella cartella privata dell&apos;app (<code>/data/user/0/com.pontedoro.myfinancepro/</code>) e non vengono mai toccati da Chrome. Se invece usi la versione browser Web/PWA, in <em>Chrome &gt; Cancella dati di navigazione</em> lascia spuntata solo la cronologia e deseleziona <strong>&quot;Cookie e dati dei siti&quot;</strong>.
                   </div>
                 </div>
 
@@ -908,17 +908,17 @@ Questo pacchetto contiene tutti i parametri pronti per generare un file .APK o .
                 <div className="flex items-center justify-between text-xs text-slate-300 font-semibold">
                   <span className="flex items-center gap-1.5">
                     <Layers className="w-3.5 h-3.5 text-cyan-400" />
-                    Compila APK con Android Studio &amp; Capacitor
+                    Compila .AAB / .APK Nativo con Capacitor &amp; Android Studio
                   </span>
-                  <span className="text-[10px] text-slate-500 font-mono">com.myfinance.pro.android</span>
+                  <span className="text-[10px] text-emerald-400 font-mono">com.pontedoro.myfinancepro</span>
                 </div>
                 <div className="p-2.5 bg-slate-900 rounded-xl border border-slate-800 text-[10px] font-mono text-cyan-300 space-y-1">
-                  <div>npm run build</div>
-                  <div>npx @capacitor/cli add android</div>
-                  <div>npx @capacitor/cli sync android &amp;&amp; npx @capacitor/cli open android</div>
+                  <div>npm install</div>
+                  <div>npm run android:sync</div>
+                  <div>npm run android:open</div>
                 </div>
-                <div className="text-[10px] text-slate-400">
-                  Poi in Android Studio premi <strong>Build &gt; Build Bundle(s) / APK(s) &gt; Build APK(s)</strong> per generare <code>app-debug.apk</code> installabile su Android!
+                <div className="text-[10px] text-slate-400 leading-relaxed">
+                  In Android Studio incrementa <code className="text-slate-200">versionCode</code> in <code className="text-slate-200">android/app/build.gradle</code> e seleziona <strong>Build &gt; Generate Signed Bundle / APK &gt; Android App Bundle (.aab)</strong> usando il tuo keystore Play Console. I dati utente saranno isolati al 100% da Chrome!
                 </div>
                 <button
                   type="button"

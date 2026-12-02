@@ -93,7 +93,11 @@ import {
   loadStateMirror,
   requestDeviceStoragePersistence,
   getDeviceStorageStats,
+  exportFileToDevice,
 } from './utils/deviceStorage';
+import { Capacitor } from '@capacitor/core';
+import { App as CapacitorApp } from '@capacitor/app';
+import { StatusBar, Style } from '@capacitor/status-bar';
 import { checkAndRunDailyBackup } from './utils/autoBackup';
 import { LockScreen } from './components/LockScreen';
 import { SecuritySettingsModal } from './components/SecuritySettingsModal';
@@ -137,7 +141,10 @@ import {
   dispatchBrowserRecurringNotifications,
   dispatchManualDuePushNotifications,
 } from './utils/recurringNotifications';
-import { isLocalFileContext } from './utils/notifications';
+import {
+  isLocalFileContext,
+  refreshNativeNotificationPermission,
+} from './utils/notifications';
 import {
   getFxSettings,
   saveFxSettings,
@@ -505,6 +512,79 @@ export default function App() {
   const handleLockNow = () => {
     setIsAppLocked(true);
   };
+
+  // Initialize Capacitor native Android UI (status bar, notification permissions, hardware back button)
+  const nativeBackHandlerRef = useRef<() => void>(() => {});
+  nativeBackHandlerRef.current = () => {
+    if (confirmModal.isOpen) {
+      setConfirmModal((prev) => ({ ...prev, isOpen: false }));
+    } else if (isTxModalOpen) {
+      setIsTxModalOpen(false);
+    } else if (isTransferModalOpen) {
+      setIsTransferModalOpen(false);
+    } else if (isAccountsModalOpen) {
+      setIsAccountsModalOpen(false);
+    } else if (isCategoriesModalOpen) {
+      setIsCategoriesModalOpen(false);
+    } else if (isRecurringModalOpen) {
+      setIsRecurringModalOpen(false);
+    } else if (isBudgetModalOpen) {
+      setIsBudgetModalOpen(false);
+    } else if (isGoalModalOpen) {
+      setIsGoalModalOpen(false);
+    } else if (isApkModalOpen) {
+      setIsApkModalOpen(false);
+    } else if (isPrintModalOpen) {
+      setIsPrintModalOpen(false);
+    } else if (isCsvImportModalOpen) {
+      setIsCsvImportModalOpen(false);
+    } else if (isSecurityModalOpen) {
+      setIsSecurityModalOpen(false);
+    } else if (isMonthlyStatementModalOpen) {
+      setIsMonthlyStatementModalOpen(false);
+    } else if (isPrivacyModalOpen) {
+      setIsPrivacyModalOpen(false);
+    } else if (isFxModalOpen) {
+      setIsFxModalOpen(false);
+    } else if (isRulesModalOpen) {
+      setIsRulesModalOpen(false);
+    } else if (isShortcutsModalOpen) {
+      setIsShortcutsModalOpen(false);
+    } else if (isDebtCreditModalOpen) {
+      setIsDebtCreditModalOpen(false);
+    } else if (currentTab !== 'home') {
+      setCurrentTab('home');
+    } else {
+      CapacitorApp.minimizeApp().catch(() => {});
+    }
+  };
+
+  useEffect(() => {
+    if (!Capacitor.isNativePlatform()) return;
+
+    StatusBar.setStyle({ style: Style.Dark }).catch(() => {});
+    StatusBar.setBackgroundColor({ color: '#020617' }).catch(() => {});
+    StatusBar.setOverlaysWebView({ overlay: false }).catch(() => {});
+
+    refreshNativeNotificationPermission()
+      .then((status) => setBrowserNotifStatus(status as BrowserNotifPermissionState))
+      .catch(() => {});
+
+    let backListenerHandle: { remove: () => Promise<void> } | null = null;
+    CapacitorApp.addListener('backButton', () => {
+      nativeBackHandlerRef.current();
+    })
+      .then((handle) => {
+        backListenerHandle = handle;
+      })
+      .catch(() => {});
+
+    return () => {
+      if (backListenerHandle) {
+        backListenerHandle.remove().catch(() => {});
+      }
+    };
+  }, []);
 
   // Initialize native smartphone persistent storage and IndexedDB backup hydration
   useEffect(() => {
@@ -957,19 +1037,26 @@ export default function App() {
 
   useEffect(() => {
     if (isRecurringModalOpen) {
-      setBrowserNotifStatus(getBrowserNotificationStatus());
+      refreshNativeNotificationPermission()
+        .then((status) => setBrowserNotifStatus(status as BrowserNotifPermissionState))
+        .catch(() => setBrowserNotifStatus(getBrowserNotificationStatus()));
     }
   }, [isRecurringModalOpen]);
 
   useEffect(() => {
+    const syncNotifPermission = () => {
+      refreshNativeNotificationPermission()
+        .then((status) => setBrowserNotifStatus(status as BrowserNotifPermissionState))
+        .catch(() => setBrowserNotifStatus(getBrowserNotificationStatus()));
+    };
     const onVisibility = () => {
       if (document.visibilityState === 'visible') {
-        setBrowserNotifStatus(getBrowserNotificationStatus());
+        syncNotifPermission();
         runScheduledAutoRecurring();
       }
     };
     const onFocus = () => {
-      setBrowserNotifStatus(getBrowserNotificationStatus());
+      syncNotifPermission();
     };
     const interval = setInterval(() => {
       if (document.visibilityState === 'visible') {
@@ -2436,15 +2523,11 @@ export default function App() {
     try {
       const backupData = getBackupData();
       const jsonStr = JSON.stringify(backupData, null, 2);
-      const blob = new Blob([jsonStr], { type: 'application/json;charset=utf-8' });
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement('a');
-      a.href = url;
-      a.download = `myfinance_backup_${new Date().toISOString().split('T')[0]}.json`;
-      document.body.appendChild(a);
-      a.click();
-      document.body.removeChild(a);
-      setTimeout(() => URL.revokeObjectURL(url), 1000);
+      const fileName = `myfinance_backup_${new Date().toISOString().split('T')[0]}.json`;
+      const ok = exportFileToDevice(jsonStr, fileName, 'application/json;charset=utf-8');
+      if (!ok) {
+        throw new Error('Export failed');
+      }
       showToast(t.backupDownloadedToast);
     } catch (err) {
       console.error(err);
@@ -2493,15 +2576,11 @@ export default function App() {
         }","${(tx.description || '').replace(/"/g, '""')}","${(tx.notes || '').replace(/"/g, '""')}","${tx.amount}"\n`;
       });
 
-      const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement('a');
-      a.href = url;
-      a.download = `myfinance_movimenti_${new Date().toISOString().split('T')[0]}.csv`;
-      document.body.appendChild(a);
-      a.click();
-      document.body.removeChild(a);
-      setTimeout(() => URL.revokeObjectURL(url), 1000);
+      const fileName = `myfinance_movimenti_${new Date().toISOString().split('T')[0]}.csv`;
+      const ok = exportFileToDevice(csv, fileName, 'text/csv;charset=utf-8;');
+      if (!ok) {
+        throw new Error('CSV export failed');
+      }
       showToast(
         language === 'de'
           ? 'CSV-Datei erfolgreich exportiert!'

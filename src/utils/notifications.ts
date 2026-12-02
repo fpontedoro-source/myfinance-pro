@@ -3,6 +3,9 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
+import { Capacitor } from '@capacitor/core';
+import { LocalNotifications } from '@capacitor/local-notifications';
+
 export interface ReminderSettings {
   enabled: boolean;
   time: string; // "HH:mm" (24h)
@@ -23,9 +26,20 @@ export const DEFAULT_REMINDER_SETTINGS: ReminderSettings = {
 };
 
 const STORAGE_KEY = 'myfinance_reminder_settings_v1';
+let nativeNotifPermissionCache: NotificationPermission = 'default';
+let nativeChannelInitialized = false;
+
+function isCapacitorNativeApp(): boolean {
+  try {
+    return typeof window !== 'undefined' && Capacitor.isNativePlatform();
+  } catch {
+    return false;
+  }
+}
 
 export function isLocalFileContext(): boolean {
   if (typeof window === 'undefined') return false;
+  if (isCapacitorNativeApp()) return false;
   const proto = window.location?.protocol || '';
   if (proto === 'file:' || proto === 'content:') return true;
   if (window.isSecureContext === false) return true;
@@ -34,6 +48,7 @@ export function isLocalFileContext(): boolean {
 
 export function isNotificationSupported(): boolean {
   if (typeof window === 'undefined') return false;
+  if (isCapacitorNativeApp()) return true;
   if (isLocalFileContext()) return false;
   return 'Notification' in window;
 }
@@ -41,14 +56,30 @@ export function isNotificationSupported(): boolean {
 export function isServiceWorkerSupported(): boolean {
   return (
     typeof window !== 'undefined' &&
+    !isCapacitorNativeApp() &&
     !isLocalFileContext() &&
     window.location?.protocol?.startsWith('http') &&
     'serviceWorker' in navigator
   );
 }
 
+export async function refreshNativeNotificationPermission(): Promise<NotificationPermission | 'unsupported'> {
+  if (!isCapacitorNativeApp()) {
+    return getNotificationPermission();
+  }
+  try {
+    const status = await LocalNotifications.checkPermissions();
+    nativeNotifPermissionCache =
+      status.display === 'granted' ? 'granted' : status.display === 'denied' ? 'denied' : 'default';
+    return nativeNotifPermissionCache;
+  } catch {
+    return 'unsupported';
+  }
+}
+
 export function getNotificationPermission(): NotificationPermission | 'unsupported' {
   if (!isNotificationSupported()) return 'unsupported';
+  if (isCapacitorNativeApp()) return nativeNotifPermissionCache;
   try {
     return Notification.permission;
   } catch {
@@ -58,6 +89,16 @@ export function getNotificationPermission(): NotificationPermission | 'unsupport
 
 export async function requestNotificationPermission(): Promise<NotificationPermission | 'unsupported'> {
   if (!isNotificationSupported()) return 'unsupported';
+  if (isCapacitorNativeApp()) {
+    try {
+      const res = await LocalNotifications.requestPermissions();
+      nativeNotifPermissionCache =
+        res.display === 'granted' ? 'granted' : res.display === 'denied' ? 'denied' : 'default';
+      return nativeNotifPermissionCache;
+    } catch {
+      return 'unsupported';
+    }
+  }
   try {
     const permission = await Notification.requestPermission();
     return permission;
@@ -140,9 +181,51 @@ async function resolveActiveServiceWorkerRegistration(): Promise<ServiceWorkerRe
   }
 }
 
+async function sendNativeCapacitorNotification(title: string, body: string): Promise<boolean> {
+  try {
+    let current = await refreshNativeNotificationPermission();
+    if (current === 'default') {
+      current = await requestNotificationPermission();
+    }
+    if (current !== 'granted') return false;
+
+    if (!nativeChannelInitialized) {
+      try {
+        await LocalNotifications.createChannel({
+          id: 'myfinance_alerts',
+          name: 'MyFinance Pro Scadenze & Promemoria',
+          description: 'Notifiche scadenzario e promemoria spese',
+          importance: 4,
+          vibration: true,
+        });
+      } catch {
+        // Channel creation is Android 8+ only
+      }
+      nativeChannelInitialized = true;
+    }
+
+    const notifId = Math.floor(100000 + Math.random() * 900000);
+    await LocalNotifications.schedule({
+      notifications: [
+        {
+          id: notifId,
+          title,
+          body,
+          channelId: 'myfinance_alerts',
+          schedule: { at: new Date(Date.now() + 250) },
+        },
+      ],
+    });
+    return true;
+  } catch (err) {
+    console.warn('Capacitor LocalNotifications error:', err);
+    return false;
+  }
+}
+
 /**
- * Triggers a notification via Service Worker registration if available (without hanging),
- * with standard Notification constructor fallback.
+ * Triggers a notification via Capacitor LocalNotifications on Android native,
+ * Service Worker registration on Web/PWA, or Window Notification fallback.
  */
 export async function sendLocalPushNotification(
   title: string,
@@ -150,6 +233,10 @@ export async function sendLocalPushNotification(
 ): Promise<boolean> {
   if (!isNotificationSupported()) {
     return false;
+  }
+
+  if (isCapacitorNativeApp()) {
+    return sendNativeCapacitorNotification(title, options?.body || '');
   }
 
   // Ensure permission

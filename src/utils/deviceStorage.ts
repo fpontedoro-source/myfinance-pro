@@ -1,13 +1,25 @@
+import { Capacitor } from '@capacitor/core';
+import { Directory, Encoding, Filesystem } from '@capacitor/filesystem';
+import { Share } from '@capacitor/share';
+
 /**
  * Device Storage & Persistence Utility for MyFinance
- * Manages native smartphone persistent storage (navigator.storage.persist)
- * and IndexedDB synchronization to ensure financial data is stored directly
- * on the user's smartphone and is NOT wiped by browser history cleanups.
+ * Manages native smartphone persistent storage (navigator.storage.persist),
+ * IndexedDB / OPFS synchronization, and Capacitor native Android internal sandbox
+ * (Directory.Data) so clearing Chrome history or cookies never affects native app data.
  */
 
 const DB_NAME = 'MyFinanceApp_DB';
 const DB_VERSION = 1;
 const STORE_NAME = 'finance_state';
+
+export function isCapacitorNative(): boolean {
+  try {
+    return typeof window !== 'undefined' && Capacitor.isNativePlatform();
+  } catch {
+    return false;
+  }
+}
 
 interface StorageStats {
   isPersisted: boolean;
@@ -41,10 +53,11 @@ function openDatabase(): Promise<IDBDatabase> {
 
 /**
  * Request persistent storage on the smartphone
- * Guarantees that Android OS / Chrome will NOT evict or clear app data
- * when the user clears browsing history or runs storage cleaner tools.
  */
 export async function requestDeviceStoragePersistence(): Promise<boolean> {
+  if (isCapacitorNative()) {
+    return true;
+  }
   if (typeof navigator === 'undefined' || !navigator.storage || !navigator.storage.persist) {
     return false;
   }
@@ -65,6 +78,9 @@ export async function requestDeviceStoragePersistence(): Promise<boolean> {
  * Check if smartphone storage persistence is active
  */
 export async function checkStoragePersistence(): Promise<boolean> {
+  if (isCapacitorNative()) {
+    return true;
+  }
   if (typeof navigator === 'undefined' || !navigator.storage || !navigator.storage.persisted) {
     return false;
   }
@@ -79,22 +95,26 @@ export async function checkStoragePersistence(): Promise<boolean> {
  * Retrieve storage statistics (usage and quota in bytes)
  */
 export async function getDeviceStorageStats(): Promise<StorageStats> {
-  let isPersisted = false;
-  let canPersist = false;
+  const native = isCapacitorNative();
+  let isPersisted = native;
+  let canPersist = native;
   let usageBytes = 0;
   let quotaBytes = 0;
   const isStandalone =
-    typeof window !== 'undefined' &&
-    (window.matchMedia('(display-mode: standalone)').matches ||
-      (window.navigator as unknown as { standalone?: boolean }).standalone === true);
+    native ||
+    (typeof window !== 'undefined' &&
+      (window.matchMedia('(display-mode: standalone)').matches ||
+        (window.navigator as unknown as { standalone?: boolean }).standalone === true));
 
   if (typeof navigator !== 'undefined' && navigator.storage) {
-    canPersist = typeof navigator.storage.persist === 'function';
-    if (navigator.storage.persisted) {
-      try {
-        isPersisted = await navigator.storage.persisted();
-      } catch {
-        isPersisted = false;
+    if (!native) {
+      canPersist = typeof navigator.storage.persist === 'function';
+      if (navigator.storage.persisted) {
+        try {
+          isPersisted = await navigator.storage.persisted();
+        } catch {
+          isPersisted = false;
+        }
       }
     }
 
@@ -165,14 +185,78 @@ export async function loadFromIndexedDB<T>(key: string): Promise<T | null> {
   }
 }
 
+async function writeSilentCapacitorBackup(content: string, filename: string): Promise<void> {
+  try {
+    await Filesystem.writeFile({
+      path: `backups/${filename}`,
+      data: content,
+      directory: Directory.Data,
+      encoding: Encoding.UTF8,
+      recursive: true,
+    });
+  } catch (err) {
+    console.warn('Capacitor Directory.Data backup write skipped:', err);
+  }
+  try {
+    await Filesystem.writeFile({
+      path: `MyFinance_Backups/${filename}`,
+      data: content,
+      directory: Directory.Documents,
+      encoding: Encoding.UTF8,
+      recursive: true,
+    });
+  } catch {
+    // External Documents write may require permission on older Android OS versions
+  }
+}
+
+async function exportNativeCapacitorFile(content: string, filename: string): Promise<void> {
+  try {
+    const written = await Filesystem.writeFile({
+      path: filename,
+      data: content,
+      directory: Directory.Cache,
+      encoding: Encoding.UTF8,
+    });
+    await Share.share({
+      title: filename,
+      text: `MyFinance Pro - ${filename}`,
+      url: written.uri,
+      dialogTitle: filename,
+    });
+  } catch (err) {
+    console.warn('Capacitor native export fallback:', err);
+    try {
+      await Filesystem.writeFile({
+        path: `MyFinance_Backups/${filename}`,
+        data: content,
+        directory: Directory.Documents,
+        encoding: Encoding.UTF8,
+        recursive: true,
+      });
+    } catch {
+      // ignore if user cancelled share sheet
+    }
+  }
+}
+
 /**
- * Save complete backup file directly onto smartphone storage (Downloads / File System)
+ * Save complete backup file directly onto smartphone storage (Downloads / Native Android Share/Documents)
  */
 export function exportFileToDevice(
   content: string,
   filename: string,
-  mimeType: string = 'application/json'
+  mimeType: string = 'application/json',
+  options?: { silent?: boolean }
 ): boolean {
+  if (isCapacitorNative()) {
+    if (options?.silent) {
+      void writeSilentCapacitorBackup(content, filename);
+    } else {
+      void exportNativeCapacitorFile(content, filename);
+    }
+    return true;
+  }
   try {
     const blob = new Blob([content], { type: mimeType });
     const url = URL.createObjectURL(blob);
@@ -196,11 +280,24 @@ const OPFS_BACKUP_FILE = 'myfinance_state_mirror_v1.json';
 const IDB_MIRROR_KEY = 'full_state_mirror_v1';
 
 /**
- * Mirror full state to IndexedDB + Origin Private File System (OPFS)
- * so partial web-storage or localStorage cleanups never lose data.
+ * Mirror full state to IndexedDB + OPFS + Capacitor native internal Android storage (Directory.Data)
  */
 export async function saveStateMirror(snapshot: Record<string, unknown>): Promise<void> {
   await saveToIndexedDB(IDB_MIRROR_KEY, snapshot);
+  const serialized = JSON.stringify(snapshot);
+
+  if (isCapacitorNative()) {
+    try {
+      await Filesystem.writeFile({
+        path: OPFS_BACKUP_FILE,
+        data: serialized,
+        directory: Directory.Data,
+        encoding: Encoding.UTF8,
+      });
+    } catch (err) {
+      console.warn('Capacitor Directory.Data mirror write skipped:', err);
+    }
+  }
 
   if (typeof navigator === 'undefined' || !navigator.storage) return;
   const storageWithDir = navigator.storage as StorageManager & {
@@ -216,7 +313,7 @@ export async function saveStateMirror(snapshot: Record<string, unknown>): Promis
         createWritable: () => Promise<{ write: (data: string) => Promise<void>; close: () => Promise<void> }>;
       }
     ).createWritable();
-    await writable.write(JSON.stringify(snapshot));
+    await writable.write(serialized);
     await writable.close();
   } catch {
     // OPFS unavailable (e.g. file:// or restricted WebView)
@@ -224,12 +321,30 @@ export async function saveStateMirror(snapshot: Record<string, unknown>): Promis
 }
 
 /**
- * Load full state mirror from IndexedDB or OPFS fallback
+ * Load full state mirror from IndexedDB, Capacitor Directory.Data, or OPFS fallback
  */
 export async function loadStateMirror<T = Record<string, unknown>>(): Promise<T | null> {
   const fromIdb = await loadFromIndexedDB<T>(IDB_MIRROR_KEY);
   if (fromIdb && typeof fromIdb === 'object') {
     return fromIdb;
+  }
+
+  if (isCapacitorNative()) {
+    try {
+      const nativeFile = await Filesystem.readFile({
+        path: OPFS_BACKUP_FILE,
+        directory: Directory.Data,
+        encoding: Encoding.UTF8,
+      });
+      if (typeof nativeFile.data === 'string' && nativeFile.data.length > 0) {
+        const parsed = JSON.parse(nativeFile.data);
+        if (parsed && typeof parsed === 'object') {
+          return parsed as T;
+        }
+      }
+    } catch {
+      // First launch or mirror not yet created
+    }
   }
 
   if (typeof navigator === 'undefined' || !navigator.storage) return null;

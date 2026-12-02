@@ -1,18 +1,19 @@
 {
-  "appId": "com.myfinance.pro.android",
+  "appId": "com.pontedoro.myfinancepro",
   "appName": "MyFinance Pro",
   "webDir": "dist",
-  "bundledWebRuntime": false,
   "server": {
     "androidScheme": "https"
   },
+  "plugins": {
+    "LocalNotifications": {
+      "iconColor": "#4f46e5"
+    }
+  },
   "android": {
+    "allowMixedContent": false,
     "buildOptions": {
-      "keystorePath": "",
-      "keystorePassword": "",
-      "keystoreAlias": "",
-      "keystoreAliasPassword": "",
-      "releaseType": "APK"
+      "releaseType": "AAB"
     }
   }
 }

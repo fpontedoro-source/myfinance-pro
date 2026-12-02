@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">MyFinance Pro</string>
+    <string name="title_activity_main">MyFinance Pro</string>
+    <string name="package_name">com.pontedoro.myfinancepro</string>
+    <string name="custom_url_scheme">com.pontedoro.myfinancepro</string>
+</resources>

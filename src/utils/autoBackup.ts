@@ -6,7 +6,7 @@
  */
 
 import { Language } from './translations';
-import { exportFileToDevice, saveToIndexedDB, loadFromIndexedDB } from './deviceStorage';
+import { exportFileToDevice, isCapacitorNative, saveToIndexedDB, loadFromIndexedDB } from './deviceStorage';
 
 export type AutoBackupDestinationType =
   | 'device_folder'   // Native folder picked via File System Access API (supports local OneDrive/GDrive synced folders)
@@ -274,6 +274,9 @@ export async function shareBackupFile(
   jsonContent: string,
   title: string = 'MyFinance Pro Backup'
 ): Promise<boolean> {
+  if (isCapacitorNative()) {
+    return exportFileToDevice(jsonContent, fileName, 'application/json', { silent: false });
+  }
   if (typeof navigator === 'undefined' || !navigator.share) {
     return false;
   }
@@ -373,8 +376,8 @@ export async function executeAutoBackup(
   // 3. Fallback / standard method: Direct device download / auto-download
   if (!success) {
     try {
-      // Trigger browser download directly onto the device
-      exportFileToDevice(jsonContent, fileName, 'application/json');
+      // Trigger browser download or quiet internal backup in Capacitor native
+      exportFileToDevice(jsonContent, fileName, 'application/json', { silent: !isManualTrigger });
       success = true;
       methodUsed = 'download su dispositivo';
       message = `Backup salvato sul dispositivo (Destinazione indicata: ${destinationDesc})!`;

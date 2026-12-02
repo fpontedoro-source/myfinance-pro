@@ -1,48 +1,49 @@
-# Come Convertire MyFinance Pro in File .APK per Android
+# Guida Compilazione App Android Nativa (.AAB Play Store & .APK) - MyFinance Pro
 
-Questa guida spiega tutti i metodi per convertire l'applicazione in un file `.APK` nativo per Android.
-
----
-
-## Metodo 1: 1-Click con PWABuilder (Il più rapido, zero installazioni)
-
-1. Vai sul sito ufficiale Microsoft / Google: [https://www.pwabuilder.com](https://www.pwabuilder.com)
-2. Incolla l'URL della tua applicazione e premi **Start**.
-3. Se il bot ti chiede la descrizione o il manifest (perché l'ambiente di anteprima è protetto):
-   - Apri l'app > tocca il pulsante **APK** > tocca **"Copia Codice manifest.json"**.
-   - Incollalo nella schermata di PWABuilder.
-4. Clicca su **Package for Stores** e seleziona **Android**.
-5. Clicca su **Download APK** (oppure **AAB** per Google Play Store).
-6. Riceverai un file zip contenente `app-release-signed.apk` pronto da installare sul telefono!
+**Package ID Play Store:** `com.pontedoro.myfinancepro`  
+**Architettura:** WebView Nativa Offline (**Capacitor** + **Android Studio**)  
+**Costo Server:** `0 €` (100% locale sul telefono dell'utente)
 
 ---
 
-## Metodo 2: Compilazione Rapida con Capacitor & Android Studio
+## Perché WebView Nativa Capacitor invece di TWA / Chrome?
 
-Se hai un PC o Mac con Android Studio installato:
+Con la versione **Capacitor nativa (`.aab`)**:
+- L'app gira nella propria **WebView privata Android** (`/data/user/0/com.pontedoro.myfinancepro/`), **completamente separata da Google Chrome**.
+- Se un utente cancella **tutta la cronologia, i cookie o i dati dei siti in Chrome**, i dati finanziari salvati dentro **MyFinance Pro** **NON vengono cancellati**.
+- In più l'app salva automaticamente una copia specchio dei dati nella memoria interna Android (`Directory.Data`) e consente di esportare backup `.json`/`.csv` e notifiche locali native tramite `@capacitor/local-notifications`.
 
-1. Nel terminale del progetto:
+---
+
+## Come generare il file `.aab` firmato per Google Play Store
+
+Il progetto contiene già la cartella `/android/` configurata con l'ID `com.pontedoro.myfinancepro`.
+
+### 1. Sul tuo PC / Mac
+1. Clicca **"Salva su GitHub"** in Google AI Studio (oppure scarica il progetto ZIP) e fai `git pull` sul tuo computer.
+2. Apri il terminale nella cartella del progetto ed esegui:
    ```bash
-   npm run build
-   npx @capacitor/cli add android
-   npx @capacitor/cli sync android
+   npm install
+   npm run android:sync
+   npm run android:open
    ```
-2. Apri il progetto in Android Studio:
-   ```bash
-   npx @capacitor/cli open android
-   ```
-3. In Android Studio, vai nel menu:
-   **Build > Build Bundle(s) / APK(s) > Build APK(s)**
-4. Troverai il file pronto in:
-   `android/app/build/outputs/apk/debug/app-debug.apk`
+   *(Questo compila `dist/`, aggiorna gli asset web in `android/app/src/main/assets/public/` e apre Android Studio).*
 
----
+### 2. Aggiornare `versionCode` prima di ogni rilascio su Play Console
+Apri il file `android/app/build.gradle` e assicurati che `versionCode` sia **più alto** rispetto all'ultima versione già pubblicata su Google Play Console (ad es. se sul Play Store hai `versionCode 1`, imposta `versionCode 2`, `versionName "2.0.0"`).
 
-## Metodo 3: Installazione Diretta su Android (WebAPK Nativo, Zero Download)
+### 3. Generare il Bundle `.aab` firmato
+1. In **Android Studio**, attendi che il Gradle Sync termini senza errori.
+2. Nel menu in alto seleziona:
+   **Build > Generate Signed Bundle / APK...**
+3. Scegli **Android App Bundle** e premi **Next**.
+4. Seleziona il **tuo stesso keystore `.jks` di upload** usato su Google Play Console per `com.pontedoro.myfinancepro` (inserendo alias e password).
+   > **Importante:** Per aggiornare un'app già presente sul Play Store, è obbligatorio usare la stessa chiave di firma (o richiedere reset della chiave upload su Play Console se smarrita).
+5. Seleziona la build variant **release** e premi **Create**.
+6. Al termine troverai il pacchetto pronto per Play Console in:
+   `android/app/build/outputs/bundle/release/app-release.aab`
 
-Se il tuo scopo è avere l'app installata sul tuo smartphone come una vera applicazione Android offline:
-
-1. Apri il link dell'app su **Google Chrome per Android**.
-2. Tocca i tre puntini (**⋮**) in alto a destra.
-3. Seleziona **"Aggiungi a schermata Home"** (oppure premi il pulsante **"Installa Ora"** dentro l'app).
-4. Android installerà l'app nel cassetto delle applicazioni (App Drawer) a schermo intero con icona e supporto 100% offline!
+### 4. Test rapido `.apk` su telefono (opzionale)
+Per generare un APK di test da installare via USB:
+- In Android Studio: **Build > Build Bundle(s) / APK(s) > Build APK(s)**
+- File generato: `android/app/build/outputs/apk/debug/app-debug.apk`
