@@ -15,7 +15,6 @@ import {
   User,
   UserPlus,
   Edit3,
-  Fingerprint,
 } from 'lucide-react';
 import {
   SecuritySettings,
@@ -27,9 +26,6 @@ import {
   isUserRegistered,
   registerUserAccount,
   updateUserProfile,
-  checkBiometricSupport,
-  registerFingerprintCredential,
-  disableFingerprint,
 } from '../utils/security';
 import { syncRecipientEmailFromProfile } from '../utils/monthlyEmailStatement';
 import { Language, Translations } from '../utils/translations';
@@ -78,9 +74,6 @@ export const SecuritySettingsModal: React.FC<SecuritySettingsModalProps> = ({
   const [showPasswords, setShowPasswords] = useState(false);
   const [formError, setFormError] = useState<string | null>(null);
   const [isSaving, setIsSaving] = useState(false);
-  const [biometricAvailable, setBiometricAvailable] = useState<boolean | null>(null);
-  const [fingerprintBusy, setFingerprintBusy] = useState(false);
-  const [fingerprintMsg, setFingerprintMsg] = useState<string | null>(null);
 
   useEffect(() => {
     if (isOpen) {
@@ -100,8 +93,6 @@ export const SecuritySettingsModal: React.FC<SecuritySettingsModalProps> = ({
       setNewPassword('');
       setConfirmPassword('');
       setFormError(null);
-      setFingerprintMsg(null);
-      checkBiometricSupport().then((res) => setBiometricAvailable(res.available));
     }
   }, [isOpen]);
 
@@ -259,75 +250,6 @@ export const SecuritySettingsModal: React.FC<SecuritySettingsModalProps> = ({
     setSettings(next);
     saveSecuritySettings(next);
     onSettingsUpdated(next);
-  };
-
-  const handleToggleFingerprint = async () => {
-    setFingerprintMsg(null);
-    const isCurrentlyActive = Boolean(settings.useFingerprint && settings.credentialId);
-
-    if (isCurrentlyActive) {
-      const next = disableFingerprint(settings);
-      setSettings(next);
-      onSettingsUpdated(next);
-      onShowToast(
-        isDe
-          ? 'Fingerabdruck-Entsperrung deaktiviert.'
-          : isEn
-            ? 'Fingerprint unlock disabled.'
-            : 'Sblocco con impronta digitale disattivato.'
-      );
-      return;
-    }
-
-    setFingerprintBusy(true);
-    try {
-      const res = await registerFingerprintCredential(settings, language);
-      if (res.success && res.settings) {
-        setSettings(res.settings);
-        onSettingsUpdated(res.settings);
-        onShowToast(
-          isDe
-            ? 'Fingerabdruck erfolgreich registriert!'
-            : isEn
-              ? 'Fingerprint registered successfully!'
-              : 'Impronta digitale registrata con successo!'
-        );
-      } else {
-        setFingerprintMsg(
-          res.error ||
-            (isDe
-              ? 'Fingerabdruck konnte nicht aktiviert werden.'
-              : isEn
-                ? 'Could not register fingerprint.'
-                : 'Impossibile attivare l\'impronta digitale.')
-        );
-      }
-    } finally {
-      setFingerprintBusy(false);
-    }
-  };
-
-  const handleReRegisterFingerprint = async () => {
-    setFingerprintMsg(null);
-    setFingerprintBusy(true);
-    try {
-      const res = await registerFingerprintCredential(settings, language);
-      if (res.success && res.settings) {
-        setSettings(res.settings);
-        onSettingsUpdated(res.settings);
-        onShowToast(
-          isDe
-            ? 'Fingerabdruck aktualisiert!'
-            : isEn
-              ? 'Fingerprint updated!'
-              : 'Impronta digitale aggiornata!'
-        );
-      } else if (res.error) {
-        setFingerprintMsg(res.error);
-      }
-    } finally {
-      setFingerprintBusy(false);
-    }
   };
 
   const handleSavePassword = async (e: React.FormEvent) => {
@@ -720,98 +642,6 @@ export const SecuritySettingsModal: React.FC<SecuritySettingsModalProps> = ({
               <div className="w-5 h-5 rounded-full bg-white shadow-md" />
             </button>
           </div>
-
-          {/* Fingerprint / Biometric Unlock Card */}
-          {(registered || settings.passwordHash) && (
-            <div className="p-3.5 rounded-2xl bg-slate-950 border border-slate-800 space-y-2.5">
-              <div className="flex items-center justify-between gap-3">
-                <div className="flex items-center gap-3 min-w-0">
-                  <div
-                    className={`w-10 h-10 rounded-xl flex items-center justify-center flex-shrink-0 transition ${
-                      settings.useFingerprint && settings.credentialId
-                        ? 'bg-cyan-500/15 text-cyan-400 border border-cyan-500/30'
-                        : 'bg-slate-800 text-slate-400 border border-slate-700'
-                    }`}
-                  >
-                    <Fingerprint className="w-5 h-5" />
-                  </div>
-                  <div className="min-w-0">
-                    <div className="flex items-center gap-1.5 flex-wrap">
-                      <span className="font-bold text-sm text-white">
-                        {isDe
-                          ? 'Fingerabdruck / Biometrie'
-                          : isEn
-                            ? 'Fingerprint / Biometrics'
-                            : 'Sblocco con Impronta (Fingerprint)'}
-                      </span>
-                      {settings.useFingerprint && settings.credentialId && (
-                        <span className="text-[9px] font-bold px-1.5 py-0.5 rounded-full bg-cyan-500/15 text-cyan-300 border border-cyan-500/30">
-                          {isDe ? 'Aktiv' : isEn ? 'Active' : 'Attivo'}
-                        </span>
-                      )}
-                    </div>
-                    <span className="text-[11px] text-slate-400 block mt-0.5 leading-snug">
-                      {biometricAvailable === false
-                        ? isDe
-                          ? 'Sensor in diesem Browser/Kontext nicht verfügbar'
-                          : isEn
-                            ? 'Biometric sensor unavailable in this browser context'
-                            : 'Sensore non disponibile o bloccato in questo contesto'
-                        : isDe
-                          ? 'Schnelles Entsperren per Fingerabdruck oder Face ID'
-                          : isEn
-                            ? 'Fast device unlock via Fingerprint or Face ID'
-                            : 'Sblocca l\'app all\'istante con impronta digitale o biometria'}
-                    </span>
-                  </div>
-                </div>
-
-                <button
-                  type="button"
-                  disabled={fingerprintBusy}
-                  onClick={handleToggleFingerprint}
-                  className={`w-12 h-7 rounded-full p-1 transition-colors flex items-center flex-shrink-0 disabled:opacity-50 ${
-                    settings.useFingerprint && settings.credentialId
-                      ? 'bg-cyan-500 justify-end'
-                      : 'bg-slate-800 justify-start'
-                  }`}
-                  aria-label="Toggle Fingerprint"
-                >
-                  <div className="w-5 h-5 rounded-full bg-white shadow-md" />
-                </button>
-              </div>
-
-              {settings.useFingerprint && settings.credentialId && (
-                <div className="flex items-center justify-between pt-1 border-t border-slate-800/80 text-[11px]">
-                  <span className="text-emerald-400 font-medium flex items-center gap-1">
-                    <CheckCircle2 className="w-3.5 h-3.5" />
-                    <span>
-                      {isDe
-                        ? 'Biometrische ID lokal verknüpft'
-                        : isEn
-                          ? 'Biometric credential linked locally'
-                          : 'Impronta associata al dispositivo'}
-                    </span>
-                  </span>
-                  <button
-                    type="button"
-                    disabled={fingerprintBusy}
-                    onClick={handleReRegisterFingerprint}
-                    className="text-cyan-400 hover:text-cyan-300 font-semibold underline disabled:opacity-50"
-                  >
-                    {isDe ? 'Neu verknüpfen' : isEn ? 'Re-link' : 'Aggiorna impronta'}
-                  </button>
-                </div>
-              )}
-
-              {fingerprintMsg && (
-                <div className="p-2 rounded-xl bg-amber-500/10 border border-amber-500/30 text-amber-200 text-[11px] flex items-start gap-1.5 leading-snug">
-                  <AlertCircle className="w-3.5 h-3.5 flex-shrink-0 text-amber-400 mt-0.5" />
-                  <span>{fingerprintMsg}</span>
-                </div>
-              )}
-            </div>
-          )}
 
           {/* Auto-Lock Delay Options */}
           {settings.enabled && (

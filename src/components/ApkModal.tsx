@@ -26,6 +26,7 @@ import {
   generateTrilingualCompleteGuidePdf,
 } from '../utils/pdfGenerator';
 import { Language } from '../utils/translations';
+import { exportFileToDevice, exportBlobToDevice } from '../utils/deviceStorage';
 
 interface ApkModalProps {
   isOpen: boolean;
@@ -142,20 +143,20 @@ export const ApkModal: React.FC<ApkModalProps> = ({
   };
 
   const handleDownloadManifestJson = () => {
-    const blob = new Blob([JSON.stringify(manifestData, null, 2)], { type: 'application/json' });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = 'manifest.json';
-    a.click();
-    URL.revokeObjectURL(url);
-    onShowToast(
-      isDe
-        ? 'manifest.json heruntergeladen!'
-        : isEn
-          ? 'manifest.json downloaded!'
-          : 'File manifest.json scaricato!'
+    const ok = exportFileToDevice(
+      JSON.stringify(manifestData, null, 2),
+      'manifest.json',
+      'application/json'
     );
+    if (ok) {
+      onShowToast(
+        isDe
+          ? 'manifest.json heruntergeladen!'
+          : isEn
+            ? 'manifest.json downloaded!'
+            : 'File manifest.json scaricato!'
+      );
+    }
   };
 
   const handleDirectInstall = async () => {
@@ -189,8 +190,8 @@ export const ApkModal: React.FC<ApkModalProps> = ({
       startUrl: "/",
       iconUrl: `${window.location.origin}/pwa-512x512.png`,
       maskableIconUrl: `${window.location.origin}/pwa-maskable-512x512.png`,
-      appVersion: "1.0.0",
-      appVersionCode: 1,
+      appVersion: "2.0.1",
+      appVersionCode: 3,
       shortcuts: [],
       generatorNotice: "Configurazione generata automaticamente da MyFinance Pro per Android APK / WebAPK."
     };
@@ -223,22 +224,8 @@ Questo pacchetto contiene tutti i parametri pronti per generare un file .APK o .
 - Android installerà un WebAPK nativo con icona indipendente nell'App Drawer, splash screen e supporto offline completo.
 `;
 
-    const blob = new Blob([readmeContent], { type: 'text/markdown;charset=utf-8' });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = 'MyFinance_Pro_Android_APK_Guide.md';
-    a.click();
-    URL.revokeObjectURL(url);
-
-    // Also download JSON twa-manifest
-    const jsonBlob = new Blob([JSON.stringify(twaConfig, null, 2)], { type: 'application/json' });
-    const jsonUrl = URL.createObjectURL(jsonBlob);
-    const b = document.createElement('a');
-    b.href = jsonUrl;
-    b.download = 'twa-manifest.json';
-    b.click();
-    URL.revokeObjectURL(jsonUrl);
+    exportFileToDevice(readmeContent, 'MyFinance_Pro_Android_APK_Guide.md', 'text/markdown;charset=utf-8');
+    exportFileToDevice(JSON.stringify(twaConfig, null, 2), 'twa-manifest.json', 'application/json');
 
     onShowToast(
       isDe
@@ -257,19 +244,14 @@ Questo pacchetto contiene tutti i parametri pronti per generare un file .APK o .
         const res = await fetch(endpoint);
         if (res.ok) {
           const blob = await res.blob();
-          const url = URL.createObjectURL(blob);
-          const a = document.createElement('a');
-          a.href = url;
-          a.download = targetName;
-          document.body.appendChild(a);
-          a.click();
-          document.body.removeChild(a);
-          setTimeout(() => URL.revokeObjectURL(url), 2000);
-          onShowToast(
-            mode === 'zip'
-              ? 'Pacchetto ZIP (con index.html incluso) scaricato!'
-              : 'File index.html (pronto per convertitore APK) scaricato!'
-          );
+          const ok = await exportBlobToDevice(blob, targetName);
+          if (ok) {
+            onShowToast(
+              mode === 'zip'
+                ? 'Pacchetto ZIP (con index.html incluso) scaricato!'
+                : 'File index.html (pronto per convertitore APK) scaricato!'
+            );
+          }
           return;
         }
       }
@@ -576,9 +558,7 @@ Questo pacchetto contiene tutti i parametri pronti per generare un file .APK o .
                   <span>Come svuotare la cronologia senza perdere i conti:</span>
                 </div>
                 <p className="text-[11px] text-slate-300 leading-relaxed">
-                  Quando apri <em>Chrome &gt; Cronologia &gt; Cancella dati di navigazione</em>:
-                  lascia selezionata solo <strong>"Cronologia di navigazione"</strong> e <strong>togli sempre la spunta da "Cookie e dati dei siti"</strong>.
-                  (Su Android l'app Play Store usa la memoria di Chrome: se lasci "Cookie e dati dei siti", Chrome cancella anche i dati dell'app). Tieni sempre attivo il <strong>Backup Giornaliero (.JSON)</strong> nei tuoi file!
+                  Nell&apos;app Android installata da Google Play (<strong>Capacitor</strong>) i tuoi conti sono isolati e <strong>non vengono mai toccati</strong> dalla pulizia di Chrome. Se invece usi la app nel browser web/PWA, in <em>Chrome &gt; Cronologia &gt; Cancella dati</em> deseleziona <strong>&quot;Cookie e dati dei siti&quot;</strong> e conserva sempre un <strong>Backup (.JSON)</strong> in <em>Opzioni</em>.
                 </p>
               </div>
 

@@ -1,5 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { Target, X } from 'lucide-react';
+import { CurrencyCode } from '../types/finance';
+import { getCurrencySymbol } from '../utils/formatters';
 import { Language, Translations, getCategoryDisplayName } from '../utils/translations';
 
 interface BudgetModalProps {
@@ -7,6 +9,7 @@ interface BudgetModalProps {
   onClose: () => void;
   categories: string[];
   budgets: Record<string, number>;
+  baseCurrency?: CurrencyCode;
   onSaveBudgets: (newBudgets: Record<string, number>) => void;
   language?: Language;
   t?: Translations;
@@ -17,10 +20,12 @@ export const BudgetModal: React.FC<BudgetModalProps> = ({
   onClose,
   categories,
   budgets,
+  baseCurrency = 'EUR',
   onSaveBudgets,
   language = 'it',
   t,
 }) => {
+  const currencySym = getCurrencySymbol(baseCurrency);
   const [budgetMap, setBudgetMap] = useState<Record<string, number>>({});
 
   useEffect(() => {
@@ -90,7 +95,7 @@ export const BudgetModal: React.FC<BudgetModalProps> = ({
                     {getCategoryDisplayName(cat, language)}
                   </span>
                   <div className="flex items-center gap-1.5 flex-shrink-0">
-                    <span className="text-slate-500 text-xs">€</span>
+                    <span className="text-slate-500 text-xs">{currencySym}</span>
                     <input
                       type="number"
                       step="5"

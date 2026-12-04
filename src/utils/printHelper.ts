@@ -3,6 +3,9 @@
  * Gestisce l'apertura tramite iframe nascosto, popup window e fallback a PDF.
  */
 
+import { exportFileToDevice, isCapacitorNative } from './deviceStorage';
+import { getTodayIsoDate } from './recurringScheduler';
+
 export interface PrintDocumentOptions {
   title: string;
   subtitle?: string;
@@ -36,6 +39,12 @@ export function printHtmlDocument({
     : 'Documento ad uso personale conforme';
 
   return new Promise((resolve) => {
+    if (isCapacitorNative()) {
+      onFallback?.('capacitor_native');
+      resolve({ success: false, method: 'capacitor_native' });
+      return;
+    }
+
     const fullHtml = `
       <!DOCTYPE html>
       <html lang="${language}">
@@ -302,15 +311,8 @@ function fallbackToPopup(
       return;
     }
 
-    const blob = new Blob([fullHtml], { type: 'text/html;charset=utf-8' });
-    const blobUrl = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = blobUrl;
-    a.download = `myfinance_report_${new Date().toISOString().split('T')[0]}.html`;
-    document.body.appendChild(a);
-    a.click();
-    document.body.removeChild(a);
-    setTimeout(() => URL.revokeObjectURL(blobUrl), 2000);
+    const filename = `myfinance_report_${getTodayIsoDate()}.html`;
+    exportFileToDevice(fullHtml, filename, 'text/html;charset=utf-8');
 
     onFallback?.('downloaded_html');
     resolve({ success: true, method: 'download' });
@@ -326,6 +328,9 @@ function fallbackToPopup(
  * gestendo l'eccezione iFrame se presente.
  */
 export function triggerDirectWindowPrint(): boolean {
+  if (isCapacitorNative()) {
+    return false;
+  }
   try {
     window.focus();
     window.print();

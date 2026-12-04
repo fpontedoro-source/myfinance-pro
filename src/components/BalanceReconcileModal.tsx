@@ -17,10 +17,12 @@ import {
   RefreshCw,
   FolderInput,
 } from 'lucide-react';
-import { Account, Transaction } from '../types/finance';
-import { formatCurrency } from '../utils/formatters';
+import { Account, FxSettings, Transaction } from '../types/finance';
+import { formatCurrency, getCurrencySymbol } from '../utils/formatters';
 import { AccountIcon } from './AccountIcon';
 import { Language } from '../utils/translations';
+import { convertCurrencyAmount, DEFAULT_FX_SETTINGS, getAccountCurrencyCode } from '../utils/currencyExchange';
+import { getTodayIsoDate } from '../utils/recurringScheduler';
 
 interface BalanceReconcileModalProps {
   isOpen: boolean;
@@ -28,6 +30,7 @@ interface BalanceReconcileModalProps {
   accounts: Account[];
   transactions: Transaction[];
   categories: string[];
+  fxSettings?: FxSettings;
   onReconcileData: (
     updatedTransactions: Transaction[],
     updatedAccounts?: Account[],
@@ -59,6 +62,7 @@ export const BalanceReconcileModal: React.FC<BalanceReconcileModalProps> = ({
   accounts,
   transactions,
   categories,
+  fxSettings = DEFAULT_FX_SETTINGS,
   onReconcileData,
   onShowToast,
   language = 'it',
@@ -164,7 +168,15 @@ export const BalanceReconcileModal: React.FC<BalanceReconcileModalProps> = ({
         }
 
         if (toTarget) {
-          auditPerAccount[toTarget.id].transfersIn += amt;
+          const fromCurr = fromTarget?.currency || getAccountCurrencyCode(tx.fromAccount, accounts);
+          const toCurr = toTarget.currency || 'EUR';
+          const creditAmt =
+            typeof tx.convertedAmount === 'number' && !isNaN(tx.convertedAmount)
+              ? tx.convertedAmount
+              : fromCurr !== toCurr
+                ? convertCurrencyAmount(amt, fromCurr, toCurr, fxSettings.rates)
+                : amt;
+          auditPerAccount[toTarget.id].transfersIn += creditAmt;
           auditPerAccount[toTarget.id].txCount += 1;
         } else if (tx.toAccount) {
           orphans.push({
@@ -180,7 +192,7 @@ export const BalanceReconcileModal: React.FC<BalanceReconcileModalProps> = ({
       }
     });
 
-    // Compute net calculated balance per account
+    // Compute net calculated balance per account (native) and total ledger in baseCurrency
     let totalLedgerBalance = 0;
     Object.values(auditPerAccount).forEach((info) => {
       const net =
@@ -189,7 +201,12 @@ export const BalanceReconcileModal: React.FC<BalanceReconcileModalProps> = ({
         info.transfersIn -
         info.transfersOut;
       info.calculatedBalance = Math.round(net * 100) / 100;
-      totalLedgerBalance += info.calculatedBalance;
+      totalLedgerBalance += convertCurrencyAmount(
+        info.calculatedBalance,
+        info.account.currency,
+        fxSettings.baseCurrency,
+        fxSettings.rates
+      );
     });
 
     const totalIssuesCount =
@@ -205,7 +222,7 @@ export const BalanceReconcileModal: React.FC<BalanceReconcileModalProps> = ({
       totalIssuesCount,
       totalTxAnalyzed: transactions.length,
     };
-  }, [accounts, transactions]);
+  }, [accounts, transactions, fxSettings.baseCurrency, fxSettings.rates]);
 
   if (!isOpen) return null;
 
@@ -232,7 +249,7 @@ export const BalanceReconcileModal: React.FC<BalanceReconcileModalProps> = ({
       // 3. Sanitize date
       let date = String(tx.date || '').trim();
       if (!date || isNaN(Date.parse(date))) {
-        date = new Date().toISOString().split('T')[0];
+        date = getTodayIsoDate();
       }
 
       cleanedTransactions.push({
@@ -297,6 +314,7 @@ export const BalanceReconcileModal: React.FC<BalanceReconcileModalProps> = ({
 
     const account = accounts.find((a) => a.id === accId);
     const accountName = account ? account.name : accId;
+    const accCurrency = account?.currency;
     const isIncome = diff > 0;
     const absDiff = Math.abs(diff);
 
@@ -309,15 +327,29 @@ export const BalanceReconcileModal: React.FC<BalanceReconcileModalProps> = ({
 
     const adjustmentTx: Transaction = {
       id: `adj_${Date.now()}_${Math.random().toString(36).substring(2, 6)}`,
-      date: new Date().toISOString().split('T')[0],
+      date: getTodayIsoDate(),
       type: isIncome ? 'INCOME' : 'EXPENSE',
       account: accId,
       category: RECTIFY_CATEGORY,
       amount: absDiff,
       description: `Rettifica Saldo: ${accountName}`,
-      notes: `Aggiustamento di coerenza generato dal Ricalcolo Saldo per allineare il saldo storico (${formatCurrency(
-        calculatedBalance
-      )}) con quello reale (${formatCurrency(desiredBalance)}).`,
+      notes: isDe
+        ? `Ausgleichsbuchung zum Abgleich des historischen Saldos (${formatCurrency(
+            calculatedBalance,
+            true,
+            accCurrency
+          )}) mit dem tatsächlichen Saldo (${formatCurrency(desiredBalance, true, accCurrency)}).`
+        : isEn
+          ? `Balance reconciliation adjustment aligning historical ledger (${formatCurrency(
+              calculatedBalance,
+              true,
+              accCurrency
+            )}) with actual balance (${formatCurrency(desiredBalance, true, accCurrency)}).`
+          : `Aggiustamento di coerenza generato dal Ricalcolo Saldo per allineare il saldo storico (${formatCurrency(
+              calculatedBalance,
+              true,
+              accCurrency
+            )}) con quello reale (${formatCurrency(desiredBalance, true, accCurrency)}).`,
     };
 
     const newTransactions = [adjustmentTx, ...transactions];
@@ -332,10 +364,10 @@ export const BalanceReconcileModal: React.FC<BalanceReconcileModalProps> = ({
 
     onShowToast(
       isDe
-        ? `Kontostand von "${accountName}" angepasst (${isIncome ? '+' : '-'}${formatCurrency(absDiff)})!`
+        ? `Kontostand von "${accountName}" angepasst (${isIncome ? '+' : '-'}${formatCurrency(absDiff, true, accCurrency)})!`
         : isEn
-          ? `Balance of "${accountName}" aligned (${isIncome ? '+' : '-'}${formatCurrency(absDiff)})!`
-          : `Saldo di "${accountName}" allineato con successo (${isIncome ? '+' : '-'}${formatCurrency(absDiff)})!`
+          ? `Balance of "${accountName}" aligned (${isIncome ? '+' : '-'}${formatCurrency(absDiff, true, accCurrency)})!`
+          : `Saldo di "${accountName}" allineato con successo (${isIncome ? '+' : '-'}${formatCurrency(absDiff, true, accCurrency)})!`
     );
   };
 
@@ -493,7 +525,7 @@ export const BalanceReconcileModal: React.FC<BalanceReconcileModalProps> = ({
               {isDe ? 'Berechneter Gesamtsaldo' : isEn ? 'Calculated Total' : 'Saldo Totale Calcolato'}
             </span>
             <span className="text-sm font-black text-indigo-400">
-              {formatCurrency(auditData.totalLedgerBalance)}
+              {formatCurrency(auditData.totalLedgerBalance, true, fxSettings.baseCurrency)}
             </span>
           </div>
           <div className="bg-slate-950 p-2.5 rounded-2xl border border-slate-800">
@@ -587,7 +619,19 @@ export const BalanceReconcileModal: React.FC<BalanceReconcileModalProps> = ({
                           <h4 className="text-xs font-bold text-white flex items-center gap-1.5">
                             {acc.name}
                             <span className="text-[10px] text-slate-500 font-normal">
-                              ({info.txCount} {info.txCount === 1 ? 'movimento' : 'movimenti'})
+                              ({info.txCount}{' '}
+                              {isDe
+                                ? info.txCount === 1
+                                  ? 'Buchung'
+                                  : 'Buchungen'
+                                : isEn
+                                  ? info.txCount === 1
+                                    ? 'item'
+                                    : 'items'
+                                  : info.txCount === 1
+                                    ? 'movimento'
+                                    : 'movimenti'}
+                              )
                             </span>
                           </h4>
                           <span className="text-[10px] text-slate-400">ID: {acc.id}</span>
@@ -597,10 +641,10 @@ export const BalanceReconcileModal: React.FC<BalanceReconcileModalProps> = ({
                       {/* Calculated Ledger Balance */}
                       <div className="text-right">
                         <span className="text-[10px] text-slate-400 block font-medium">
-                          Saldo da Storico
+                          {isDe ? 'Buchsaldo' : isEn ? 'Ledger Balance' : 'Saldo da Storico'}
                         </span>
                         <span className="text-sm font-black text-white">
-                          {formatCurrency(info.calculatedBalance)}
+                          {formatCurrency(info.calculatedBalance, true, acc.currency)}
                         </span>
                       </div>
                     </div>
@@ -609,34 +653,38 @@ export const BalanceReconcileModal: React.FC<BalanceReconcileModalProps> = ({
                     <div className="grid grid-cols-2 sm:grid-cols-4 gap-1.5 text-[10px] bg-slate-900/60 p-2 rounded-xl border border-slate-800/60">
                       <div className="flex items-center justify-between px-1.5 py-0.5">
                         <span className="text-slate-400 flex items-center gap-1">
-                          <TrendingUp className="w-3 h-3 text-emerald-400" /> Entrate:
+                          <TrendingUp className="w-3 h-3 text-emerald-400" />{' '}
+                          {isDe ? 'Einnahmen:' : isEn ? 'Income:' : 'Entrate:'}
                         </span>
                         <span className="font-bold text-emerald-400">
-                          +{formatCurrency(info.incomeSum)}
+                          +{formatCurrency(info.incomeSum, true, acc.currency)}
                         </span>
                       </div>
                       <div className="flex items-center justify-between px-1.5 py-0.5">
                         <span className="text-slate-400 flex items-center gap-1">
-                          <TrendingDown className="w-3 h-3 text-rose-400" /> Uscite:
+                          <TrendingDown className="w-3 h-3 text-rose-400" />{' '}
+                          {isDe ? 'Ausgaben:' : isEn ? 'Expenses:' : 'Uscite:'}
                         </span>
                         <span className="font-bold text-rose-400">
-                          -{formatCurrency(info.expenseSum)}
+                          -{formatCurrency(info.expenseSum, true, acc.currency)}
                         </span>
                       </div>
                       <div className="flex items-center justify-between px-1.5 py-0.5">
                         <span className="text-slate-400 flex items-center gap-1">
-                          <ArrowRightLeft className="w-3 h-3 text-indigo-400" /> Giroconti in:
+                          <ArrowRightLeft className="w-3 h-3 text-indigo-400" />{' '}
+                          {isDe ? 'Eingang:' : isEn ? 'Transfer in:' : 'Giroconti in:'}
                         </span>
                         <span className="font-bold text-indigo-300">
-                          +{formatCurrency(info.transfersIn)}
+                          +{formatCurrency(info.transfersIn, true, acc.currency)}
                         </span>
                       </div>
                       <div className="flex items-center justify-between px-1.5 py-0.5">
                         <span className="text-slate-400 flex items-center gap-1">
-                          <ArrowRightLeft className="w-3 h-3 text-purple-400" /> Giroconti out:
+                          <ArrowRightLeft className="w-3 h-3 text-purple-400" />{' '}
+                          {isDe ? 'Ausgang:' : isEn ? 'Transfer out:' : 'Giroconti out:'}
                         </span>
                         <span className="font-bold text-purple-300">
-                          -{formatCurrency(info.transfersOut)}
+                          -{formatCurrency(info.transfersOut, true, acc.currency)}
                         </span>
                       </div>
                     </div>
@@ -645,11 +693,11 @@ export const BalanceReconcileModal: React.FC<BalanceReconcileModalProps> = ({
                     <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pt-1 border-t border-slate-800/60">
                       <div className="flex items-center gap-2 flex-1">
                         <label className="text-[11px] text-slate-300 font-medium whitespace-nowrap">
-                          Saldo Reale Effettivo:
+                          {isDe ? 'Tatsächlicher Saldo:' : isEn ? 'Actual Balance:' : 'Saldo Reale Effettivo:'}
                         </label>
                         <div className="relative max-w-[130px]">
                           <span className="absolute left-2.5 top-1/2 -translate-y-1/2 text-slate-500 text-xs">
-                            €
+                            {getCurrencySymbol(acc.currency)}
                           </span>
                           <input
                             type="number"
@@ -678,8 +726,9 @@ export const BalanceReconcileModal: React.FC<BalanceReconcileModalProps> = ({
                                   : 'bg-rose-500/10 text-rose-400 border-rose-500/30'
                               }`}
                             >
-                              Discrepanza: {discrepancy > 0 ? '+' : ''}
-                              {formatCurrency(discrepancy)}
+                              {isDe ? 'Differenz:' : isEn ? 'Diff:' : 'Discrepanza:'}{' '}
+                              {discrepancy > 0 ? '+' : ''}
+                              {formatCurrency(discrepancy, true, acc.currency)}
                             </span>
                             <button
                               onClick={() =>
@@ -688,12 +737,13 @@ export const BalanceReconcileModal: React.FC<BalanceReconcileModalProps> = ({
                               className="px-3 py-1 bg-indigo-600 hover:bg-indigo-500 text-white rounded-xl text-[11px] font-bold flex items-center gap-1 shadow-md transition active:scale-95"
                             >
                               <Wrench className="w-3 h-3" />
-                              <span>Allinea Saldo</span>
+                              <span>{isDe ? 'Abgleichen' : isEn ? 'Align Balance' : 'Allinea Saldo'}</span>
                             </button>
                           </>
                         ) : (
                           <span className="text-[10px] text-emerald-400 flex items-center gap-1 font-semibold bg-emerald-500/10 border border-emerald-500/20 px-2.5 py-1 rounded-xl">
-                            <CheckCircle2 className="w-3 h-3" /> Allineato
+                            <CheckCircle2 className="w-3 h-3" />{' '}
+                            {isDe ? 'Abgestimmt' : isEn ? 'Aligned' : 'Allineato'}
                           </span>
                         )}
                       </div>
@@ -712,9 +762,15 @@ export const BalanceReconcileModal: React.FC<BalanceReconcileModalProps> = ({
                   <div className="w-12 h-12 rounded-full bg-emerald-500/10 border border-emerald-500/20 text-emerald-400 flex items-center justify-center">
                     <CheckCircle2 className="w-6 h-6" />
                   </div>
-                  <p className="text-sm font-bold text-white">Nessun movimento orfano</p>
+                  <p className="text-sm font-bold text-white">
+                    {isDe ? 'Keine verwaisten Buchungen' : isEn ? 'No orphaned entries' : 'Nessun movimento orfano'}
+                  </p>
                   <p className="text-xs text-slate-400 max-w-sm">
-                    Tutti i movimenti presenti nel registro storico sono correttamente collegati ai conti esistenti.
+                    {isDe
+                      ? 'Alle Buchungen sind korrekt mit bestehenden Konten verknüpft.'
+                      : isEn
+                        ? 'All transactions in your ledger are properly linked to existing accounts.'
+                        : 'Tutti i movimenti presenti nel registro storico sono correttamente collegati ai conti esistenti.'}
                   </p>
                 </div>
               ) : (
@@ -725,10 +781,18 @@ export const BalanceReconcileModal: React.FC<BalanceReconcileModalProps> = ({
                       <AlertTriangle className="w-5 h-5 text-amber-400 flex-shrink-0 mt-0.5" />
                       <div>
                         <h4 className="text-xs font-bold text-amber-200">
-                          Rilevati {auditData.orphans.length} movimenti non collegati a conti attivi
+                          {isDe
+                            ? `${auditData.orphans.length} nicht verknüpfte Buchungen erkannt`
+                            : isEn
+                              ? `${auditData.orphans.length} unlinked transactions detected`
+                              : `Rilevati ${auditData.orphans.length} movimenti non collegati a conti attivi`}
                         </h4>
                         <p className="text-[11px] text-amber-300/80 mt-0.5 leading-relaxed">
-                          Questi movimenti fanno riferimento a nomi o ID di conti non presenti (es. eliminati in precedenza o modificati a mano). Puoi riassegnarli o ricreare il conto mancante.
+                          {isDe
+                            ? 'Diese Buchungen verweisen auf nicht vorhandene Konten. Sie können sie neu zuweisen oder das fehlende Konto neu erstellen.'
+                            : isEn
+                              ? 'These transactions reference missing account IDs or names. You can reassign them or recreate the missing account.'
+                              : 'Questi movimenti fanno riferimento a nomi o ID di conti non presenti (es. eliminati in precedenza o modificati a mano). Puoi riassegnarli o ricreare il conto mancante.'}
                         </p>
                       </div>
                     </div>
@@ -736,7 +800,7 @@ export const BalanceReconcileModal: React.FC<BalanceReconcileModalProps> = ({
                     {/* Batch Reassign Form */}
                     <div className="flex flex-col sm:flex-row sm:items-center gap-2 pt-2 border-t border-amber-500/20">
                       <span className="text-[11px] font-semibold text-amber-200">
-                        Riassegna tutti a:
+                        {isDe ? 'Alle zuweisen an:' : isEn ? 'Reassign all to:' : 'Riassegna tutti a:'}
                       </span>
                       <select
                         value={selectedOrphanTarget}
@@ -754,7 +818,13 @@ export const BalanceReconcileModal: React.FC<BalanceReconcileModalProps> = ({
                         className="bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold px-3 py-1.5 rounded-xl text-xs flex items-center justify-center gap-1 transition shadow"
                       >
                         <FolderInput className="w-3.5 h-3.5" />
-                        <span>Riassegna Tutti i Movimenti</span>
+                        <span>
+                          {isDe
+                            ? 'Alle neu zuweisen'
+                            : isEn
+                              ? 'Reassign All Transactions'
+                              : 'Riassegna Tutti i Movimenti'}
+                        </span>
                       </button>
                     </div>
                   </div>
@@ -784,11 +854,11 @@ export const BalanceReconcileModal: React.FC<BalanceReconcileModalProps> = ({
                               }`}
                             >
                               {tx.type === 'EXPENSE' ? '-' : '+'}
-                              {formatCurrency(tx.amount)}
+                              {formatCurrency(tx.amount, true, fxSettings.baseCurrency)}
                             </span>
                             <span>•</span>
                             <span className="text-amber-400 truncate">
-                              Conto mancante: "{missingAccountName}"
+                              {isDe ? 'Fehlendes Konto' : isEn ? 'Missing account' : 'Conto mancante'}: "{missingAccountName}"
                             </span>
                           </div>
                         </div>
@@ -798,7 +868,9 @@ export const BalanceReconcileModal: React.FC<BalanceReconcileModalProps> = ({
                           className="px-2.5 py-1 bg-slate-800 hover:bg-slate-700 text-indigo-300 border border-slate-700 rounded-lg text-[10px] font-semibold flex items-center gap-1 shrink-0 transition"
                         >
                           <PlusCircle className="w-3 h-3" />
-                          <span>Ricrea Conto</span>
+                          <span>
+                            {isDe ? 'Konto neu anlegen' : isEn ? 'Recreate Account' : 'Ricrea Conto'}
+                          </span>
                         </button>
                       </div>
                     ))}

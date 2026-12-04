@@ -40,6 +40,7 @@ import {
 } from '../utils/autoBackup';
 import { exportFileToDevice } from '../utils/deviceStorage';
 import { formatCurrency } from '../utils/formatters';
+import { getTodayIsoDate } from '../utils/recurringScheduler';
 import { Language, Translations } from '../utils/translations';
 
 interface AutoBackupModalProps {
@@ -204,7 +205,7 @@ export const AutoBackupModal: React.FC<AutoBackupModalProps> = ({
   const handleShareNow = async () => {
     try {
       const payload = getBackupPayload();
-      const today = new Date().toISOString().split('T')[0];
+      const today = getTodayIsoDate();
       const fileName = `myfinance_backup_${today}.json`;
       const jsonStr = JSON.stringify(payload, null, 2);
       const shared = await shareBackupFile(fileName, jsonStr);

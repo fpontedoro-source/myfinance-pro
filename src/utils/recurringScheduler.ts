@@ -1,12 +1,15 @@
 import { RecurringFrequency, RecurringMovement, Transaction } from '../types/finance';
 import { Language } from './translations';
 
-export function getTodayIsoDate(): string {
-  const now = new Date();
-  const y = now.getFullYear();
-  const m = String(now.getMonth() + 1).padStart(2, '0');
-  const d = String(now.getDate()).padStart(2, '0');
+export function formatLocalIsoDate(date: Date): string {
+  const y = date.getFullYear();
+  const m = String(date.getMonth() + 1).padStart(2, '0');
+  const d = String(date.getDate()).padStart(2, '0');
   return `${y}-${m}-${d}`;
+}
+
+export function getTodayIsoDate(): string {
+  return formatLocalIsoDate(new Date());
 }
 
 export function isValidIsoDate(val?: string): val is string {
@@ -26,9 +29,7 @@ export function advanceRecurringDate(
   if (frequency === 'WEEKLY') {
     const dt = new Date(year, month, day);
     dt.setDate(dt.getDate() + 7);
-    return `${dt.getFullYear()}-${String(dt.getMonth() + 1).padStart(2, '0')}-${String(
-      dt.getDate()
-    ).padStart(2, '0')}`;
+    return formatLocalIsoDate(dt);
   }
 
   if (frequency === 'YEARLY') {

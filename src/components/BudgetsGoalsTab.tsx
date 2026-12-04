@@ -135,10 +135,10 @@ export const BudgetsGoalsTab: React.FC<BudgetsGoalsTabProps> = ({
     } else {
       onShowToast(
         language === 'de'
-          ? `${formatCurrency(val)} zu "${depositGoal.title}" hinzugefügt`
+          ? `${formatCurrency(val, true, baseCurrency)} zu "${depositGoal.title}" hinzugefügt`
           : language === 'en'
-            ? `Added ${formatCurrency(val)} to "${depositGoal.title}"`
-            : `Aggiunti ${formatCurrency(val)} a "${depositGoal.title}"`
+            ? `Added ${formatCurrency(val, true, baseCurrency)} to "${depositGoal.title}"`
+            : `Aggiunti ${formatCurrency(val, true, baseCurrency)} a "${depositGoal.title}"`
       );
     }
     setDepositGoal(null);
@@ -462,12 +462,12 @@ export const BudgetsGoalsTab: React.FC<BudgetsGoalsTabProps> = ({
                     <span className="text-[11px] text-slate-400">
                       {t?.savedOf || 'Risparmiato'}:{' '}
                       <strong className="text-emerald-400 font-bold">
-                        {formatCurrency(current)}
+                        {formatCurrency(current, true, baseCurrency)}
                       </strong>
                     </span>
                     <span className="text-[11px] text-slate-300">
                       {language === 'de' ? 'Ziel' : language === 'en' ? 'Target' : 'Target'}:{' '}
-                      <strong className="font-bold">{formatCurrency(target)}</strong>
+                      <strong className="font-bold">{formatCurrency(target, true, baseCurrency)}</strong>
                     </span>
                   </div>
 
@@ -516,7 +516,7 @@ export const BudgetsGoalsTab: React.FC<BudgetsGoalsTabProps> = ({
               </span>
             </h3>
             <p className="text-xs text-slate-400 mb-3 truncate">
-              {depositGoal.title} ({formatCurrency(depositGoal.current)} / {formatCurrency(depositGoal.target)})
+              {depositGoal.title} ({formatCurrency(depositGoal.current, true, baseCurrency)} / {formatCurrency(depositGoal.target, true, baseCurrency)})
             </p>
 
             <form onSubmit={handleConfirmDeposit} className="space-y-3">

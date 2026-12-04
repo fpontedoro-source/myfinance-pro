@@ -2,10 +2,19 @@
 	"appId": "com.pontedoro.myfinancepro",
 	"appName": "MyFinance Pro",
 	"webDir": "dist",
+	"backgroundColor": "#020617",
 	"server": {
 		"androidScheme": "https"
 	},
 	"plugins": {
+		"SystemBars": {
+			"style": "DARK"
+		},
+		"StatusBar": {
+			"style": "DARK",
+			"backgroundColor": "#020617",
+			"overlaysWebView": false
+		},
 		"LocalNotifications": {
 			"iconColor": "#4f46e5"
 		}

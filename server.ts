@@ -35,7 +35,7 @@ async function startServer() {
       const controller = new AbortController();
       const timeout = setTimeout(() => controller.abort(), 4500);
       const response = await fetch(
-        'https://api.frankfurter.app/latest?from=EUR&to=USD,GBP,JPY,CHF',
+        'https://api.frankfurter.dev/v1/latest?base=EUR&symbols=USD,GBP,JPY,CHF',
         { signal: controller.signal }
       );
       clearTimeout(timeout);

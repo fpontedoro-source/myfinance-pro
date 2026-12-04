@@ -1,5 +1,6 @@
 import { jsPDF } from 'jspdf';
 import { Language } from './translations';
+import { savePdfDocument } from './deviceStorage';
 
 interface GuideSection {
   title: string;
@@ -25,12 +26,12 @@ interface GuideCopy {
 const GUIDE_CONTENT: Record<Language, GuideCopy> = {
   it: {
     mainTitle: 'MYFINANCE PRO',
-    subtitle: 'Guida Completa alle Funzioni dell\'App (Edizione v3.3)',
+    subtitle: 'Guida Completa alle Funzioni dell\'App (Edizione v2.0.1)',
     badgeLine: 'Finanza Personale · Privacy 100% Locale · Multilingua IT / DE / EN',
     editionLabel: 'Aggiornata il',
     introTitle: 'PANORAMICA GENERALE',
     introBody:
-      'MyFinance Pro e un\'app completa per la gestione della finanza personale su Web, smartphone e Android APK. Integra controllo conti multi-valuta, spese preferite a un tocco, debiti/rate/crediti, previsione di fine mese, regole automatiche con #tag, analisi comparative mese su mese, importazione estratti conto bancari CSV/Excel e report PDF A4 con salvataggio 100% locale sul dispositivo.',
+      'MyFinance Pro e un\'app completa per la gestione della finanza personale su Android (Play Store / Capacitor), smartphone e Web. Integra controllo conti multi-valuta, spese preferite a un tocco, debiti/rate/crediti, previsione di fine mese, regole automatiche con #tag, analisi comparative mese su mese, importazione estratti conto bancari CSV/Excel e report PDF A4 con archiviazione 100% locale e isolata sul dispositivo.',
     tabOverviewTitle: 'ARCHITETTURA DELL\'APP: LE 5 SCHEDE PRINCIPALI',
     tabs: [
       {
@@ -54,30 +55,30 @@ const GUIDE_CONTENT: Record<Language, GuideCopy> = {
           'Andamento saldo nel tempo, Torta spese, Ripartizione conti, Flussi 6 mesi, Confronto Mese vs Mese per categoria e Riepilogo aggregato per #tag.',
       },
       {
-        name: '5. Impostazioni & APK',
+        name: '5. Opzioni & Backup',
         summary:
-          'Gestione conti, categorie, ricorrenti, regole automatiche, tassi FX, sicurezza PIN e impronta digitale, estratto conto email automatico, backup JSON/CSV e pacchetti Android APK.',
+          'Gestione conti, categorie, ricorrenti, regole automatiche, tassi FX, sicurezza Password/PIN e codice recupero OTP locale, estratto conto email, backup/ripristino JSON/CSV e guida App Android.',
       },
     ],
     sections: [
       {
-        title: '1. Primo Avvio, Sicurezza PIN & Modalita Discreta',
+        title: '1. Primo Avvio, Sicurezza Password/PIN & Modalita Discreta',
         items: [
           {
             label: 'Registrazione & Multilingua (IT / DE / EN)',
-            desc: 'Al primo avvio selezioni la lingua desiderata (Italiano, Deutsch, English) e inserisci nome, cognome ed email (utilizzata per gli estratti conto PDF mensili). Puoi cambiare lingua in qualsiasi momento dall\'intestazione o dalle Impostazioni.',
+            desc: 'Al primo avvio selezioni la lingua desiderata (Italiano, Deutsch, English) e inserisci nome, cognome, email e password locale. Eventuali backup .JSON precedenti si ripristinano comodamente dentro Opzioni -> Ripristino Dati.',
           },
           {
-            label: 'Blocco App con PIN & Auto-Lock',
-            desc: 'Nelle Impostazioni di Sicurezza attivi un codice PIN a 4-6 cifre, configuri il timeout di blocco automatico quando cambi app o lasci il telefono inattivo, oppure blocchi l\'app all\'istante.',
+            label: 'Blocco App con Password/PIN, Auto-Lock & OTP Locale',
+            desc: 'Nelle Impostazioni di Sicurezza proteggi l\'app con password/PIN e timeout di blocco automatico quando cambi app o lasci il telefono inattivo. In caso di password dimenticata e disponibile il recupero locale con codice OTP a 6 cifre (100% offline).',
           },
           {
             label: 'Modalita Discreta (Pulsante Occhio in Intestazione)',
             desc: 'Tocca l\'icona dell\'occhio nella barra superiore per oscurare immediatamente tutti i saldi e gli importi in **** EUR su Home, grafici, movimenti e debiti/crediti quando usi l\'app in treno o in pubblico.',
           },
           {
-            label: 'Zoom Interfaccia & Persistenza su Dispositivo',
-            desc: 'Regoli lo zoom globale dal 60% al 180% per adattare la leggibilita su ogni schermo. I dati sono salvati contemporaneamente in LocalStorage e IndexedDB per resistere alla pulizia della cache del browser.',
+            label: 'Memoria Android Isolata da Chrome',
+            desc: 'Nell\'app Android nativa (Play Store), tutti i dati sono salvati in LocalStorage, IndexedDB e nella sandbox privata interna Directory.Data: cancellare cronologia o cookie di Chrome non elimina i tuoi conti.',
           },
         ],
       },
@@ -90,7 +91,7 @@ const GUIDE_CONTENT: Record<Language, GuideCopy> = {
           },
           {
             label: 'Gestione Multi-Valuta (EUR, USD, GBP, JPY, CHF)',
-            desc: 'Ogni conto conserva il proprio saldo reale nella valuta nativa. I totali consolidati, i budget e i grafici vengono convertiti nella tua Valuta Base tramite tassi BCE aggiornati online o tassi manuali modificabili offline.',
+            desc: 'Ogni conto conserva il proprio saldo reale nella valuta nativa. I totali consolidati, i budget e i grafici vengono convertiti nella tua Valuta Base tramite tassi live (BCE / Frankfurter ed ExchangeRate-API) o tassi manuali preservati offline.',
           },
           {
             label: 'Spese Preferite (1-Tap) con Finestra di Controllo',
@@ -223,18 +224,18 @@ const GUIDE_CONTENT: Record<Language, GuideCopy> = {
 
   de: {
     mainTitle: 'MYFINANCE PRO',
-    subtitle: 'Vollstaendige Funktionsanleitung & Benutzerhandbuch (v3.3)',
+    subtitle: 'Vollstaendige Funktionsanleitung & Benutzerhandbuch (v2.0.1)',
     badgeLine: 'Persoenliche Finanzen · 100% Lokaler Datenschutz · IT / DE / EN',
     editionLabel: 'Stand',
     introTitle: 'GESAMTUEBERBLICK',
     introBody:
-      'MyFinance Pro ist Ihre umfassende Finanz-App fuer Web, Smartphone und Android-APK. Sie vereint Multi-Waehrungskonten, 1-Klick-Favoriten, Schulden/Raten/Forderungen, Monatsend-Prognosen, automatische Regeln mit #Tags, Monatsvergleiche, Bank-CSV/Excel-Import und A4-PDF-Berichte mit 100% lokaler Datenspeicherung.',
+      'MyFinance Pro ist Ihre umfassende Finanz-App fuer Android (Play Store / Capacitor), Smartphone und Web. Sie vereint Multi-Waehrungskonten, 1-Klick-Favoriten, Schulden/Raten/Forderungen, Monatsend-Prognosen, automatische Regeln mit #Tags, Monatsvergleiche, Bank-CSV/Excel-Import und A4-PDF-Berichte mit 100% lokaler, von Chrome isolierter Datenspeicherung.',
     tabOverviewTitle: 'APP-STRUKTUR: DIE 5 HAUPTBEREICHE IM UEBERBLICK',
     tabs: [
       {
         name: '1. Home (Dashboard)',
         summary:
-          'Effektives Nettovermoegen (Liquiditaet + Forderungen - Schulden), Konten-Karussell, Schnellaktionen, 1-Klick-Favoriten, Monatsend-Prognose, Budget-Warnungen und Faeelligkeiten.',
+          'Effektives Nettovermoegen (Liquiditaet + Forderungen - Schulden), Konten-Karussell, Schnellaktionen, 1-Klick-Favoriten, Monatsend-Prognose, Budget-Warnungen und Faelligkeiten.',
       },
       {
         name: '2. Buchungen',
@@ -252,30 +253,30 @@ const GUIDE_CONTENT: Record<Language, GuideCopy> = {
           'Saldoverlauf, Ausgaben-Tortendiagramm, Kontenverteilung, 6-Monats-Balken, Monatsvergleich (Aktuell vs. Vormonat) und detaillierter #Tag-Report.',
       },
       {
-        name: '5. Einstellungen & APK',
+        name: '5. Optionen & Backup',
         summary:
-          'Konten, Kategorien, Dauerbuchungen, Auto-Regeln, Wechselkurse, PIN-/Fingerabdruck-Schutz, automatischer E-Mail-Kontoauszug, JSON/CSV-Backup und Android-APK-Pakete.',
+          'Konten, Kategorien, Dauerbuchungen, Auto-Regeln, Wechselkurse, Passwort-/PIN-Schutz & lokaler OTP-Reset, automatischer E-Mail-Kontoauszug, JSON/CSV-Backup und Android-APK-Tools.',
       },
     ],
     sections: [
       {
-        title: '1. Erster Start, PIN-Schutz & Diskret-Modus',
+        title: '1. Erster Start, Passwort-/PIN-Schutz & Diskret-Modus',
         items: [
           {
             label: 'Ersteinrichtung & Mehrsprachigkeit (IT / DE / EN)',
-            desc: 'Beim ersten Oeffnen waehlen Sie Ihre Sprache (Italiano, Deutsch, English) und hinterlegen Namen sowie E-Mail-Adresse fuer monatliche PDF-Kontoauszuege. Die Sprache ist jederzeit umschaltbar.',
+            desc: 'Beim ersten Oeffnen waehlen Sie Ihre Sprache (Italiano, Deutsch, English) und hinterlegen Namen, E-Mail-Adresse sowie Ihr lokales Passwort. Vorhandene .JSON-Backups lassen sich jederzeit unter Optionen -> Datenwiederherstellung einspielen.',
           },
           {
-            label: 'App-Sperre mit PIN & Auto-Lock',
-            desc: 'Aktivieren Sie in den Sicherheitseinstellungen eine 4- bis 6-stellige PIN inklusive automatischer Sperre bei Inaktivitaet oder App-Wechsel sowie Sofortsperre.',
+            label: 'App-Sperre mit Passwort/PIN, Auto-Lock & lokalem OTP',
+            desc: 'Aktivieren Sie in den Sicherheitseinstellungen Passwort-/PIN-Schutz inklusive automatischer Sperre bei Inaktivitaet oder App-Wechsel. Bei vergessenem Passwort steht ein rein lokaler 6-stelliger OTP-Reset offline bereit.',
           },
           {
             label: 'Diskret-Modus (Augen-Symbol im Header)',
             desc: 'Ein Tippen auf das Augen-Symbol oben blendet alle Kontostaende und Betraege in **** EUR aus - ideal fuer oeffentliche Verkehrsmittel oder unterwegs.',
           },
           {
-            label: 'Zoom & Isolierter Geratespeicher',
-            desc: 'Passen Sie die Oberflaeche von 60% bis 180% Zoom an. Alle Daten werden doppelt in LocalStorage und IndexedDB gesichert und bleiben auch bei geloeschtem Browserverlauf erhalten.',
+            label: 'Isolierter Android-Speicher (Unabhaengig von Chrome)',
+            desc: 'In der nativen Play-Store-App liegen alle Daten in LocalStorage, IndexedDB und der geschuetzten Android-Sandbox Directory.Data. Selbst das Loeschen des Chrome-Verlaufs oder der Browser-Cookies laesst Ihre Konten unangetastet.',
           },
         ],
       },
@@ -288,7 +289,7 @@ const GUIDE_CONTENT: Record<Language, GuideCopy> = {
           },
           {
             label: '5 Waehrungen & Wechselkurse (EUR, USD, GBP, JPY, CHF)',
-            desc: 'Jedes Konto fuehrt seinen echten Saldo in Originalwaehrung. Gesamtsummen, Budgets und Analysen werden ueber Live-EZB-Kurse oder eigene Offline-Kurse in Ihre Basiswaehrung umgerechnet.',
+            desc: 'Jedes Konto fuehrt seinen echten Saldo in Originalwaehrung. Gesamtsummen, Budgets und Analysen werden ueber Live-Kurse (EZB / Frankfurter & ExchangeRate-API) oder offline gespeicherte Kurse in Ihre Basiswaehrung umgerechnet.',
           },
           {
             label: 'Favoriten-Kurzwahl (1-Klick) mit Pruefdialog',
@@ -421,12 +422,12 @@ const GUIDE_CONTENT: Record<Language, GuideCopy> = {
 
   en: {
     mainTitle: 'MYFINANCE PRO',
-    subtitle: 'Complete App Feature Guide & User Manual (Edition v3.3)',
+    subtitle: 'Complete App Feature Guide & User Manual (Edition v2.0.1)',
     badgeLine: 'Personal Finance · 100% Local Privacy · Multilingual IT / DE / EN',
     editionLabel: 'Edition',
     introTitle: 'OVERVIEW',
     introBody:
-      'MyFinance Pro is your complete personal finance application for Web, mobile browsers, and Android APK. It brings together multi-currency accounts, 1-tap favorite shortcuts, debts/installments/shared credits, end-of-month cashflow forecasting, keyword #tag rules, month-over-month analytics, CSV/Excel bank statement import, and A4 PDF reports with 100% local privacy.',
+      'MyFinance Pro is your complete personal finance application for Android (Play Store / Capacitor), mobile browsers, and Desktop. It brings together multi-currency accounts, 1-tap favorite shortcuts, debts/installments/shared credits, end-of-month cashflow forecasting, keyword #tag rules, month-over-month analytics, CSV/Excel bank statement import, and A4 PDF reports with 100% local privacy isolated from Chrome.',
     tabOverviewTitle: 'APP ARCHITECTURE: THE 5 CORE TABS',
     tabs: [
       {
@@ -450,30 +451,30 @@ const GUIDE_CONTENT: Record<Language, GuideCopy> = {
           'Balance history trend, category expense pie, account distribution, 6-month income/expense bars, Month-over-Month category diff, and #Tag summary breakdown.',
       },
       {
-        name: '5. Settings & APK',
+        name: '5. Options & Backup',
         summary:
-          'Manage accounts, categories, recurring items, auto rules, FX rates, PIN/Fingerprint lock, automatic monthly email statements, JSON/CSV backups, and standalone Android APK bundles.',
+          'Manage accounts, categories, recurring items, auto rules, FX rates, Password/PIN lock & local OTP recovery, automatic monthly email statements, JSON/CSV backups, and Android app tools.',
       },
     ],
     sections: [
       {
-        title: '1. First Launch, PIN Security & Privacy Mode',
+        title: '1. First Launch, Password/PIN Security & Privacy Mode',
         items: [
           {
             label: 'Onboarding & Multilingual Switcher (IT / DE / EN)',
-            desc: 'On first launch, choose your preferred language (Italiano, Deutsch, English) and enter your name and email address (used for monthly PDF statements). Switch languages anytime.',
+            desc: 'On first launch, choose your preferred language (Italiano, Deutsch, English) and enter your name, email, and local password. Existing .JSON backups can be restored anytime inside Options -> Data Restore.',
           },
           {
-            label: 'PIN Lock & Auto-Lock Timeout',
-            desc: 'Enable a 4-6 digit PIN lock in Security Settings with configurable auto-lock when switching apps or after inactivity, plus a 1-tap instant Lock action.',
+            label: 'Password/PIN Lock, Auto-Lock & Local OTP Recovery',
+            desc: 'Enable Password or PIN protection in Security Settings with configurable auto-lock on app switch or inactivity. If forgotten, recover access offline via a local 6-digit OTP reset code.',
           },
           {
             label: 'Privacy Mode (Eye Toggle in Header)',
             desc: 'Tap the eye icon in the top header to instantly mask all balances and amounts (**** EUR) across Home, charts, ledger, and debts/credits when using the app in public.',
           },
           {
-            label: 'Global Zoom & Persistent Device Storage',
-            desc: 'Adjust interface zoom from 60% to 180% for comfortable readability. Data is dual-saved to LocalStorage and IndexedDB so clearing browser cache does not wipe your records.',
+            label: 'Isolated Android Storage (Independent from Chrome)',
+            desc: 'In the native Play Store Android app, data is saved inside LocalStorage, IndexedDB, and the private Capacitor Directory.Data sandbox—so clearing Chrome history or cookies never deletes your accounts.',
           },
         ],
       },
@@ -486,7 +487,7 @@ const GUIDE_CONTENT: Record<Language, GuideCopy> = {
           },
           {
             label: 'Multi-Currency Support (EUR, USD, GBP, JPY, CHF)',
-            desc: 'Every account retains its true native currency balance. Consolidated Net Worth, budgets, and analytics convert automatically to your Base Currency using live ECB rates or custom offline overrides.',
+            desc: 'Every account retains its true native currency balance. Consolidated Net Worth, budgets, and analytics convert automatically to your Base Currency using live rates (ECB / Frankfurter & ExchangeRate-API) or saved offline rates.',
           },
           {
             label: '1-Tap Favorite Quick Log with Confirmation Review',
@@ -730,7 +731,7 @@ function renderLanguageGuideIntoDoc(
   );
   doc.setFont('helvetica', 'bold');
   doc.setTextColor(79, 70, 229);
-  doc.text(options.showPartBadge ? copy.partBadge : 'v3.3 Pro', pageWidth - margin - 4, cursorY + 17.5, {
+  doc.text(options.showPartBadge ? copy.partBadge : 'v2.0.1 Pro', pageWidth - margin - 4, cursorY + 17.5, {
     align: 'right',
   });
 
@@ -938,7 +939,7 @@ export function buildTrilingualCompleteGuidePdfDocument(): {
   doc.setFont('helvetica', 'bold');
   doc.setFontSize(18);
   doc.setTextColor(15, 23, 42);
-  doc.text('MYFINANCE PRO - v3.3', margin + 8, cursorY + 12);
+  doc.text('MYFINANCE PRO - v2.0.1', margin + 8, cursorY + 12);
 
   doc.setFont('helvetica', 'bold');
   doc.setFontSize(10.5);
@@ -948,7 +949,7 @@ export function buildTrilingualCompleteGuidePdfDocument(): {
   doc.setFont('helvetica', 'normal');
   doc.setFontSize(8.5);
   doc.setTextColor(71, 85, 105);
-  doc.text('Italiano (IT) · Deutsch (DE) · English (EN) | Web, Mobile PWA & Android APK', margin + 8, cursorY + 28.5);
+  doc.text('Italiano (IT) · Deutsch (DE) · English (EN) | Android Play Store (Capacitor) & Web', margin + 8, cursorY + 28.5);
   doc.text(
     `Edizione / Ausgabe / Edition: ${new Date().toLocaleDateString('it-IT')}`,
     margin + 8,
@@ -963,19 +964,19 @@ export function buildTrilingualCompleteGuidePdfDocument(): {
       badge: 'PARTE I · ITALIANO',
       title: 'Guida Completa alle Funzioni',
       subtitle: 'Tutte le 9 aree funzionali e i 5 pannelli dell\'app',
-      desc: 'Primo avvio, sicurezza PIN & impronta, Modalita Discreta (occhio), Patrimonio Netto Effettivo (Liquidita + Crediti - Debiti), Spese Preferite 1-Tap, Regole #tag, Budget e Allarmi, Rate/Crediti, Previsione Fine Mese, Analisi Mese vs Mese, Import CSV/Excel, Report PDF con testata bianca, Backup & Android APK.',
+      desc: 'Primo avvio, sicurezza Password/PIN & OTP locale, Modalita Discreta (occhio), Patrimonio Netto Effettivo (Liquidita + Crediti - Debiti), Spese Preferite 1-Tap, Regole #tag, Budget e Allarmi, Rate/Crediti, Previsione Fine Mese, Analisi Mese vs Mese, Import CSV/Excel, Report PDF con testata bianca, Backup & App Android isolata da Chrome.',
     },
     {
       badge: 'TEIL II · DEUTSCH',
       title: 'Vollstaendige Funktionsanleitung',
       subtitle: 'Alle 9 Funktionsbereiche und 5 Hauptansichten im Detail',
-      desc: 'Ersteinrichtung, PIN- & Fingerabdruck-Schutz, Diskret-Modus, Effektives Nettovermoegen (Liquiditaet + Forderungen - Schulden), 1-Klick-Favoriten, Schluesselwort-Regeln & #Tags, Budgets & Warnungen, Schulden/Raten, Monatsend-Prognose, Monatsvergleich, CSV/Excel-Import, PDF-Berichte mit weissem Kopf & Android-APK.',
+      desc: 'Ersteinrichtung, Passwort-/PIN-Schutz & lokaler OTP-Reset, Diskret-Modus, Effektives Nettovermoegen (Liquiditaet + Forderungen - Schulden), 1-Klick-Favoriten, Schluesselwort-Regeln & #Tags, Budgets & Warnungen, Schulden/Raten, Monatsend-Prognose, Monatsvergleich, CSV/Excel-Import, PDF-Berichte mit weissem Kopf & Android-App.',
     },
     {
       badge: 'PART III · ENGLISH',
       title: 'Complete App Feature Guide',
       subtitle: 'All 9 feature modules and 5 core tabs explained step-by-step',
-      desc: 'Onboarding, PIN & fingerprint lock, Privacy Mode, Effective Net Worth (Liquid Cash + Credits - Debts), 1-Tap Favorite Shortcuts, Keyword Rules & #Tags, Budgets & Pacing Alerts, Installments & Shared Expenses, End-of-Month Forecast, MoM & #Tag Analytics, CSV/Excel Import, White-Header PDFs & Android APK.',
+      desc: 'Onboarding, Password/PIN & local OTP recovery, Privacy Mode, Effective Net Worth (Liquid Cash + Credits - Debts), 1-Tap Favorite Shortcuts, Keyword Rules & #Tags, Budgets & Pacing Alerts, Installments & Shared Expenses, End-of-Month Forecast, MoM & #Tag Analytics, CSV/Excel Import, White-Header PDFs & Native Android App.',
     },
   ];
 
@@ -1032,12 +1033,12 @@ export function buildTrilingualCompleteGuidePdfDocument(): {
 
 export function generateCompleteGuidePdf(language: Language = 'it'): string {
   const { doc, fileName } = buildCompleteGuidePdfDocument(language);
-  doc.save(fileName);
+  savePdfDocument(doc, fileName);
   return fileName;
 }
 
 export function generateTrilingualCompleteGuidePdf(): string {
   const { doc, fileName } = buildTrilingualCompleteGuidePdfDocument();
-  doc.save(fileName);
+  savePdfDocument(doc, fileName);
   return fileName;
 }

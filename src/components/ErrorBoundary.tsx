@@ -1,6 +1,8 @@
 import React, { Component, ErrorInfo, ReactNode } from 'react';
 import { RotateCcw, AlertTriangle, Download, ShieldCheck, Trash2 } from 'lucide-react';
 import { MyFinanceIcon } from './MyFinanceIcon';
+import { exportFileToDevice } from '../utils/deviceStorage';
+import { getTodayIsoDate } from '../utils/recurringScheduler';
 
 interface Props {
   children: ReactNode;
@@ -86,15 +88,14 @@ export class ErrorBoundary extends Component<Props, State> {
           }
         }
       }
-      const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement('a');
-      a.href = url;
-      a.download = `myfinance_emergency_backup_${new Date().toISOString().split('T')[0]}.json`;
-      document.body.appendChild(a);
-      a.click();
-      document.body.removeChild(a);
-      URL.revokeObjectURL(url);
+      const ok = exportFileToDevice(
+        JSON.stringify(data, null, 2),
+        `myfinance_emergency_backup_${getTodayIsoDate()}.json`,
+        'application/json'
+      );
+      if (!ok) {
+        throw new Error('Emergency export failed');
+      }
       this.setState({ exportError: null });
     } catch {
       this.setState({

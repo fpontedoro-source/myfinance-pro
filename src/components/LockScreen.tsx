@@ -18,8 +18,6 @@ import {
   User,
   UserPlus,
   Globe,
-  Fingerprint,
-  Upload,
 } from 'lucide-react';
 import {
   SecuritySettings,
@@ -29,7 +27,6 @@ import {
   resetPasswordWithRecoveryCode,
   isUserRegistered,
   registerUserAccount,
-  authenticateWithFingerprint,
 } from '../utils/security';
 import { syncRecipientEmailFromProfile } from '../utils/monthlyEmailStatement';
 import { Language, Translations } from '../utils/translations';
@@ -38,7 +35,6 @@ interface LockScreenProps {
   settings: SecuritySettings;
   onUnlockSuccess: (updatedSettings?: SecuritySettings) => void;
   onOpenPrivacyPolicy?: () => void;
-  onImportJson?: (jsonData: unknown) => boolean;
   language?: Language;
   onLanguageChange?: (lang: Language) => void;
   t?: Translations;
@@ -48,7 +44,6 @@ export const LockScreen: React.FC<LockScreenProps> = ({
   settings,
   onUnlockSuccess,
   onOpenPrivacyPolicy,
-  onImportJson,
   language = 'it',
   onLanguageChange,
   t,
@@ -62,11 +57,9 @@ export const LockScreen: React.FC<LockScreenProps> = ({
   const [showPassword, setShowPassword] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [isVerifying, setIsVerifying] = useState(false);
-  const [isBiometricVerifying, setIsBiometricVerifying] = useState(false);
   const [showKeypad, setShowKeypad] = useState(false);
   const [showHint, setShowHint] = useState(false);
   const [shake, setShake] = useState(false);
-  const fingerprintEnabled = Boolean(settings.useFingerprint && settings.credentialId);
 
   // Registration states (shown on first launch when user is not yet registered)
   const [firstName, setFirstName] = useState(settings.firstName || '');
@@ -77,7 +70,6 @@ export const LockScreen: React.FC<LockScreenProps> = ({
   const [regHint, setRegHint] = useState('');
   const [showRegPassword, setShowRegPassword] = useState(false);
   const [regError, setRegError] = useState<string | null>(null);
-  const [regRestoreSuccess, setRegRestoreSuccess] = useState<string | null>(null);
   const [isRegistering, setIsRegistering] = useState(false);
 
   // Password recovery states
@@ -97,7 +89,6 @@ export const LockScreen: React.FC<LockScreenProps> = ({
 
   const inputRef = useRef<HTMLInputElement | null>(null);
   const firstNameInputRef = useRef<HTMLInputElement | null>(null);
-  const backupFileInputRef = useRef<HTMLInputElement | null>(null);
 
   useEffect(() => {
     if (registered) {
@@ -110,54 +101,6 @@ export const LockScreen: React.FC<LockScreenProps> = ({
   const triggerShake = () => {
     setShake(true);
     setTimeout(() => setShake(false), 500);
-  };
-
-  const handleRestoreBackupFromFile = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (!file || !onImportJson) return;
-    setRegError(null);
-    setRegRestoreSuccess(null);
-    const reader = new FileReader();
-    reader.onload = (ev) => {
-      try {
-        const parsed = JSON.parse(String(ev.target?.result || ''));
-        const ok = onImportJson(parsed);
-        if (ok) {
-          const profile = parsed?.userProfile;
-          if (profile && typeof profile === 'object') {
-            if (!firstName && typeof profile.firstName === 'string') setFirstName(profile.firstName);
-            if (!lastName && typeof profile.lastName === 'string') setLastName(profile.lastName);
-            if (!email && typeof profile.email === 'string') setEmail(profile.email);
-          }
-          setRegRestoreSuccess(
-            isDe
-              ? 'Backup geladen! Erstelle jetzt dein Profil-Passwort, um deine Daten zu öffnen.'
-              : isEn
-                ? 'Backup loaded! Complete your profile below to access your restored data.'
-                : 'Backup caricato! Completa il profilo qui sotto per aprire tutti i tuoi dati.'
-          );
-        } else {
-          setRegError(
-            isDe
-              ? 'Die ausgewählte Datei enthält kein gültiges Backup.'
-              : isEn
-                ? 'Selected file does not contain a valid backup.'
-                : 'Il file selezionato non contiene un backup valido.'
-          );
-        }
-      } catch {
-        setRegError(
-          isDe
-            ? 'Ungültige JSON-Backup-Datei.'
-            : isEn
-              ? 'Invalid JSON backup file.'
-              : 'File di backup JSON non valido.'
-        );
-      } finally {
-        e.target.value = '';
-      }
-    };
-    reader.readAsText(file);
   };
 
   const fullName = [settings.firstName, settings.lastName].filter(Boolean).join(' ').trim();
@@ -334,31 +277,6 @@ export const LockScreen: React.FC<LockScreenProps> = ({
       triggerShake();
     } finally {
       setIsVerifying(false);
-    }
-  };
-
-  const handleFingerprintUnlock = async () => {
-    setErrorMsg(null);
-    setIsBiometricVerifying(true);
-    try {
-      const latestSettings = { ...settings, ...getSecuritySettings() };
-      const res = await authenticateWithFingerprint(latestSettings, language);
-      if (res.success) {
-        setPassword('');
-        onUnlockSuccess(latestSettings);
-      } else {
-        setErrorMsg(
-          res.error ||
-            (isDe
-              ? 'Fingerabdruck nicht erkannt.'
-              : isEn
-                ? 'Fingerprint not recognized.'
-                : 'Impronta digitale non riconosciuta.')
-        );
-        triggerShake();
-      }
-    } finally {
-      setIsBiometricVerifying(false);
     }
   };
 
@@ -625,13 +543,6 @@ export const LockScreen: React.FC<LockScreenProps> = ({
                 </div>
               )}
 
-              {regRestoreSuccess && (
-                <div className="p-2.5 rounded-xl bg-emerald-500/10 border border-emerald-500/30 text-emerald-300 text-xs flex items-start gap-2">
-                  <CheckCircle2 className="w-4 h-4 flex-shrink-0 text-emerald-400 mt-0.5" />
-                  <span className="leading-snug font-medium">{regRestoreSuccess}</span>
-                </div>
-              )}
-
               <button
                 type="submit"
                 disabled={isRegistering}
@@ -652,32 +563,6 @@ export const LockScreen: React.FC<LockScreenProps> = ({
                         : 'Registrati e Apri l\'App'}
                 </span>
               </button>
-
-              {onImportJson && (
-                <div className="pt-1 border-t border-slate-800/80">
-                  <input
-                    ref={backupFileInputRef}
-                    type="file"
-                    accept=".json,application/json"
-                    onChange={handleRestoreBackupFromFile}
-                    className="hidden"
-                  />
-                  <button
-                    type="button"
-                    onClick={() => backupFileInputRef.current?.click()}
-                    className="w-full py-2.5 rounded-xl bg-slate-950 hover:bg-slate-800 border border-slate-700 text-cyan-300 text-[11px] font-semibold flex items-center justify-center gap-1.5 transition"
-                  >
-                    <Upload className="w-3.5 h-3.5" />
-                    <span>
-                      {isDe
-                        ? 'Bestehendes Backup (.JSON) wiederherstellen'
-                        : isEn
-                          ? 'Restore Existing Backup (.JSON)'
-                          : 'Ripristina un Backup esistente (.JSON)'}
-                    </span>
-                  </button>
-                </div>
-              )}
             </form>
           </>
         ) : (
@@ -736,36 +621,12 @@ export const LockScreen: React.FC<LockScreenProps> = ({
 
               <button
                 type="submit"
-                disabled={isVerifying || isBiometricVerifying}
+                disabled={isVerifying}
                 className="w-full py-3 rounded-2xl bg-gradient-to-r from-indigo-600 to-cyan-500 hover:from-indigo-500 hover:to-cyan-400 text-white font-bold text-xs shadow-lg shadow-indigo-600/30 flex items-center justify-center gap-2 transition active:scale-98 disabled:opacity-60"
               >
                 <Unlock className="w-4 h-4" />
                 <span>{isVerifying ? '...' : t?.unlockBtn || 'Sblocca con Password'}</span>
               </button>
-
-              {fingerprintEnabled && (
-                <button
-                  type="button"
-                  onClick={handleFingerprintUnlock}
-                  disabled={isBiometricVerifying || isVerifying}
-                  className="w-full mt-2 py-2.5 rounded-2xl bg-slate-950 hover:bg-slate-800 border border-cyan-500/40 text-cyan-300 font-bold text-xs flex items-center justify-center gap-2 transition active:scale-98 shadow-md shadow-cyan-500/10 disabled:opacity-60"
-                >
-                  <Fingerprint className={`w-4 h-4 text-cyan-400 ${isBiometricVerifying ? 'animate-pulse' : ''}`} />
-                  <span>
-                    {isBiometricVerifying
-                      ? isDe
-                        ? 'Fingerabdruck prüfen...'
-                        : isEn
-                          ? 'Scanning fingerprint...'
-                          : 'Verifica impronta...'
-                      : isDe
-                        ? 'Mit Fingerabdruck entsperren'
-                        : isEn
-                          ? 'Unlock with Fingerprint'
-                          : 'Sblocca con Impronta (Fingerprint)'}
-                  </span>
-                </button>
-              )}
 
               <div className="mt-2.5 flex items-center justify-between text-[11px] text-slate-400 px-1">
                 <button

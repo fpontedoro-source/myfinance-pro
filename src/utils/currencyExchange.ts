@@ -1,5 +1,6 @@
 import { Account, CurrencyCode, FxSettings } from '../types/finance';
 import { getCurrencyCode } from './formatters';
+import { getTodayIsoDate } from './recurringScheduler';
 
 export const FX_STORAGE_KEY = 'myfinance_fx_settings_v1';
 
@@ -145,24 +146,56 @@ export async function fetchLiveFxRates(): Promise<{
   lastUpdatedAt: string;
   source: 'live' | 'default';
 }> {
-  const isLocalStandalone =
+  const isNativeOrLocal =
     typeof window !== 'undefined' &&
-    ['file:', 'capacitor:', 'ionic:', 'app:'].includes(window.location.protocol);
+    (['file:', 'capacitor:', 'ionic:', 'app:'].includes(window.location.protocol) ||
+      window.location.hostname === 'localhost');
 
-  const urls: string[] = [];
-  if (!isLocalStandalone) {
+  const urls: string[] = [
+    'https://api.frankfurter.dev/v2/rates?base=EUR&quotes=USD,GBP,JPY,CHF',
+    'https://api.frankfurter.dev/v1/latest?base=EUR&symbols=USD,GBP,JPY,CHF',
+    'https://api.frankfurter.app/latest?from=EUR&to=USD,GBP,JPY,CHF',
+    'https://open.er-api.com/v6/latest/EUR',
+  ];
+  if (!isNativeOrLocal) {
     urls.push('/api/fx/rates');
   }
-  urls.push('https://api.frankfurter.app/latest?from=EUR&to=USD,GBP,JPY,CHF');
 
   for (const url of urls) {
     try {
       const controller = new AbortController();
-      const timer = setTimeout(() => controller.abort(), 5000);
+      const timer = setTimeout(() => controller.abort(), 6000);
       const res = await fetch(url, { signal: controller.signal });
       clearTimeout(timer);
       if (!res.ok) continue;
       const data = await res.json();
+
+      // Frankfurter v2 returns an array: [{ date, base, quote, rate }, ...]
+      if (Array.isArray(data) && data.length > 0) {
+        const mapped: Record<string, number> = {};
+        let dateStr = getTodayIsoDate();
+        for (const item of data) {
+          if (item && typeof item.quote === 'string' && Number(item.rate) > 0) {
+            mapped[item.quote] = Number(item.rate);
+            if (typeof item.date === 'string') dateStr = item.date;
+          }
+        }
+        if (mapped.USD || mapped.GBP || mapped.JPY || mapped.CHF) {
+          return {
+            rates: {
+              EUR: 1,
+              USD: mapped.USD || DEFAULT_FX_RATES.USD,
+              GBP: mapped.GBP || DEFAULT_FX_RATES.GBP,
+              JPY: mapped.JPY || DEFAULT_FX_RATES.JPY,
+              CHF: mapped.CHF || DEFAULT_FX_RATES.CHF,
+            },
+            lastUpdatedAt: dateStr,
+            source: 'live',
+          };
+        }
+      }
+
+      // Frankfurter v1 / open.er-api / local API format: { rates: { ... }, date }
       const rawRates = data?.rates;
       if (rawRates && typeof rawRates === 'object') {
         const rates: Record<CurrencyCode, number> = {
@@ -172,9 +205,15 @@ export async function fetchLiveFxRates(): Promise<{
           JPY: Number(rawRates.JPY) > 0 ? Number(rawRates.JPY) : DEFAULT_FX_RATES.JPY,
           CHF: Number(rawRates.CHF) > 0 ? Number(rawRates.CHF) : DEFAULT_FX_RATES.CHF,
         };
+        const dateStr =
+          typeof data.date === 'string'
+            ? data.date
+            : typeof data.time_last_update_unix === 'number'
+              ? new Date(data.time_last_update_unix * 1000).toISOString().slice(0, 10)
+              : getTodayIsoDate();
         return {
           rates,
-          lastUpdatedAt: typeof data.date === 'string' ? data.date : new Date().toISOString().slice(0, 10),
+          lastUpdatedAt: dateStr,
           source: data.source === 'default' ? 'default' : 'live',
         };
       }
@@ -185,7 +224,7 @@ export async function fetchLiveFxRates(): Promise<{
 
   return {
     rates: { ...DEFAULT_FX_RATES },
-    lastUpdatedAt: new Date().toISOString().slice(0, 10),
+    lastUpdatedAt: getTodayIsoDate(),
     source: 'default',
   };
 }

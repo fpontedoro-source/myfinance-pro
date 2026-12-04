@@ -888,14 +888,14 @@ export default function App() {
     categoryVisualVersion,
   ]);
 
-  // Check and execute daily automatic backup on startup (only after registration/unlock)
+  // Check and execute daily automatic backup on startup (only after storage hydration & registration/unlock)
   useEffect(() => {
-    if (showAuthGate) return;
+    if (!isStorageHydrated || showAuthGate) return;
     const timer = setTimeout(() => {
       checkAndRunDailyBackup(getBackupData, showToast, language);
     }, 1500);
     return () => clearTimeout(timer);
-  }, [language, showAuthGate]);
+  }, [language, isStorageHydrated, showAuthGate]);
 
   useEffect(() => {
     if (!isStorageHydrated) return;
@@ -1182,8 +1182,9 @@ export default function App() {
 
       // Track current calendar month expenses converted to base currency for budget calculations
       if (tx.type === 'EXPENSE') {
-        const d = new Date(tx.date);
+        const d = new Date(tx.date + 'T00:00:00');
         if (
+          !isNaN(d.getTime()) &&
           d.getFullYear() === currentNow.getFullYear() &&
           d.getMonth() === currentNow.getMonth()
         ) {
@@ -1253,8 +1254,8 @@ export default function App() {
             incomeSum += metricAmt;
           } else if (tx.type === 'EXPENSE') {
             expenseSum += metricAmt;
-            const d = new Date(tx.date);
-            if (d < earliestDate) earliestDate = d;
+            const d = new Date(tx.date + 'T00:00:00');
+            if (!isNaN(d.getTime()) && d < earliestDate) earliestDate = d;
           } else if (tx.type === 'TRANSFER') {
             transfersSum += metricAmt;
           }
@@ -1369,9 +1370,9 @@ export default function App() {
     [budgets, transactions, accounts, fxSettings]
   );
 
-  // Automatic monthly account statement check when app is registered and unlocked
+  // Automatic monthly account statement check when app is hydrated, registered and unlocked
   useEffect(() => {
-    if (showAuthGate) return;
+    if (!isStorageHydrated || showAuthGate) return;
     const timer = setTimeout(async () => {
       const res = await checkAndRunAutomaticMonthlyStatement({
         accounts,
@@ -1400,7 +1401,7 @@ export default function App() {
       }
     }, 2200);
     return () => clearTimeout(timer);
-  }, [showAuthGate, securitySettings.email, language]);
+  }, [isStorageHydrated, showAuthGate, securitySettings.email, language]);
 
   // Filtered transactions for Transactions Tab
   const filteredTransactions = useMemo(() => {
@@ -1838,7 +1839,7 @@ export default function App() {
     const formattedAmount = formatCurrency(data.amount, true, fromAcc?.currency);
     const formattedConverted =
       convertedAmount !== undefined ? formatCurrency(convertedAmount, true, toAcc?.currency) : null;
-    const transferDate = data.date || new Date().toISOString().split('T')[0];
+    const transferDate = data.date || getTodayIsoDate();
 
     const isDe = language === 'de';
     const isEn = language === 'en';
@@ -2155,6 +2156,9 @@ export default function App() {
     const isDe = language === 'de';
     const isEn = language === 'en';
     const catLabel = getCategoryDisplayName(item.category, language);
+    const matchedAcc = accounts.find((a) => a.id === item.account || a.name === item.account);
+    const formattedItemAmount = formatCurrency(item.amount, true, matchedAcc?.currency);
+    const accDisplayName = matchedAcc?.name || item.account;
 
     requestActionConfirmation({
       title: isDe
@@ -2163,22 +2167,22 @@ export default function App() {
           ? 'Post Recurring Transaction'
           : 'Avviso Applicazione Movimento',
       message: isDe
-        ? `Möchten Sie "${item.description}" über ${formatCurrency(item.amount)} mit heutigem Datum buchen?`
+        ? `Möchten Sie "${item.description}" über ${formattedItemAmount} mit heutigem Datum buchen?`
         : isEn
-          ? `Do you want to post "${item.description}" for ${formatCurrency(item.amount)} with today's date?`
-          : `Vuoi inserire a bilancio il movimento "${item.description}" per un importo di ${formatCurrency(item.amount)} con data di oggi?`,
+          ? `Do you want to post "${item.description}" for ${formattedItemAmount} with today's date?`
+          : `Vuoi inserire a bilancio il movimento "${item.description}" per un importo di ${formattedItemAmount} con data di oggi?`,
       warningNote: isDe
-        ? `Es wird eine Buchung auf Konto "${item.account}" unter Kategorie "${catLabel}" erstellt.`
+        ? `Es wird eine Buchung auf Konto "${accDisplayName}" unter Kategorie "${catLabel}" erstellt.`
         : isEn
-          ? `A transaction will be recorded on account "${item.account}" under category "${catLabel}".`
-          : `Verrà registrata una transazione sul conto "${item.account}" nella categoria "${catLabel}".`,
+          ? `A transaction will be recorded on account "${accDisplayName}" under category "${catLabel}".`
+          : `Verrà registrata una transazione sul conto "${accDisplayName}" nella categoria "${catLabel}".`,
       actionType: 'EXECUTE',
       confirmText: isDe ? 'Jetzt buchen' : isEn ? 'Post Transaction' : 'Registra Movimento',
       cancelText: t.cancelBtn,
       details: [
         { label: isDe ? 'Beschreibung' : isEn ? 'Description' : 'Descrizione', value: item.description },
-        { label: isDe ? 'Betrag' : isEn ? 'Amount' : 'Importo', value: formatCurrency(item.amount) },
-        { label: isDe ? 'Konto' : isEn ? 'Account' : 'Conto', value: item.account },
+        { label: isDe ? 'Betrag' : isEn ? 'Amount' : 'Importo', value: formattedItemAmount },
+        { label: isDe ? 'Konto' : isEn ? 'Account' : 'Conto', value: accDisplayName },
         { label: isDe ? 'Kategorie' : isEn ? 'Category' : 'Categoria', value: catLabel },
       ],
       onConfirm: () => {
@@ -2523,7 +2527,7 @@ export default function App() {
     try {
       const backupData = getBackupData();
       const jsonStr = JSON.stringify(backupData, null, 2);
-      const fileName = `myfinance_backup_${new Date().toISOString().split('T')[0]}.json`;
+      const fileName = `myfinance_backup_${getTodayIsoDate()}.json`;
       const ok = exportFileToDevice(jsonStr, fileName, 'application/json;charset=utf-8');
       if (!ok) {
         throw new Error('Export failed');
@@ -2576,7 +2580,7 @@ export default function App() {
         }","${(tx.description || '').replace(/"/g, '""')}","${(tx.notes || '').replace(/"/g, '""')}","${tx.amount}"\n`;
       });
 
-      const fileName = `myfinance_movimenti_${new Date().toISOString().split('T')[0]}.csv`;
+      const fileName = `myfinance_movimenti_${getTodayIsoDate()}.csv`;
       const ok = exportFileToDevice(csv, fileName, 'text/csv;charset=utf-8;');
       if (!ok) {
         throw new Error('CSV export failed');
@@ -2805,9 +2809,11 @@ export default function App() {
   const bannerTitle = useMemo(() => {
     if (selectedType === 'INCOME') return t.totalIncomeLabel;
     if (selectedType === 'EXPENSE') return t.totalExpenseLabel;
-    if (selectedAccount !== 'ALL') return `${t.totalNetWorth} (${selectedAccount})`;
+    if (selectedAccount !== 'ALL') {
+      return `${t.totalNetWorth} (${getAccountDisplayName(selectedAccount, accounts)})`;
+    }
     return t.totalNetWorth;
-  }, [selectedType, selectedAccount, t]);
+  }, [selectedType, selectedAccount, accounts, t]);
 
   return (
     <div className="min-h-full flex flex-col bg-slate-950 text-slate-100 overflow-x-hidden selection:bg-indigo-500/30">
@@ -2832,7 +2838,7 @@ export default function App() {
       />
 
       {/* Main Content Area */}
-      <main className="flex-1 w-full max-w-lg mx-auto px-4 py-4 space-y-5 pb-28">
+      <main className="flex-1 w-full max-w-lg mx-auto px-4 py-4 space-y-5 pb-[calc(8rem+env(safe-area-inset-bottom,0px))]">
         <RecurringNotificationsBanner
           notifications={autoRecurringNotifications}
           accounts={accounts}
@@ -3321,7 +3327,13 @@ export default function App() {
                                 }`}
                               >
                                 {isExpense ? '-' : '+'}
-                                {formatCurrency(rule.amount)}
+                                {formatCurrency(
+                                  rule.amount,
+                                  true,
+                                  accounts.find(
+                                    (a) => a.id === rule.account || a.name === rule.account
+                                  )?.currency
+                                )}
                               </span>
                               <button
                                 type="button"
@@ -3599,7 +3611,8 @@ export default function App() {
           setIsTxModalOpen(true);
         }}
         title={t.newTransactionBtn}
-        className="fixed right-5 bottom-20 z-40 w-14 h-14 bg-gradient-to-tr from-indigo-600 to-purple-600 rounded-full shadow-2xl text-white flex items-center justify-center active:scale-90 transition-transform no-print hover:brightness-110"
+        style={{ bottom: 'calc(5.75rem + env(safe-area-inset-bottom, 0px))' }}
+        className="fixed right-5 z-[45] w-14 h-14 bg-gradient-to-tr from-indigo-600 to-purple-600 rounded-full shadow-2xl text-white flex items-center justify-center active:scale-90 transition-transform no-print hover:brightness-110"
       >
         <Plus className="w-7 h-7" />
       </button>
@@ -3690,6 +3703,7 @@ export default function App() {
         onClose={() => setIsBudgetModalOpen(false)}
         categories={categories}
         budgets={budgets}
+        baseCurrency={fxSettings.baseCurrency}
         onSaveBudgets={(newBudgets) => {
           setBudgets(newBudgets);
           showToast(
@@ -3711,6 +3725,7 @@ export default function App() {
           setEditingGoal(null);
         }}
         editingGoal={editingGoal}
+        baseCurrency={fxSettings.baseCurrency}
         onSaveGoal={handleSaveGoal}
         language={language}
         t={t}
@@ -3733,6 +3748,7 @@ export default function App() {
         balances={overallBalances}
         transactions={transactions}
         goals={goals}
+        fxSettings={fxSettings}
         onShowToast={showToast}
         language={language}
         t={t}
@@ -3858,7 +3874,6 @@ export default function App() {
           settings={securitySettings}
           onUnlockSuccess={handleUnlockSuccess}
           onOpenPrivacyPolicy={() => setIsPrivacyModalOpen(true)}
-          onImportJson={handleImportJson}
           language={language}
           onLanguageChange={handleLanguageChange}
           t={t}

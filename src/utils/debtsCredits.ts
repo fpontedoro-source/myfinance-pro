@@ -1,5 +1,6 @@
 import { DebtCreditEntry, DebtCreditSubtype, FxSettings } from '../types/finance';
 import { convertCurrencyAmount, DEFAULT_FX_SETTINGS } from './currencyExchange';
+import { getTodayIsoDate } from './recurringScheduler';
 import { Language } from './translations';
 
 export const DEBTS_CREDITS_STORAGE_KEY = 'myfinance_debts_credits_v1';
@@ -27,7 +28,7 @@ export const DEFAULT_DEBTS_CREDITS: DebtCreditEntry[] = [
     account: 'Girokonto',
     notes: 'Quota ristorante anticipata',
     status: 'OPEN',
-    createdAt: new Date().toISOString().split('T')[0],
+    createdAt: getTodayIsoDate(),
   },
   {
     id: 'dc_demo_2',
@@ -45,7 +46,7 @@ export const DEFAULT_DEBTS_CREDITS: DebtCreditEntry[] = [
     account: 'Postepay',
     notes: 'Tasso 0% · 6 rate residue',
     status: 'OPEN',
-    createdAt: new Date().toISOString().split('T')[0],
+    createdAt: getTodayIsoDate(),
   },
 ];
 

@@ -3,6 +3,7 @@ import { X, Globe, RefreshCw, RotateCcw, Check, Loader2 } from 'lucide-react';
 import { CurrencyCode, FxSettings } from '../types/finance';
 import { SUPPORTED_CURRENCIES } from '../utils/formatters';
 import { DEFAULT_FX_RATES, fetchLiveFxRates } from '../utils/currencyExchange';
+import { getTodayIsoDate } from '../utils/recurringScheduler';
 import { Language } from '../utils/translations';
 
 interface FxRatesModalProps {
@@ -59,28 +60,32 @@ export const FxRatesModal: React.FC<FxRatesModalProps> = ({
     setIsFetching(true);
     try {
       const result = await fetchLiveFxRates();
-      setRateDrafts({
-        EUR: '1',
-        USD: String(result.rates.USD),
-        GBP: String(result.rates.GBP),
-        JPY: String(result.rates.JPY),
-        CHF: String(result.rates.CHF),
-      });
-      setLastUpdatedAt(result.lastUpdatedAt);
-      setSource(result.source);
-      if (onShowToast) {
-        onShowToast(
-          result.source === 'live'
-            ? isDe
+      if (result.source === 'live') {
+        setRateDrafts({
+          EUR: '1',
+          USD: String(result.rates.USD),
+          GBP: String(result.rates.GBP),
+          JPY: String(result.rates.JPY),
+          CHF: String(result.rates.CHF),
+        });
+        setLastUpdatedAt(result.lastUpdatedAt);
+        setSource('live');
+        if (onShowToast) {
+          onShowToast(
+            isDe
               ? 'Live-Wechselkurse (EZB) aktualisiert!'
               : isEn
                 ? 'Live ECB exchange rates updated!'
                 : 'Tassi di cambio live (BCE) aggiornati!'
-            : isDe
-              ? 'Offline-Referenzkurse geladen'
-              : isEn
-                ? 'Loaded offline reference rates'
-                : 'Tassi di riferimento offline caricati'
+          );
+        }
+      } else if (onShowToast) {
+        onShowToast(
+          isDe
+            ? 'Keine Internetverbindung: Kurse unverändert.'
+            : isEn
+              ? 'Offline: could not fetch live rates.'
+              : 'Nessuna connessione: impossibile aggiornare i tassi live.'
         );
       }
     } finally {
@@ -114,7 +119,7 @@ export const FxRatesModal: React.FC<FxRatesModalProps> = ({
     onSaveFxSettings({
       baseCurrency,
       rates: parsedRates,
-      lastUpdatedAt: lastUpdatedAt || new Date().toISOString().slice(0, 10),
+      lastUpdatedAt: lastUpdatedAt || getTodayIsoDate(),
       source,
     });
     onClose();

@@ -28,6 +28,7 @@ import {
 } from 'lucide-react';
 import { Account, FxSettings, Transaction } from '../types/finance';
 import { formatCurrency, getCurrencySymbol, getAppPrivacyMode } from '../utils/formatters';
+import { formatLocalIsoDate, getTodayIsoDate } from '../utils/recurringScheduler';
 import {
   DEFAULT_FX_SETTINGS,
   convertCurrencyAmount,
@@ -127,7 +128,7 @@ export const AnalyticsTab: React.FC<AnalyticsTabProps> = ({
   // 2. Build chronological balance history over time using Recharts
   const balanceHistory = useMemo<BalancePoint[]>(() => {
     if (transactions.length === 0) {
-      const todayStr = new Date().toISOString().split('T')[0];
+      const todayStr = getTodayIsoDate();
       return [
         {
           date: todayStr,
@@ -145,7 +146,7 @@ export const AnalyticsTab: React.FC<AnalyticsTabProps> = ({
 
     // Sort transactions chronologically (oldest to newest)
     const sorted = [...transactions].sort(
-      (a, b) => new Date(a.date).getTime() - new Date(b.date).getTime()
+      (a, b) => new Date(a.date + 'T00:00:00').getTime() - new Date(b.date + 'T00:00:00').getTime()
     );
 
     // Calculate total net change across all transactions in baseCurrency
@@ -169,7 +170,7 @@ export const AnalyticsTab: React.FC<AnalyticsTabProps> = ({
 
     // Get unique dates in ascending order
     const uniqueDates = Array.from(new Set(sorted.map((t) => t.date))).sort(
-      (a, b) => new Date(a).getTime() - new Date(b).getTime()
+      (a, b) => new Date(a + 'T00:00:00').getTime() - new Date(b + 'T00:00:00').getTime()
     );
 
     let runningBalance = initialBase;
@@ -177,10 +178,10 @@ export const AnalyticsTab: React.FC<AnalyticsTabProps> = ({
 
     // Add an initial baseline point if there's only one date or starting point
     if (uniqueDates.length > 0) {
-      const firstDate = new Date(uniqueDates[0]);
+      const firstDate = new Date(uniqueDates[0] + 'T00:00:00');
       const prevDate = new Date(firstDate);
       prevDate.setDate(prevDate.getDate() - 1);
-      const prevDateStr = prevDate.toISOString().split('T')[0];
+      const prevDateStr = formatLocalIsoDate(prevDate);
 
       points.push({
         date: prevDateStr,
@@ -220,7 +221,7 @@ export const AnalyticsTab: React.FC<AnalyticsTabProps> = ({
     });
 
     // Ensure today's date point is included if latest transaction was earlier
-    const todayStr = new Date().toISOString().split('T')[0];
+    const todayStr = getTodayIsoDate();
     const lastPoint = points[points.length - 1];
     if (lastPoint && lastPoint.date !== todayStr) {
       const todayDate = new Date();
@@ -248,7 +249,7 @@ export const AnalyticsTab: React.FC<AnalyticsTabProps> = ({
     if (timeRange === '1Y') daysToSubtract = 365;
 
     const cutoffTime = nowTime - daysToSubtract * 24 * 60 * 60 * 1000;
-    const filtered = points.filter((p) => new Date(p.date).getTime() >= cutoffTime);
+    const filtered = points.filter((p) => new Date(p.date + 'T00:00:00').getTime() >= cutoffTime);
 
     // If filtered has fewer than 2 points, ensure at least 2 points for smooth line rendering
     if (filtered.length < 2 && points.length >= 2) {

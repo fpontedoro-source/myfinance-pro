@@ -1,4 +1,5 @@
 import { Account, RecurringMovement, Goal } from '../types/finance';
+import { getTodayIsoDate } from './recurringScheduler';
 
 export const DEFAULT_ACCOUNTS: Account[] = [
   {
@@ -64,7 +65,7 @@ export const DEFAULT_CATEGORIES: string[] = [
 export const DEFAULT_TRANSACTIONS = [
   {
     id: '1',
-    date: new Date().toISOString().split('T')[0],
+    date: getTodayIsoDate(),
     type: 'INCOME' as const,
     account: 'Girokonto',
     category: 'Stipendio / Reddito',
@@ -73,7 +74,7 @@ export const DEFAULT_TRANSACTIONS = [
   },
   {
     id: '2',
-    date: new Date().toISOString().split('T')[0],
+    date: getTodayIsoDate(),
     type: 'EXPENSE' as const,
     account: 'Credit Agricole',
     category: 'Casa & Utente',
@@ -82,7 +83,7 @@ export const DEFAULT_TRANSACTIONS = [
   },
   {
     id: '3',
-    date: new Date().toISOString().split('T')[0],
+    date: getTodayIsoDate(),
     type: 'INCOME' as const,
     account: 'Sparbuch',
     category: 'Risparmi & Investimenti',
@@ -91,7 +92,7 @@ export const DEFAULT_TRANSACTIONS = [
   },
   {
     id: '4',
-    date: new Date().toISOString().split('T')[0],
+    date: getTodayIsoDate(),
     type: 'EXPENSE' as const,
     account: 'Postepay',
     category: 'Sali & Tabacchi',
@@ -100,7 +101,7 @@ export const DEFAULT_TRANSACTIONS = [
   },
   {
     id: '5',
-    date: new Date().toISOString().split('T')[0],
+    date: getTodayIsoDate(),
     type: 'EXPENSE' as const,
     account: 'Postepay',
     category: 'Canone & Commissione',
@@ -109,7 +110,7 @@ export const DEFAULT_TRANSACTIONS = [
   },
   {
     id: '6',
-    date: new Date().toISOString().split('T')[0],
+    date: getTodayIsoDate(),
     type: 'EXPENSE' as const,
     account: 'Girokonto',
     category: 'Imposta di Bollo',
@@ -118,7 +119,7 @@ export const DEFAULT_TRANSACTIONS = [
   },
   {
     id: '7',
-    date: new Date().toISOString().split('T')[0],
+    date: getTodayIsoDate(),
     type: 'EXPENSE' as const,
     account: 'Credit Agricole',
     category: 'Ricarica Telefonica',
@@ -127,7 +128,7 @@ export const DEFAULT_TRANSACTIONS = [
   },
   {
     id: '8',
-    date: new Date().toISOString().split('T')[0],
+    date: getTodayIsoDate(),
     type: 'EXPENSE' as const,
     account: 'Girokonto',
     category: 'Viale Alpi 35',
@@ -136,7 +137,7 @@ export const DEFAULT_TRANSACTIONS = [
   },
   {
     id: '9',
-    date: new Date().toISOString().split('T')[0],
+    date: getTodayIsoDate(),
     type: 'INCOME' as const,
     account: 'Geldbörse',
     category: 'Altro',

@@ -7,6 +7,7 @@
 import * as XLSX from 'xlsx';
 import { CategoryRule, Transaction } from '../types/finance';
 import { matchCategorizationRule } from './categorizationRules';
+import { formatLocalIsoDate } from './recurringScheduler';
 
 export interface ParsedSheetData {
   headers: string[];
@@ -307,7 +308,7 @@ export function normalizeDateValue(raw: string): string | null {
 
   const fallback = new Date(s);
   if (!isNaN(fallback.getTime())) {
-    return fallback.toISOString().slice(0, 10);
+    return formatLocalIsoDate(fallback);
   }
   return null;
 }

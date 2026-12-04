@@ -262,7 +262,7 @@
         </div>
         <div class="meta-card">
           <div class="meta-label">Ultimo Aggiornamento</div>
-          <div class="meta-value">23 Novembre 2026</div>
+          <div class="meta-value">3 Dicembre 2026</div>
         </div>
       </div>
 
@@ -275,16 +275,16 @@
       </section>
 
       <section class="section">
-        <h2>2. Dati Salvati Localmente sul Dispositivo</h2>
+        <h2>2. Dati Salvati Localmente sul Dispositivo (Isolati da Chrome)</h2>
         <p>
           MyFinance Pro non richiede la creazione di un account su server remoti e non dispone di un database cloud proprietario per raccogliere le tue finanze.
-          Tutte le informazioni inserite dall'utente vengono salvate esclusivamente nella memoria locale del dispositivo (<span class="highlight">LocalStorage</span> e <span class="highlight">IndexedDB</span>):
+          Tutte le informazioni inserite dall'utente vengono salvate esclusivamente nella memoria privata del dispositivo (<span class="highlight">LocalStorage</span>, <span class="highlight">IndexedDB</span> e sandbox nativa Android <span class="highlight">Directory.Data</span>), completamente separate da Google Chrome: cancellare cronologia o cookie del browser non cancella i dati dell'app Android.
         </p>
         <ul>
           <li>Conti bancari, carte, contanti e relativi saldi iniziali/correnti;</li>
           <li>Movimenti di entrata, uscita, giroconto, categorie, tag, note, budget e obiettivi di risparmio;</li>
           <li>Scadenzario ricorrente, regole automatiche di categorizzazione, debiti/crediti e preferiti;</li>
-          <li>Profilo locale facoltativo (Nome, Cognome, Email per il recupero locale o estratto conto) e password di sblocco, memorizzata unicamente come <span class="highlight">hash crittografico SHA-256 con salt casuale</span> (mai in chiaro).</li>
+          <li>Profilo locale facoltativo (Nome, Cognome, Email per recupero locale OTP o estratto conto) e password/PIN di sblocco, memorizzati unicamente come <span class="highlight">hash crittografico SHA-256 con salt casuale</span> (mai in chiaro; nessun dato biometrico o impronta digitale viene richiesto o archiviato).</li>
         </ul>
       </section>
 
@@ -294,16 +294,16 @@
           L'app funziona interamente offline. Alcune funzioni avanzate utilizzano connessioni internet HTTPS <span class="highlight">solo quando attivate volontariamente</span> dall'utente:
         </p>
         <ul>
-          <li><span class="highlight">Aggiornamento Tassi di Cambio:</span> richiesta anonima di sola lettura alle API pubbliche di cambio (es. BCE / Frankfurter) per ottenere i tassi aggiornati tra valute, senza invio di dati personali o importi dei conti.</li>
-          <li><span class="highlight">Invio Estratto Conto / Recupero Password:</span> avviene tramite l'app email predefinita del dispositivo (<code style="color:#93c5fd">mailto:</code>) o tramite eventuale webhook configurato liberamente dall'utente.</li>
+          <li><span class="highlight">Aggiornamento Tassi di Cambio:</span> richiesta anonima di sola lettura alle API pubbliche di cambio (BCE / Frankfurter ed ExchangeRate-API) per ottenere i tassi aggiornati tra valute, senza invio di dati personali o importi dei conti. In assenza di rete vengono mantenuti i tassi salvati localmente.</li>
+          <li><span class="highlight">Invio Estratto Conto / Recupero Password:</span> avviene tramite l'app email predefinita del dispositivo (<code style="color:#93c5fd">mailto:</code>), codice OTP generato localmente oppure tramite eventuale webhook configurato liberamente dall'utente.</li>
         </ul>
       </section>
 
       <section class="section">
         <h2>4. Permessi del Dispositivo</h2>
         <ul>
-          <li><span class="highlight">Archiviazione File:</span> richiesta solo quando scegli di importare estratti conto CSV/Excel o salvare/ripristinare un backup manuale (.JSON/.ZIP/.PDF).</li>
-          <li><span class="highlight">Notifiche Locali:</span> usate facoltativamente per ricordarti movimenti in scadenza o promemoria giornalieri configurati da te.</li>
+          <li><span class="highlight">Archiviazione File &amp; Condivisione:</span> richiesta solo quando scegli di importare estratti conto CSV/Excel o salvare/ripristinare un backup manuale (.JSON/.CSV/.PDF) tramite Opzioni.</li>
+          <li><span class="highlight">Notifiche Locali:</span> usate facoltativamente per ricordarti movimenti in scadenza o promemoria giornalieri configurati da te. Nessun permesso per fotocamera, posizione GPS, contatti o lettore di impronte.</li>
         </ul>
       </section>
 
@@ -346,7 +346,7 @@
         </div>
         <div class="meta-card">
           <div class="meta-label">Last Updated</div>
-          <div class="meta-value">November 23, 2026</div>
+          <div class="meta-value">December 3, 2026</div>
         </div>
       </div>
 
@@ -359,15 +359,15 @@
       </section>
 
       <section class="section">
-        <h2>2. Data Stored Locally on Your Device</h2>
+        <h2>2. Data Stored Locally on Your Device (Isolated from Chrome)</h2>
         <p>
           MyFinance Pro does not require a cloud account and does not maintain any proprietary remote database of your financial data.
-          All information you enter is saved strictly inside your device's local storage (<span class="highlight">LocalStorage</span> and <span class="highlight">IndexedDB</span>):
+          All information you enter is saved strictly inside your device's private storage (<span class="highlight">LocalStorage</span>, <span class="highlight">IndexedDB</span>, and the native Android sandbox <span class="highlight">Directory.Data</span>), completely isolated from Google Chrome: clearing Chrome browsing history or cookies never deletes your Android app records:
         </p>
         <ul>
           <li>Accounts, balances, income/expense transactions, transfers, categories, tags, budgets, goals, and debts/credits;</li>
           <li>Recurring schedules, auto-categorization rules, and 1-tap quick shortcuts;</li>
-          <li>Local profile details (First Name, Last Name, Email for local recovery or monthly statements) and lock password, stored solely as a <span class="highlight">salted SHA-256 cryptographic hash</span>.</li>
+          <li>Local profile details (First Name, Last Name, Email for local OTP recovery or monthly statements) and lock password/PIN, stored solely as a <span class="highlight">salted SHA-256 cryptographic hash</span> (no biometric or fingerprint data is collected or stored).</li>
         </ul>
       </section>
 
@@ -377,16 +377,16 @@
           The app works completely offline. Internet requests occur via encrypted HTTPS <span class="highlight">only when explicitly triggered</span> by you:
         </p>
         <ul>
-          <li><span class="highlight">Exchange Rates Refresh:</span> anonymous read-only lookup of public reference FX rates (e.g., ECB / Frankfurter) without transmitting personal or account data.</li>
-          <li><span class="highlight">Monthly Statement Email / Password Recovery:</span> uses your device's native email client (<code style="color:#93c5fd">mailto:</code>) or an optional webhook explicitly configured by you.</li>
+          <li><span class="highlight">Exchange Rates Refresh:</span> anonymous read-only lookup of public reference FX rates (ECB / Frankfurter &amp; ExchangeRate-API) without transmitting personal or account data. When offline, your saved local rates remain preserved.</li>
+          <li><span class="highlight">Monthly Statement Email / Password Recovery:</span> uses your device's native email client (<code style="color:#93c5fd">mailto:</code>), local offline OTP recovery, or an optional webhook explicitly configured by you.</li>
         </ul>
       </section>
 
       <section class="section">
         <h2>4. Device Permissions</h2>
         <ul>
-          <li><span class="highlight">File Storage:</span> accessed only when you import CSV/Excel statements or save/restore backups (.JSON, .ZIP, .PDF).</li>
-          <li><span class="highlight">Local Notifications:</span> optionally used for recurring due-date alerts and daily reminders.</li>
+          <li><span class="highlight">File Storage &amp; Share:</span> accessed only when you import CSV/Excel statements or export/restore backups (.JSON, .CSV, .PDF) inside Options.</li>
+          <li><span class="highlight">Local Notifications:</span> optionally used for recurring due-date alerts and daily reminders. Zero camera, GPS location, contacts, or biometric permissions are requested.</li>
         </ul>
       </section>
 
@@ -429,7 +429,7 @@
         </div>
         <div class="meta-card">
           <div class="meta-label">Letzte Aktualisierung</div>
-          <div class="meta-value">23. November 2026</div>
+          <div class="meta-value">3. Dezember 2026</div>
         </div>
       </div>
 
@@ -442,30 +442,30 @@
       </section>
 
       <section class="section">
-        <h2>2. Lokal auf dem Gerät gespeicherte Daten</h2>
+        <h2>2. Lokal auf dem Gerät gespeicherte Daten (Isoliert von Chrome)</h2>
         <p>
-          Es existiert keine Cloud-Datenbank des Entwicklers. Ihre Daten verbleiben im lokalen Gerätespeicher (<span class="highlight">LocalStorage</span> und <span class="highlight">IndexedDB</span>):
+          Es existiert keine Cloud-Datenbank des Entwicklers. Ihre Daten verbleiben im privaten Gerätespeicher (<span class="highlight">LocalStorage</span>, <span class="highlight">IndexedDB</span> sowie der nativen Android-App-Sandbox <span class="highlight">Directory.Data</span>), völlig getrennt von Google Chrome: Das Löschen des Chrome-Verlaufs oder der Browser-Cookies löscht Ihre App-Daten nicht:
         </p>
         <ul>
           <li>Konten, Salden, Einnahmen, Ausgaben, Umbuchungen, Kategorien, Tags, Budgets, Sparziele sowie Schulden/Forderungen;</li>
           <li>Dauerbuchungen, automatische Kategorisierungsregeln und Schnellfavoriten;</li>
-          <li>Optionales lokales Profil (Vorname, Nachname, E-Mail) und Zugriffspasswort, ausschließlich als <span class="highlight">gesalzener SHA-256-Hash</span> gespeichert.</li>
+          <li>Optionales lokales Profil (Vorname, Nachname, E-Mail) und Zugriffspasswort/-PIN, ausschließlich als <span class="highlight">gesalzener SHA-256-Hash</span> gespeichert (keine Erfassung oder Speicherung biometrischer Fingerabdruck-Daten).</li>
         </ul>
       </section>
 
       <section class="section">
         <h2>3. Optionale Online-Funktionen (nur auf Nutzeraktion)</h2>
         <ul>
-          <li><span class="highlight">Wechselkurs-Abruf:</span> anonymer Leseabruf öffentlicher Referenzkurse (EZB / Frankfurter API) ohne Übermittlung persönlicher Daten.</li>
-          <li><span class="highlight">E-Mail-Auszug / Passwort-Wiederherstellung:</span> über die lokale E-Mail-App (<code style="color:#93c5fd">mailto:</code>) oder einen selbst konfigurierten Webhook.</li>
+          <li><span class="highlight">Wechselkurs-Abruf:</span> anonymer Leseabruf öffentlicher Referenzkurse (EZB / Frankfurter &amp; ExchangeRate-API) ohne Übermittlung persönlicher Daten. Offline bleiben Ihre lokalen Kurse unverändert erhalten.</li>
+          <li><span class="highlight">E-Mail-Auszug / Passwort-Wiederherstellung:</span> über die lokale E-Mail-App (<code style="color:#93c5fd">mailto:</code>), lokalen OTP-Code oder einen selbst konfigurierten Webhook.</li>
         </ul>
       </section>
 
       <section class="section">
         <h2>4. Geräteberechtigungen</h2>
         <ul>
-          <li><span class="highlight">Dateizugriff:</span> wird ausschließlich genutzt, wenn Sie CSV/Excel-Auszüge importieren oder Backups (.JSON, .ZIP, .PDF) speichern/wiederherstellen.</li>
-          <li><span class="highlight">Lokale Benachrichtigungen:</span> optional für Fälligkeitswarnungen und tägliche Erinnerungen.</li>
+          <li><span class="highlight">Dateizugriff &amp; Teilen:</span> wird ausschließlich genutzt, wenn Sie CSV/Excel-Auszüge importieren oder Backups (.JSON, .CSV, .PDF) in den Optionen exportieren/wiederherstellen.</li>
+          <li><span class="highlight">Lokale Benachrichtigungen:</span> optional für Fälligkeitswarnungen und tägliche Erinnerungen. Kein Zugriff auf Kamera, Standort, Kontakte oder Biometrie.</li>
         </ul>
       </section>
 

@@ -10,6 +10,7 @@ import { Account, CategoryRule, Transaction } from '../types/finance';
 import { CategoryIcon, getCategoryColorDetails } from './CategoryIcon';
 import { Language, Translations, getCategoryDisplayName } from '../utils/translations';
 import { getCurrencySymbol, getCurrencyCode } from '../utils/formatters';
+import { getTodayIsoDate } from '../utils/recurringScheduler';
 import {
   matchCategorizationRule,
   mergeUniqueTags,
@@ -91,7 +92,7 @@ export const TransactionModal: React.FC<TransactionModalProps> = ({
       setDescription('');
       setNotes('');
       setTags([]);
-      setDate(new Date().toISOString().split('T')[0]);
+      setDate(getTodayIsoDate());
     }
   }, [editingTransaction, accounts, categories, isOpen]);
 
@@ -158,7 +159,7 @@ export const TransactionModal: React.FC<TransactionModalProps> = ({
       description: description.trim() || defaultDesc,
       notes: notes.trim() || undefined,
       tags: finalTags.length > 0 ? finalTags : undefined,
-      date: date || new Date().toISOString().split('T')[0],
+      date: date || getTodayIsoDate(),
     });
     onClose();
   };

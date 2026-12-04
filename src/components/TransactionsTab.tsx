@@ -17,6 +17,7 @@ import {
 } from 'lucide-react';
 import { Transaction, PeriodFilter, TransactionType } from '../types/finance';
 import { formatCurrency, getAccountDisplayName, formatDateEuropean } from '../utils/formatters';
+import { formatLocalIsoDate, getTodayIsoDate } from '../utils/recurringScheduler';
 import { CategoryIcon, getCategoryColorDetails } from './CategoryIcon';
 import { Language, Translations, getCategoryDisplayName } from '../utils/translations';
 
@@ -290,8 +291,7 @@ export const TransactionsTab: React.FC<TransactionsTabProps> = ({
           </span>
           <button
             onClick={() => {
-              const now = new Date();
-              const todayStr = now.toISOString().split('T')[0];
+              const todayStr = getTodayIsoDate();
               if (onStartDateChange) onStartDateChange(todayStr);
               if (onEndDateChange) onEndDateChange(todayStr);
               onPeriodChange('CUSTOM');
@@ -303,10 +303,9 @@ export const TransactionsTab: React.FC<TransactionsTabProps> = ({
           <button
             onClick={() => {
               const now = new Date();
-              const past7 = new Date();
-              past7.setDate(now.getDate() - 6);
-              if (onStartDateChange) onStartDateChange(past7.toISOString().split('T')[0]);
-              if (onEndDateChange) onEndDateChange(now.toISOString().split('T')[0]);
+              const past7 = new Date(now.getFullYear(), now.getMonth(), now.getDate() - 6);
+              if (onStartDateChange) onStartDateChange(formatLocalIsoDate(past7));
+              if (onEndDateChange) onEndDateChange(getTodayIsoDate());
               onPeriodChange('CUSTOM');
             }}
             className="text-[10px] px-2 py-0.5 rounded-lg bg-slate-800 hover:bg-slate-750 text-slate-300 border border-slate-700/60 whitespace-nowrap transition active:scale-95"
@@ -316,10 +315,9 @@ export const TransactionsTab: React.FC<TransactionsTabProps> = ({
           <button
             onClick={() => {
               const now = new Date();
-              const past30 = new Date();
-              past30.setDate(now.getDate() - 29);
-              if (onStartDateChange) onStartDateChange(past30.toISOString().split('T')[0]);
-              if (onEndDateChange) onEndDateChange(now.toISOString().split('T')[0]);
+              const past30 = new Date(now.getFullYear(), now.getMonth(), now.getDate() - 29);
+              if (onStartDateChange) onStartDateChange(formatLocalIsoDate(past30));
+              if (onEndDateChange) onEndDateChange(getTodayIsoDate());
               onPeriodChange('CUSTOM');
             }}
             className="text-[10px] px-2 py-0.5 rounded-lg bg-slate-800 hover:bg-slate-750 text-slate-300 border border-slate-700/60 whitespace-nowrap transition active:scale-95"
@@ -331,8 +329,8 @@ export const TransactionsTab: React.FC<TransactionsTabProps> = ({
               const now = new Date();
               const firstDay = new Date(now.getFullYear(), now.getMonth(), 1);
               const lastDay = new Date(now.getFullYear(), now.getMonth() + 1, 0);
-              if (onStartDateChange) onStartDateChange(firstDay.toISOString().split('T')[0]);
-              if (onEndDateChange) onEndDateChange(lastDay.toISOString().split('T')[0]);
+              if (onStartDateChange) onStartDateChange(formatLocalIsoDate(firstDay));
+              if (onEndDateChange) onEndDateChange(formatLocalIsoDate(lastDay));
               onPeriodChange('CUSTOM');
             }}
             className="text-[10px] px-2 py-0.5 rounded-lg bg-slate-800 hover:bg-slate-750 text-slate-300 border border-slate-700/60 whitespace-nowrap transition active:scale-95"
@@ -344,8 +342,8 @@ export const TransactionsTab: React.FC<TransactionsTabProps> = ({
               const now = new Date();
               const firstDay = new Date(now.getFullYear(), now.getMonth() - 1, 1);
               const lastDay = new Date(now.getFullYear(), now.getMonth(), 0);
-              if (onStartDateChange) onStartDateChange(firstDay.toISOString().split('T')[0]);
-              if (onEndDateChange) onEndDateChange(lastDay.toISOString().split('T')[0]);
+              if (onStartDateChange) onStartDateChange(formatLocalIsoDate(firstDay));
+              if (onEndDateChange) onEndDateChange(formatLocalIsoDate(lastDay));
               onPeriodChange('CUSTOM');
             }}
             className="text-[10px] px-2 py-0.5 rounded-lg bg-slate-800 hover:bg-slate-750 text-slate-300 border border-slate-700/60 whitespace-nowrap transition active:scale-95"

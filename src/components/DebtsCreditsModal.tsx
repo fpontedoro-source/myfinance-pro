@@ -17,6 +17,7 @@ import {
   DebtCreditSubtype,
 } from '../types/finance';
 import { SUPPORTED_CURRENCIES } from '../utils/formatters';
+import { getTodayIsoDate } from '../utils/recurringScheduler';
 import { Language } from '../utils/translations';
 
 interface DebtsCreditsModalProps {
@@ -194,7 +195,7 @@ export const DebtsCreditsModal: React.FC<DebtsCreditsModalProps> = ({
       account: account || undefined,
       notes: notes.trim() || undefined,
       status: cleanRemaining <= 0.005 ? 'SETTLED' : 'OPEN',
-      createdAt: editingEntry?.createdAt || new Date().toISOString().split('T')[0],
+      createdAt: editingEntry?.createdAt || getTodayIsoDate(),
       updatedAt: new Date().toISOString(),
     };
 

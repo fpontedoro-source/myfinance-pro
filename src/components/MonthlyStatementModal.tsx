@@ -20,6 +20,7 @@ import { Account, Goal, Transaction } from '../types/finance';
 import { formatCurrency } from '../utils/formatters';
 import { SecuritySettings } from '../utils/security';
 import { Language } from '../utils/translations';
+import { isCapacitorNative, shareCapacitorBinaryFile } from '../utils/deviceStorage';
 import {
   MonthlyEmailSettings,
   MonthlyStatementEntry,
@@ -227,6 +228,28 @@ export const MonthlyStatementModal: React.FC<MonthlyStatementModalProps> = ({
         language,
       });
 
+      if (isCapacitorNative()) {
+        const nativeRes = await shareCapacitorBinaryFile(
+          pkg.pdfBase64,
+          pkg.pdfFileName,
+          pkg.subject,
+          pkg.summaryText
+        );
+        if (nativeRes.shared) {
+          onShowToast(
+            isDe
+              ? 'PDF-Kontoauszug geteilt!'
+              : isEn
+                ? 'PDF statement shared!'
+                : 'Estratto conto PDF condiviso!'
+          );
+          return;
+        }
+        if (nativeRes.cancelled) {
+          return;
+        }
+      }
+
       if (navigator.share && navigator.canShare && navigator.canShare({ files: [pkg.pdfFile] })) {
         await navigator.share({
           title: pkg.subject,
@@ -241,7 +264,7 @@ export const MonthlyStatementModal: React.FC<MonthlyStatementModalProps> = ({
               : 'Estratto conto PDF condiviso!'
         );
       } else {
-        triggerBlobDownload(pkg.pdfBlob, pkg.pdfFileName);
+        await triggerBlobDownload(pkg.pdfBlob, pkg.pdfFileName);
         setStatusFeedback({
           type: 'ok',
           text: isDe
@@ -513,7 +536,7 @@ export const MonthlyStatementModal: React.FC<MonthlyStatementModalProps> = ({
                         onClick={() => setActiveTab('config')}
                         className="text-amber-300 underline"
                       >
-                        Imposta email
+                        {isDe ? 'E-Mail festlegen' : isEn ? 'Set email' : 'Imposta email'}
                       </button>
                     )}
                   </span>
@@ -605,7 +628,7 @@ export const MonthlyStatementModal: React.FC<MonthlyStatementModalProps> = ({
                     className="py-2 px-2.5 rounded-xl bg-slate-800 hover:bg-slate-750 text-slate-200 border border-slate-700 font-semibold text-[11px] flex items-center justify-center gap-1 transition"
                   >
                     <Download className="w-3.5 h-3.5 text-rose-400" />
-                    <span>Scarica PDF</span>
+                    <span>{isDe ? 'PDF laden' : isEn ? 'Download PDF' : 'Scarica PDF'}</span>
                   </button>
                   {settings.recipientEmail && preparedMailto ? (
                     <a
@@ -632,7 +655,11 @@ export const MonthlyStatementModal: React.FC<MonthlyStatementModalProps> = ({
                     className="py-2 px-2.5 rounded-xl bg-slate-800 hover:bg-slate-750 text-slate-200 border border-slate-700 font-semibold text-[11px] flex items-center justify-center gap-1 transition"
                   >
                     {copiedText ? <Check className="w-3.5 h-3.5 text-emerald-400" /> : <Copy className="w-3.5 h-3.5 text-indigo-400" />}
-                    <span>{copiedText ? 'Copiato' : isDe ? 'Text' : isEn ? 'Copy' : 'Copia'}</span>
+                    <span>
+                      {copiedText
+                        ? isDe ? 'Kopiert' : isEn ? 'Copied' : 'Copiato'
+                        : isDe ? 'Text' : isEn ? 'Copy' : 'Copia'}
+                    </span>
                   </button>
                 </div>
               </div>
@@ -748,26 +775,50 @@ export const MonthlyStatementModal: React.FC<MonthlyStatementModalProps> = ({
                     className="w-full bg-slate-900 border border-slate-800 rounded-xl px-3 py-2 text-[11px] text-white placeholder-slate-500 font-mono focus:outline-none focus:border-cyan-500"
                   />
                   <span className="text-[10px] text-slate-500 block mt-1 leading-snug">
-                    Senza webhook, l&apos;app genera il PDF A4 ogni mese e lo condivide/allega direttamente tramite la tua app Email. Con un Webhook Google Apps Script gratuito, il PDF viene spedito automaticamente nella tua Gmail in background!
+                    {isDe
+                      ? 'Ohne Webhook erstellt die App monatlich das A4-PDF und teilt es direkt über Ihre Mail-App. Mit einem kostenlosen Google-Apps-Script-Webhook wird das PDF automatisch im Hintergrund an Ihr Gmail gesendet!'
+                      : isEn
+                        ? 'Without a webhook, the app generates the monthly A4 PDF and shares/attaches it via your email app. With a free Google Apps Script webhook, the PDF is emailed automatically to your Gmail in the background!'
+                        : "Senza webhook, l'app genera il PDF A4 ogni mese e lo condivide/allega direttamente tramite la tua app Email. Con un Webhook Google Apps Script gratuito, il PDF viene spedito automaticamente nella tua Gmail in background!"}
                   </span>
                   <button
                     type="button"
                     onClick={() => setShowWebhookGuide(!showWebhookGuide)}
                     className="mt-1.5 text-[10px] text-cyan-400 hover:text-cyan-300 font-semibold underline"
                   >
-                    {showWebhookGuide ? 'Nascondi guida Gmail automatica' : 'Mostra codice Google Apps Script gratuito (invio PDF automatico Gmail)'}
+                    {showWebhookGuide
+                      ? isDe
+                        ? 'Gmail-Automatisierungsanleitung ausblenden'
+                        : isEn
+                          ? 'Hide automatic Gmail guide'
+                          : 'Nascondi guida Gmail automatica'
+                      : isDe
+                        ? 'Kostenlosen Google Apps Script-Code anzeigen (automatischer Gmail-PDF-Versand)'
+                        : isEn
+                          ? 'Show free Google Apps Script code (automatic Gmail PDF dispatch)'
+                          : 'Mostra codice Google Apps Script gratuito (invio PDF automatico Gmail)'}
                   </button>
                   {showWebhookGuide && (
                     <div className="mt-2 p-2.5 rounded-xl bg-slate-900 border border-slate-800 space-y-2">
                       <div className="flex items-center justify-between">
-                        <span className="text-[10px] font-bold text-slate-300">script.google.com → Distribuisci App Web</span>
+                        <span className="text-[10px] font-bold text-slate-300">
+                          {isDe
+                            ? 'script.google.com → Als Web-App bereitstellen'
+                            : isEn
+                              ? 'script.google.com → Deploy as Web App'
+                              : 'script.google.com → Distribuisci App Web'}
+                        </span>
                         <button
                           type="button"
                           onClick={handleCopyAppsScript}
                           className="px-2 py-1 rounded-lg bg-cyan-600/20 text-cyan-300 border border-cyan-500/30 text-[10px] font-bold flex items-center gap-1"
                         >
                           {copiedScript ? <Check className="w-3 h-3 text-emerald-400" /> : <Copy className="w-3 h-3" />}
-                          <span>{copiedScript ? 'Copiato' : 'Copia Codice'}</span>
+                          <span>
+                            {copiedScript
+                              ? isDe ? 'Kopiert' : isEn ? 'Copied' : 'Copiato'
+                              : isDe ? 'Code kopieren' : isEn ? 'Copy Code' : 'Copia Codice'}
+                          </span>
                         </button>
                       </div>
                       <pre className="text-[9px] text-slate-300 font-mono overflow-x-auto leading-snug">
@@ -817,11 +868,14 @@ export const MonthlyStatementModal: React.FC<MonthlyStatementModalProps> = ({
                                 : 'bg-indigo-500/15 text-indigo-300 border-indigo-500/30'
                             }`}
                           >
-                            {item.status === 'sent_webhook' ? 'Inviato Webhook' : 'Preparato'}
+                            {item.status === 'sent_webhook'
+                              ? isDe ? 'Per Webhook gesendet' : isEn ? 'Sent via Webhook' : 'Inviato Webhook'
+                              : isDe ? 'Erstellt' : isEn ? 'Prepared' : 'Preparato'}
                           </span>
                         </div>
                         <span className="text-[10px] text-slate-400 block mt-0.5">
-                          {item.recipientEmail} • {item.transactionsCount} movimenti
+                          {item.recipientEmail} • {item.transactionsCount}{' '}
+                          {isDe ? 'Buchungen' : isEn ? 'transactions' : 'movimenti'}
                         </span>
                       </div>
 
@@ -830,7 +884,7 @@ export const MonthlyStatementModal: React.FC<MonthlyStatementModalProps> = ({
                           <a
                             href={item.mailtoUrl}
                             className="p-1.5 rounded-lg bg-indigo-600/20 hover:bg-indigo-600/40 text-indigo-300 border border-indigo-500/30"
-                            title="Invia via Email"
+                            title={isDe ? 'Per E-Mail senden' : isEn ? 'Send via Email' : 'Invia via Email'}
                           >
                             <Mail className="w-3.5 h-3.5" />
                           </a>
@@ -839,7 +893,7 @@ export const MonthlyStatementModal: React.FC<MonthlyStatementModalProps> = ({
                           type="button"
                           onClick={() => handleDeleteEntry(item.id)}
                           className="p-1.5 rounded-lg bg-slate-900 hover:bg-rose-950/60 text-slate-400 hover:text-rose-400 border border-slate-800"
-                          title="Elimina voce"
+                          title={isDe ? 'Eintrag löschen' : isEn ? 'Delete entry' : 'Elimina voce'}
                         >
                           <Trash2 className="w-3.5 h-3.5" />
                         </button>
@@ -868,8 +922,12 @@ export const MonthlyStatementModal: React.FC<MonthlyStatementModalProps> = ({
         <div className="pt-3 border-t border-slate-800 mt-3 flex items-center justify-between">
           <span className="text-[10px] text-slate-500">
             {settings.lastProcessedMonthKey
-              ? `Ultimo mese elaborato: ${settings.lastProcessedMonthKey}`
-              : 'Pronto per programmazione mensile'}
+              ? `${isDe ? 'Letzter verarbeiteter Monat' : isEn ? 'Last processed month' : 'Ultimo mese elaborato'}: ${settings.lastProcessedMonthKey}`
+              : isDe
+                ? 'Bereit für Monatsplanung'
+                : isEn
+                  ? 'Ready for monthly schedule'
+                  : 'Pronto per programmazione mensile'}
           </span>
           <button
             type="button"

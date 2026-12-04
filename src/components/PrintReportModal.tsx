@@ -15,8 +15,8 @@ import {
   Check,
   AlertCircle
 } from 'lucide-react';
-import { Account, Goal, Transaction } from '../types/finance';
-import { formatCurrency, formatDateEuropean } from '../utils/formatters';
+import { Account, FxSettings, Goal, Transaction } from '../types/finance';
+import { formatCurrency, formatDateEuropean, getAccountDisplayName } from '../utils/formatters';
 import { MyFinanceIcon } from './MyFinanceIcon';
 import {
   Language,
@@ -33,6 +33,11 @@ import {
   printHtmlDocument,
   triggerDirectWindowPrint,
 } from '../utils/printHelper';
+import {
+  convertCurrencyAmount,
+  DEFAULT_FX_SETTINGS,
+  getAccountCurrencyCode,
+} from '../utils/currencyExchange';
 
 interface PrintReportModalProps {
   isOpen: boolean;
@@ -41,6 +46,7 @@ interface PrintReportModalProps {
   balances: Record<string, number>;
   transactions: Transaction[];
   goals: Goal[];
+  fxSettings?: FxSettings;
   onShowToast: (message: string) => void;
   language: Language;
   t: Translations;
@@ -55,6 +61,7 @@ export const PrintReportModal: React.FC<PrintReportModalProps> = ({
   balances,
   transactions,
   goals,
+  fxSettings = DEFAULT_FX_SETTINGS,
   onShowToast,
   language,
   t,
@@ -92,7 +99,8 @@ export const PrintReportModal: React.FC<PrintReportModalProps> = ({
       if (selectedPeriod === 'ALL') return true;
 
       const now = new Date();
-      const txDate = new Date(tx.date);
+      const txDate = new Date(tx.date + 'T00:00:00');
+      if (isNaN(txDate.getTime())) return false;
 
       if (selectedPeriod === 'CURRENT_MONTH') {
         return (
@@ -114,12 +122,32 @@ export const PrintReportModal: React.FC<PrintReportModalProps> = ({
     });
   }, [transactions, selectedAccountId, selectedPeriod, dateFrom, dateTo]);
 
-  // Totali dell'estratto conto filtrato
+  const summaryCurrency = useMemo(() => {
+    if (selectedAccountId !== 'ALL') {
+      const matched = accounts.find(
+        (a) => a.id === selectedAccountId || a.name === selectedAccountId
+      );
+      if (matched?.currency) return matched.currency;
+    }
+    return fxSettings.baseCurrency;
+  }, [selectedAccountId, accounts, fxSettings.baseCurrency]);
+
+  // Totali dell'estratto conto filtrato (convertiti in summaryCurrency)
   const statementTotals = useMemo(() => {
     let income = 0;
     let expense = 0;
     filteredTransactions.forEach((tx) => {
-      const amt = Number(tx.amount) || 0;
+      const rawAmt = Number(tx.amount) || 0;
+      const txCurr = getAccountCurrencyCode(
+        tx.type === 'TRANSFER' ? tx.fromAccount : tx.account,
+        accounts
+      );
+      const amt = convertCurrencyAmount(
+        rawAmt,
+        txCurr,
+        summaryCurrency,
+        fxSettings.rates
+      );
       if (tx.type === 'INCOME') income += amt;
       else if (tx.type === 'EXPENSE') expense += amt;
     });
@@ -129,17 +157,25 @@ export const PrintReportModal: React.FC<PrintReportModalProps> = ({
       net: income - expense,
       count: filteredTransactions.length,
     };
-  }, [filteredTransactions]);
+  }, [filteredTransactions, accounts, summaryCurrency, fxSettings.rates]);
 
-  // Totali patrimonio per tutti i conti
+  // Totali patrimonio per tutti i conti (convertiti in valuta base)
   const totalBalance = useMemo(() => {
-    return Object.values(balances).reduce(
-      (sum, val) => sum + (Number(val) || 0),
-      0
-    );
-  }, [balances]);
+    return accounts.reduce((sum, acc) => {
+      const val = Number(balances[acc.id]) || 0;
+      return (
+        sum +
+        convertCurrencyAmount(
+          val,
+          acc.currency,
+          fxSettings.baseCurrency,
+          fxSettings.rates
+        )
+      );
+    }, 0);
+  }, [accounts, balances, fxSettings.baseCurrency, fxSettings.rates]);
 
-  // Dati report mensile corrente
+  // Dati report mensile corrente (convertiti in valuta base)
   const currentMonthData = useMemo(() => {
     const now = new Date();
     const monthKey = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
@@ -151,7 +187,14 @@ export const PrintReportModal: React.FC<PrintReportModalProps> = ({
     const catMap: Record<string, number> = {};
 
     monthTx.forEach((tx) => {
-      const amt = Number(tx.amount) || 0;
+      const rawAmt = Number(tx.amount) || 0;
+      const txCurr = getAccountCurrencyCode(tx.account, accounts);
+      const amt = convertCurrencyAmount(
+        rawAmt,
+        txCurr,
+        fxSettings.baseCurrency,
+        fxSettings.rates
+      );
       if (tx.type === 'INCOME') {
         income += amt;
       } else if (tx.type === 'EXPENSE') {
@@ -173,7 +216,7 @@ export const PrintReportModal: React.FC<PrintReportModalProps> = ({
       txCount: monthTx.length,
       categories: Object.entries(catMap).sort((a, b) => b[1] - a[1]),
     };
-  }, [transactions, language]);
+  }, [transactions, accounts, fxSettings.baseCurrency, fxSettings.rates, language]);
 
   if (!isOpen) return null;
 
@@ -216,9 +259,10 @@ export const PrintReportModal: React.FC<PrintReportModalProps> = ({
           const colorClass = isExpense ? 'text-rose' : isTransfer ? 'text-indigo' : 'text-emerald';
           const sign = isExpense ? '-' : isTransfer ? '↺ ' : '+';
           const accName = isTransfer
-            ? `${tx.fromAccount || ''} &rarr; ${tx.toAccount || ''}`
-            : tx.account || '-';
+            ? `${getAccountDisplayName(tx.fromAccount, accounts)} &rarr; ${getAccountDisplayName(tx.toAccount, accounts)}`
+            : getAccountDisplayName(tx.account, accounts) || '-';
           const categoryDisplay = tx.category ? getCategoryDisplayName(tx.category, language) : '-';
+          const txCurr = getAccountCurrencyCode(isTransfer ? tx.fromAccount : tx.account, accounts);
 
           return `
             <tr>
@@ -226,7 +270,7 @@ export const PrintReportModal: React.FC<PrintReportModalProps> = ({
               <td class="font-bold">${tx.description} ${tx.notes ? `<div style="font-size:8pt;color:#64748b;font-style:italic;">${tx.notes}</div>` : ''}</td>
               <td><span class="badge">${accName}</span></td>
               <td><span class="badge">${categoryDisplay}</span></td>
-              <td class="text-right font-bold ${colorClass}">${sign}${formatCurrency(tx.amount)}</td>
+              <td class="text-right font-bold ${colorClass}">${sign}${formatCurrency(tx.amount, true, txCurr)}</td>
             </tr>
           `;
         })
@@ -249,16 +293,16 @@ export const PrintReportModal: React.FC<PrintReportModalProps> = ({
         <div class="summary-grid">
           <div class="summary-card">
             <div class="summary-title">${titleIncome}</div>
-            <div class="summary-value text-emerald">+${formatCurrency(statementTotals.income)}</div>
+            <div class="summary-value text-emerald">+${formatCurrency(statementTotals.income, true, summaryCurrency)}</div>
           </div>
           <div class="summary-card">
             <div class="summary-title">${titleExpense}</div>
-            <div class="summary-value text-rose">-${formatCurrency(statementTotals.expense)}</div>
+            <div class="summary-value text-rose">-${formatCurrency(statementTotals.expense, true, summaryCurrency)}</div>
           </div>
           <div class="summary-card">
             <div class="summary-title">${titleNet}</div>
             <div class="summary-value ${statementTotals.net >= 0 ? 'text-emerald' : 'text-rose'}">
-              ${statementTotals.net >= 0 ? '+' : ''}${formatCurrency(statementTotals.net)}
+              ${statementTotals.net >= 0 ? '+' : ''}${formatCurrency(statementTotals.net, true, summaryCurrency)}
             </div>
           </div>
         </div>
@@ -292,7 +336,7 @@ export const PrintReportModal: React.FC<PrintReportModalProps> = ({
         contentHtml,
         language,
         onFallback: () => {
-          handleDownloadStatementPdf();
+          handleDownloadStatementPdf(true);
           onShowToast(
             isDe
               ? 'Direktdruck vom Browser nicht unterstützt: PDF generiert und heruntergeladen.'
@@ -321,7 +365,7 @@ export const PrintReportModal: React.FC<PrintReportModalProps> = ({
   };
 
   // 2. Azione: Scarica PDF Estratto Conto (jsPDF)
-  const handleDownloadStatementPdf = () => {
+  const handleDownloadStatementPdf = (silentToast = false) => {
     try {
       generateTransactionsStatementPdf({
         transactions: filteredTransactions,
@@ -329,8 +373,12 @@ export const PrintReportModal: React.FC<PrintReportModalProps> = ({
         accountLabel: getAccountLabel(),
         periodLabel: getPeriodLabel(),
         language,
+        fxSettings,
+        summaryCurrency,
       });
-      onShowToast(t?.statementPdfDownloadedToast || 'Estratto Conto PDF scaricato con successo!');
+      if (!silentToast) {
+        onShowToast(t?.statementPdfDownloadedToast || 'Estratto Conto PDF scaricato con successo!');
+      }
     } catch (err) {
       console.error(err);
       onShowToast(
@@ -358,7 +406,7 @@ export const PrintReportModal: React.FC<PrintReportModalProps> = ({
             <tr>
               <td class="font-bold">${catDisplay}</td>
               <td class="text-center">${pct.toFixed(1)}%</td>
-              <td class="text-right font-bold text-rose">-${formatCurrency(total)}</td>
+              <td class="text-right font-bold text-rose">-${formatCurrency(total, true, fxSettings.baseCurrency)}</td>
             </tr>
           `;
         })
@@ -372,7 +420,7 @@ export const PrintReportModal: React.FC<PrintReportModalProps> = ({
             <tr>
               <td class="font-bold">${acc.name}</td>
               <td>${acc.type || defaultAccType}</td>
-              <td class="text-right font-bold ${bal >= 0 ? 'text-emerald' : 'text-rose'}">${formatCurrency(bal)}</td>
+              <td class="text-right font-bold ${bal >= 0 ? 'text-emerald' : 'text-rose'}">${formatCurrency(bal, true, acc.currency)}</td>
             </tr>
           `;
         })
@@ -395,16 +443,16 @@ export const PrintReportModal: React.FC<PrintReportModalProps> = ({
         <div class="summary-grid">
           <div class="summary-card">
             <div class="summary-title">${titleIncome}</div>
-            <div class="summary-value text-emerald">+${formatCurrency(currentMonthData.income)}</div>
+            <div class="summary-value text-emerald">+${formatCurrency(currentMonthData.income, true, fxSettings.baseCurrency)}</div>
           </div>
           <div class="summary-card">
             <div class="summary-title">${titleExpense}</div>
-            <div class="summary-value text-rose">-${formatCurrency(currentMonthData.expense)}</div>
+            <div class="summary-value text-rose">-${formatCurrency(currentMonthData.expense, true, fxSettings.baseCurrency)}</div>
           </div>
           <div class="summary-card">
             <div class="summary-title">${titleSavings}</div>
             <div class="summary-value ${currentMonthData.net >= 0 ? 'text-emerald' : 'text-rose'}">
-              ${currentMonthData.net >= 0 ? '+' : ''}${formatCurrency(currentMonthData.net)}
+              ${currentMonthData.net >= 0 ? '+' : ''}${formatCurrency(currentMonthData.net, true, fxSettings.baseCurrency)}
             </div>
           </div>
         </div>
@@ -455,7 +503,7 @@ export const PrintReportModal: React.FC<PrintReportModalProps> = ({
         contentHtml,
         language,
         onFallback: () => {
-          handleDownloadMonthlyPdf();
+          handleDownloadMonthlyPdf(true);
           onShowToast(
             isDe
               ? 'Direktdruck nicht unterstützt: PDF heruntergeladen.'
@@ -484,7 +532,7 @@ export const PrintReportModal: React.FC<PrintReportModalProps> = ({
   };
 
   // 4. Azione: Scarica PDF Report Mensile (jsPDF)
-  const handleDownloadMonthlyPdf = () => {
+  const handleDownloadMonthlyPdf = (silentToast = false) => {
     try {
       generateMonthlyReportPdf({
         accounts,
@@ -492,12 +540,15 @@ export const PrintReportModal: React.FC<PrintReportModalProps> = ({
         transactions,
         goals,
         language,
+        fxSettings,
       });
-      onShowToast(
-        t?.monthlyPdfDownloadedToast
-          ? `${t.monthlyPdfDownloadedToast} (${currentMonthData.name})`
-          : `Report PDF (${currentMonthData.name}) scaricato con successo!`
-      );
+      if (!silentToast) {
+        onShowToast(
+          t?.monthlyPdfDownloadedToast
+            ? `${t.monthlyPdfDownloadedToast} (${currentMonthData.name})`
+            : `Report PDF (${currentMonthData.name}) scaricato con successo!`
+        );
+      }
     } catch (err) {
       console.error(err);
       onShowToast(
@@ -525,7 +576,7 @@ export const PrintReportModal: React.FC<PrintReportModalProps> = ({
             <tr>
               <td class="font-bold">${acc.name}</td>
               <td>${acc.type || defaultAccType}</td>
-              <td class="text-right font-bold ${bal >= 0 ? 'text-emerald' : 'text-rose'}">${formatCurrency(bal)}</td>
+              <td class="text-right font-bold ${bal >= 0 ? 'text-emerald' : 'text-rose'}">${formatCurrency(bal, true, acc.currency)}</td>
             </tr>
           `;
         })
@@ -545,7 +596,7 @@ export const PrintReportModal: React.FC<PrintReportModalProps> = ({
         <div class="summary-card" style="margin-bottom: 20px;">
           <div class="summary-title">${titleNetWorth}</div>
           <div class="summary-value ${totalBalance >= 0 ? 'text-emerald' : 'text-rose'}" style="font-size: 18pt;">
-            ${formatCurrency(totalBalance)}
+            ${formatCurrency(totalBalance, true, fxSettings.baseCurrency)}
           </div>
           <div style="font-size: 9pt; color: #64748b; margin-top: 4px;">
             ${subNetWorth}
@@ -573,13 +624,13 @@ export const PrintReportModal: React.FC<PrintReportModalProps> = ({
         ? 'Consolidated Summary of Balances and Funds'
         : 'Riepilogo Consolidato Saldi e Disponibilità';
 
-      await printHtmlDocument({
+      const result = await printHtmlDocument({
         title: accountsDocTitle,
         subtitle: accountsDocSubtitle,
         contentHtml,
         language,
         onFallback: () => {
-          generateAccountsBalancePdf(accounts, balances, language);
+          generateAccountsBalancePdf(accounts, balances, language, fxSettings);
           onShowToast(
             isDe
               ? 'Drucken nicht möglich: Salden-PDF heruntergeladen.'
@@ -589,7 +640,9 @@ export const PrintReportModal: React.FC<PrintReportModalProps> = ({
           );
         },
       });
-      onShowToast(t?.printWindowOpenedToast || 'Finestra di stampa aperta con successo!');
+      if (result.success) {
+        onShowToast(t?.printWindowOpenedToast || 'Finestra di stampa aperta con successo!');
+      }
     } catch (err) {
       console.error(err);
       onShowToast(
@@ -606,7 +659,7 @@ export const PrintReportModal: React.FC<PrintReportModalProps> = ({
 
   const handleDownloadAccountsPdf = () => {
     try {
-      generateAccountsBalancePdf(accounts, balances, language);
+      generateAccountsBalancePdf(accounts, balances, language, fxSettings);
       onShowToast(t?.balancesPdfDownloadedToast || 'PDF Situazione Patrimoniale scaricato!');
     } catch (err) {
       console.error(err);
@@ -652,7 +705,7 @@ export const PrintReportModal: React.FC<PrintReportModalProps> = ({
     const txLabel = isDe ? 'Buchungen gesamt' : isEn ? 'Total Transactions' : 'Movimenti Totali';
     const netWorthLabel = isDe ? 'Gesamtvermögen' : isEn ? 'Total Net Worth' : 'Patrimonio Complessivo';
 
-    const text = `${headerLine}\n${dateLabel}: ${new Date().toLocaleDateString(locale)}\n${filterLabel}: ${getAccountLabel()} (${getPeriodLabel()})\n\n${incomeLabel}: +${formatCurrency(statementTotals.income)}\n${expenseLabel}: -${formatCurrency(statementTotals.expense)}\n${netLabel}: ${formatCurrency(statementTotals.net)}\n${txLabel}: ${statementTotals.count}\n\n${netWorthLabel}: ${formatCurrency(totalBalance)}`;
+    const text = `${headerLine}\n${dateLabel}: ${new Date().toLocaleDateString(locale)}\n${filterLabel}: ${getAccountLabel()} (${getPeriodLabel()})\n\n${incomeLabel}: +${formatCurrency(statementTotals.income, true, summaryCurrency)}\n${expenseLabel}: -${formatCurrency(statementTotals.expense, true, summaryCurrency)}\n${netLabel}: ${formatCurrency(statementTotals.net, true, summaryCurrency)}\n${txLabel}: ${statementTotals.count}\n\n${netWorthLabel}: ${formatCurrency(totalBalance, true, fxSettings.baseCurrency)}`;
     navigator.clipboard.writeText(text);
     setCopiedSuccess(true);
     onShowToast(t?.summaryCopiedToast || 'Riepilogo copiato negli appunti!');
@@ -809,13 +862,13 @@ export const PrintReportModal: React.FC<PrintReportModalProps> = ({
                 <div className="bg-slate-950/70 border border-emerald-500/20 p-2.5 rounded-2xl">
                   <div className="text-[10px] font-bold text-slate-400 uppercase">{t?.summaryIncome || 'Entrate'}</div>
                   <div className="text-xs sm:text-sm font-black text-emerald-400 mt-0.5 truncate">
-                    +{formatCurrency(statementTotals.income)}
+                    +{formatCurrency(statementTotals.income, true, summaryCurrency)}
                   </div>
                 </div>
                 <div className="bg-slate-950/70 border border-rose-500/20 p-2.5 rounded-2xl">
                   <div className="text-[10px] font-bold text-slate-400 uppercase">{t?.summaryExpenses || 'Uscite'}</div>
                   <div className="text-xs sm:text-sm font-black text-rose-400 mt-0.5 truncate">
-                    -{formatCurrency(statementTotals.expense)}
+                    -{formatCurrency(statementTotals.expense, true, summaryCurrency)}
                   </div>
                 </div>
                 <div className="bg-slate-950/70 border border-indigo-500/20 p-2.5 rounded-2xl">
@@ -826,7 +879,7 @@ export const PrintReportModal: React.FC<PrintReportModalProps> = ({
                     }`}
                   >
                     {statementTotals.net >= 0 ? '+' : ''}
-                    {formatCurrency(statementTotals.net)}
+                    {formatCurrency(statementTotals.net, true, summaryCurrency)}
                   </div>
                 </div>
               </div>
@@ -841,34 +894,45 @@ export const PrintReportModal: React.FC<PrintReportModalProps> = ({
                 </div>
 
                 <div className="divide-y divide-slate-800/80 text-xs">
-                  {filteredTransactions.slice(0, 4).map((tx) => (
-                    <div key={tx.id} className="py-2 flex items-center justify-between gap-2">
-                      <div className="min-w-0 flex-1">
-                        <div className="font-medium text-white truncate text-[11px]">
-                          {tx.description}
+                  {filteredTransactions.slice(0, 4).map((tx) => {
+                    const txCurr = getAccountCurrencyCode(
+                      tx.type === 'TRANSFER' ? tx.fromAccount : tx.account,
+                      accounts
+                    );
+                    const accDisplay =
+                      tx.type === 'TRANSFER'
+                        ? `${getAccountDisplayName(tx.fromAccount, accounts)} → ${getAccountDisplayName(tx.toAccount, accounts)}`
+                        : getAccountDisplayName(tx.account, accounts);
+
+                    return (
+                      <div key={tx.id} className="py-2 flex items-center justify-between gap-2">
+                        <div className="min-w-0 flex-1">
+                          <div className="font-medium text-white truncate text-[11px]">
+                            {tx.description}
+                          </div>
+                          <div className="text-[10px] text-slate-400 flex items-center gap-1.5">
+                            <span>{tx.date}</span>
+                            <span>•</span>
+                            <span className="text-slate-300">{accDisplay}</span>
+                            <span>•</span>
+                            <span className="text-slate-500">{tx.category ? getCategoryDisplayName(tx.category, language) : ''}</span>
+                          </div>
                         </div>
-                        <div className="text-[10px] text-slate-400 flex items-center gap-1.5">
-                          <span>{tx.date}</span>
-                          <span>•</span>
-                          <span className="text-slate-300">{tx.account || tx.fromAccount}</span>
-                          <span>•</span>
-                          <span className="text-slate-500">{tx.category ? getCategoryDisplayName(tx.category, language) : ''}</span>
-                        </div>
+                        <span
+                          className={`text-xs font-bold flex-shrink-0 ${
+                            tx.type === 'EXPENSE'
+                              ? 'text-rose-400'
+                              : tx.type === 'TRANSFER'
+                              ? 'text-indigo-400'
+                              : 'text-emerald-400'
+                          }`}
+                        >
+                          {tx.type === 'EXPENSE' ? '-' : tx.type === 'TRANSFER' ? '↺ ' : '+'}
+                          {formatCurrency(tx.amount, true, txCurr)}
+                        </span>
                       </div>
-                      <span
-                        className={`text-xs font-bold flex-shrink-0 ${
-                          tx.type === 'EXPENSE'
-                            ? 'text-rose-400'
-                            : tx.type === 'TRANSFER'
-                            ? 'text-indigo-400'
-                            : 'text-emerald-400'
-                        }`}
-                      >
-                        {tx.type === 'EXPENSE' ? '-' : tx.type === 'TRANSFER' ? '↺ ' : '+'}
-                        {formatCurrency(tx.amount)}
-                      </span>
-                    </div>
-                  ))}
+                    );
+                  })}
                   {filteredTransactions.length > 4 && (
                     <div className="pt-2 text-center text-[10px] text-slate-500 italic">
                       + {t?.andOtherTransactions ? t.andOtherTransactions.replace('{count}', (filteredTransactions.length - 4).toString()) : `altri ${filteredTransactions.length - 4} movimenti stampati nel documento finale...`}
@@ -894,7 +958,7 @@ export const PrintReportModal: React.FC<PrintReportModalProps> = ({
                 </button>
 
                 <button
-                  onClick={handleDownloadStatementPdf}
+                  onClick={() => handleDownloadStatementPdf(false)}
                   className="w-full py-3 bg-slate-800 hover:bg-slate-750 text-indigo-300 border border-slate-700/80 font-bold rounded-2xl shadow-md flex items-center justify-center gap-2 text-xs transition active:scale-95"
                 >
                   <FileDown className="w-4 h-4" />
@@ -943,13 +1007,13 @@ export const PrintReportModal: React.FC<PrintReportModalProps> = ({
                   <div className="bg-slate-900/80 p-2 rounded-xl border border-slate-800">
                     <span className="text-[9px] text-slate-400 block font-semibold">{t?.summaryIncome || 'Entrate'}</span>
                     <span className="text-xs font-black text-emerald-400">
-                      +{formatCurrency(currentMonthData.income)}
+                      +{formatCurrency(currentMonthData.income, true, fxSettings.baseCurrency)}
                     </span>
                   </div>
                   <div className="bg-slate-900/80 p-2 rounded-xl border border-slate-800">
                     <span className="text-[9px] text-slate-400 block font-semibold">{t?.summaryExpenses || 'Uscite'}</span>
                     <span className="text-xs font-black text-rose-400">
-                      -{formatCurrency(currentMonthData.expense)}
+                      -{formatCurrency(currentMonthData.expense, true, fxSettings.baseCurrency)}
                     </span>
                   </div>
                   <div className="bg-slate-900/80 p-2 rounded-xl border border-slate-800">
@@ -960,7 +1024,7 @@ export const PrintReportModal: React.FC<PrintReportModalProps> = ({
                       }`}
                     >
                       {currentMonthData.net >= 0 ? '+' : ''}
-                      {formatCurrency(currentMonthData.net)}
+                      {formatCurrency(currentMonthData.net, true, fxSettings.baseCurrency)}
                     </span>
                   </div>
                 </div>
@@ -974,7 +1038,7 @@ export const PrintReportModal: React.FC<PrintReportModalProps> = ({
                       {currentMonthData.categories.slice(0, 3).map(([cat, amt]) => (
                         <div key={cat} className="flex justify-between text-xs">
                           <span className="text-slate-300">{getCategoryDisplayName(cat, language)}</span>
-                          <span className="font-bold text-rose-400">-{formatCurrency(amt)}</span>
+                          <span className="font-bold text-rose-400">-{formatCurrency(amt, true, fxSettings.baseCurrency)}</span>
                         </div>
                       ))}
                     </div>
@@ -994,7 +1058,7 @@ export const PrintReportModal: React.FC<PrintReportModalProps> = ({
                 </button>
 
                 <button
-                  onClick={handleDownloadMonthlyPdf}
+                  onClick={() => handleDownloadMonthlyPdf(false)}
                   className="w-full py-3 bg-slate-800 hover:bg-slate-750 text-indigo-300 border border-slate-700/80 font-bold rounded-2xl shadow-md flex items-center justify-center gap-2 text-xs transition active:scale-95"
                 >
                   <FileDown className="w-4 h-4" />
@@ -1017,7 +1081,7 @@ export const PrintReportModal: React.FC<PrintReportModalProps> = ({
                   </span>
                 </div>
                 <div className="text-2xl font-black text-white">
-                  {formatCurrency(totalBalance)}
+                  {formatCurrency(totalBalance, true, fxSettings.baseCurrency)}
                 </div>
 
                 <div className="divide-y divide-slate-800/80 pt-2 text-xs">
@@ -1034,7 +1098,7 @@ export const PrintReportModal: React.FC<PrintReportModalProps> = ({
                             bal >= 0 ? 'text-emerald-400' : 'text-rose-400'
                           }`}
                         >
-                          {formatCurrency(bal)}
+                          {formatCurrency(bal, true, acc.currency)}
                         </div>
                       </div>
                     );

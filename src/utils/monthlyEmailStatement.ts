@@ -4,6 +4,7 @@
  */
 
 import { Account, Goal, Transaction } from '../types/finance';
+import { exportBlobToDevice, isCapacitorNative, shareCapacitorBinaryFile } from './deviceStorage';
 import { formatCurrency, getCurrencyCode } from './formatters';
 import { buildMonthlyStatementPdfFile } from './pdfGenerator';
 import { SecuritySettings } from './security';
@@ -343,7 +344,14 @@ export async function buildMonthlyStatementPackage(params: {
   });
 
   if (monthTransactions.length > 15) {
-    lines.push(`  ... (+${monthTransactions.length - 15} altri movimenti nel PDF allegato)`);
+    const extraCount = monthTransactions.length - 15;
+    lines.push(
+      lang === 'de'
+        ? `  ... (+${extraCount} weitere Buchungen im angehängten PDF)`
+        : lang === 'en'
+          ? `  ... (+${extraCount} more transactions in the attached PDF)`
+          : `  ... (+${extraCount} altri movimenti nel PDF allegato)`
+    );
   }
 
   lines.push('');
@@ -379,18 +387,7 @@ export async function buildMonthlyStatementPackage(params: {
 }
 
 export function triggerBlobDownload(blob: Blob, fileName: string): void {
-  try {
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = fileName;
-    document.body.appendChild(a);
-    a.click();
-    document.body.removeChild(a);
-    setTimeout(() => URL.revokeObjectURL(url), 1500);
-  } catch (err) {
-    console.error('Download PDF blob error:', err);
-  }
+  void exportBlobToDevice(blob, fileName);
 }
 
 export async function sendMonthlyStatementViaWebhook(
@@ -406,11 +403,20 @@ export async function sendMonthlyStatementViaWebhook(
     transactionsCount: number;
     pdfFileName: string;
     pdfBase64: string;
-  }
+  },
+  lang: Language = 'it'
 ): Promise<{ ok: boolean; message: string }> {
   const url = webhookUrl.trim();
   if (!url || !/^https?:\/\//i.test(url)) {
-    return { ok: false, message: 'URL Webhook non valido (deve iniziare con https:// o http://).' };
+    return {
+      ok: false,
+      message:
+        lang === 'de'
+          ? 'Ungültige Webhook-URL (muss mit https:// oder http:// beginnen).'
+          : lang === 'en'
+            ? 'Invalid Webhook URL (must start with https:// or http://).'
+            : 'URL Webhook non valido (deve iniziare con https:// o http://).',
+    };
   }
   try {
     const res = await fetch(url, {
@@ -421,11 +427,26 @@ export async function sendMonthlyStatementViaWebhook(
     if (!res.ok) {
       return { ok: false, message: `Webhook HTTP ${res.status}` };
     }
-    return { ok: true, message: 'Estratto conto inviato automaticamente al Webhook configurato!' };
+    return {
+      ok: true,
+      message:
+        lang === 'de'
+          ? 'Kontoauszug automatisch an den konfigurierten Webhook gesendet!'
+          : lang === 'en'
+            ? 'Monthly statement sent automatically to your configured Webhook!'
+            : 'Estratto conto inviato automaticamente al Webhook configurato!',
+    };
   } catch (err) {
     return {
       ok: false,
-      message: err instanceof Error ? err.message : 'Errore di rete durante la chiamata Webhook.',
+      message:
+        err instanceof Error
+          ? err.message
+          : lang === 'de'
+            ? 'Netzwerkfehler beim Webhook-Aufruf.'
+            : lang === 'en'
+              ? 'Network error while calling Webhook.'
+              : 'Errore di rete durante la chiamata Webhook.',
     };
   }
 }
@@ -440,11 +461,13 @@ export async function runMonthlyStatementDispatch(params: {
   securitySettings?: SecuritySettings;
   language?: Language;
   downloadPdfNow?: boolean;
+  skipDownload?: boolean;
   updateScheduleMarker?: boolean;
 }): Promise<{
   entry: MonthlyStatementEntry;
   pdfFile: File;
   pdfBlob: Blob;
+  pdfBase64: string;
   mailtoUrl: string;
   downloadedPdf: boolean;
   webhookSent: boolean;
@@ -477,32 +500,46 @@ export async function runMonthlyStatementDispatch(params: {
 
   let webhookSent = false;
   let status: MonthlyStatementEntry['status'] = 'prepared';
-  let statusNote = 'Pronto per invio email e PDF generato';
+  let statusNote =
+    lang === 'de'
+      ? 'Bereit für E-Mail-Versand und PDF erstellt'
+      : lang === 'en'
+        ? 'Ready for email delivery and PDF generated'
+        : 'Pronto per invio email e PDF generato';
 
   if (settings.webhookUrl && /^https?:\/\//i.test(settings.webhookUrl.trim()) && recipientEmail) {
-    const hookRes = await sendMonthlyStatementViaWebhook(settings.webhookUrl, {
-      recipientEmail,
-      holderName,
-      monthKey: params.monthKey,
-      monthLabel: pkg.monthLabel,
-      subject: pkg.subject,
-      textBody: pkg.summaryText,
-      totalsByCurrency: pkg.totalsByCurrency,
-      transactionsCount: pkg.monthTransactions.length,
-      pdfFileName: pkg.pdfFileName,
-      pdfBase64: pkg.pdfBase64,
-    });
+    const hookRes = await sendMonthlyStatementViaWebhook(
+      settings.webhookUrl,
+      {
+        recipientEmail,
+        holderName,
+        monthKey: params.monthKey,
+        monthLabel: pkg.monthLabel,
+        subject: pkg.subject,
+        textBody: pkg.summaryText,
+        totalsByCurrency: pkg.totalsByCurrency,
+        transactionsCount: pkg.monthTransactions.length,
+        pdfFileName: pkg.pdfFileName,
+        pdfBase64: pkg.pdfBase64,
+      },
+      lang
+    );
     if (hookRes.ok) {
       webhookSent = true;
       status = 'sent_webhook';
       statusNote = hookRes.message;
     } else {
-      statusNote = `PDF ed email pronti (Webhook: ${hookRes.message})`;
+      statusNote =
+        lang === 'de'
+          ? `PDF & E-Mail bereit (Webhook: ${hookRes.message})`
+          : lang === 'en'
+            ? `PDF & email ready (Webhook: ${hookRes.message})`
+            : `PDF ed email pronti (Webhook: ${hookRes.message})`;
     }
   }
 
   let downloadedPdf = false;
-  if (params.downloadPdfNow || settings.autoDownloadPdf) {
+  if (!params.skipDownload && (params.downloadPdfNow || settings.autoDownloadPdf)) {
     triggerBlobDownload(pkg.pdfBlob, pkg.pdfFileName);
     downloadedPdf = true;
   }
@@ -541,6 +578,7 @@ export async function runMonthlyStatementDispatch(params: {
     entry,
     pdfFile: pkg.pdfFile,
     pdfBlob: pkg.pdfBlob,
+    pdfBase64: pkg.pdfBase64,
     mailtoUrl: pkg.mailtoUrl,
     downloadedPdf,
     webhookSent,
@@ -646,9 +684,11 @@ export async function sendMonthlyStatementPdfByEmail(params: {
   updatedSettings: MonthlyEmailSettings;
   message: string;
 }> {
+  const lang: Language = params.language || 'it';
   const res = await runMonthlyStatementDispatch({
     ...params,
     downloadPdfNow: false,
+    skipDownload: true,
     updateScheduleMarker: params.monthKey === getPreviousMonthKey(),
   });
 
@@ -659,12 +699,43 @@ export async function sendMonthlyStatementPdfByEmail(params: {
       pdfFileName: res.pdfFile.name,
       mailtoUrl: res.mailtoUrl,
       updatedSettings: res.updatedSettings,
-      message: `PDF "${res.pdfFile.name}" inviato automaticamente via email tramite Webhook a ${res.entry.recipientEmail}!`,
+      message:
+        lang === 'de'
+          ? `PDF "${res.pdfFile.name}" automatisch per Webhook an ${res.entry.recipientEmail} gesendet!`
+          : lang === 'en'
+            ? `PDF "${res.pdfFile.name}" automatically sent via Webhook to ${res.entry.recipientEmail}!`
+            : `PDF "${res.pdfFile.name}" inviato automaticamente via email tramite Webhook a ${res.entry.recipientEmail}!`,
     };
   }
 
-  // Try native Share Sheet with PDF file attached (supported on Android/iOS/Safari/Edge/Chrome OS)
+  // Try native Capacitor Android share sheet with PDF file attached
+  if (isCapacitorNative() && res.pdfBase64) {
+    const shareRes = await shareCapacitorBinaryFile(
+      res.pdfBase64,
+      res.pdfFile.name,
+      res.entry.subject,
+      res.entry.summaryText
+    );
+    if (shareRes.shared) {
+      return {
+        mode: 'native_share_pdf',
+        entry: res.entry,
+        pdfFileName: res.pdfFile.name,
+        mailtoUrl: res.mailtoUrl,
+        updatedSettings: res.updatedSettings,
+        message:
+          lang === 'de'
+            ? `PDF "${res.pdfFile.name}" für E-Mail-Versand geteilt!`
+            : lang === 'en'
+              ? `PDF "${res.pdfFile.name}" shared for email delivery!`
+              : `PDF "${res.pdfFile.name}" condiviso per l'invio via Email!`,
+      };
+    }
+  }
+
+  // Try Web Share Sheet with PDF file attached (supported on mobile browsers)
   if (
+    !isCapacitorNative() &&
     typeof navigator !== 'undefined' &&
     typeof navigator.share === 'function' &&
     typeof navigator.canShare === 'function' &&
@@ -682,16 +753,21 @@ export async function sendMonthlyStatementPdfByEmail(params: {
         pdfFileName: res.pdfFile.name,
         mailtoUrl: res.mailtoUrl,
         updatedSettings: res.updatedSettings,
-        message: `PDF "${res.pdfFile.name}" condiviso per l'invio via Email!`,
+        message:
+          lang === 'de'
+            ? `PDF "${res.pdfFile.name}" für E-Mail-Versand geteilt!`
+            : lang === 'en'
+              ? `PDF "${res.pdfFile.name}" shared for email delivery!`
+              : `PDF "${res.pdfFile.name}" condiviso per l'invio via Email!`,
       };
     } catch (err) {
       if ((err as Error)?.name === 'AbortError') {
-        // User cancelled share sheet; still save PDF locally
+        // User cancelled share sheet; continue with local save + mailto fallback
       }
     }
   }
 
-  // Fallback for desktop browsers: download the PDF and open mail client
+  // Fallback: save/download PDF and open mail client
   triggerBlobDownload(res.pdfBlob, res.pdfFile.name);
   triggerMailtoDraft(res.mailtoUrl);
 
@@ -701,7 +777,12 @@ export async function sendMonthlyStatementPdfByEmail(params: {
     pdfFileName: res.pdfFile.name,
     mailtoUrl: res.mailtoUrl,
     updatedSettings: res.updatedSettings,
-    message: `PDF "${res.pdfFile.name}" scaricato e bozza email aperta per ${res.entry.recipientEmail}. Allega il PDF appena scaricato e premi Invia!`,
+    message:
+      lang === 'de'
+        ? `PDF "${res.pdfFile.name}" gespeichert und E-Mail-Entwurf für ${res.entry.recipientEmail} geöffnet. PDF anhängen und absenden!`
+        : lang === 'en'
+          ? `PDF "${res.pdfFile.name}" saved and email draft opened for ${res.entry.recipientEmail}. Attach the PDF and hit Send!`
+          : `PDF "${res.pdfFile.name}" scaricato e bozza email aperta per ${res.entry.recipientEmail}. Allega il PDF appena scaricato e premi Invia!`,
   };
 }
 

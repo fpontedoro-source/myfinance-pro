@@ -276,6 +276,158 @@ export function exportFileToDevice(
   }
 }
 
+function blobToBase64(blob: Blob): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onloadend = () => {
+      const result = typeof reader.result === 'string' ? reader.result : '';
+      const base64 = result.includes(',') ? result.split(',')[1] : result;
+      resolve(base64);
+    };
+    reader.onerror = () => reject(reader.error || new Error('Blob read failed'));
+    reader.readAsDataURL(blob);
+  });
+}
+
+export async function shareCapacitorBinaryFile(
+  base64Data: string,
+  filename: string,
+  title?: string,
+  text?: string
+): Promise<{ shared: boolean; cancelled?: boolean }> {
+  try {
+    const written = await Filesystem.writeFile({
+      path: filename,
+      data: base64Data,
+      directory: Directory.Cache,
+    });
+    await Share.share({
+      title: title || filename,
+      text: text || `MyFinance Pro - ${filename}`,
+      url: written.uri,
+      dialogTitle: title || filename,
+    });
+    return { shared: true };
+  } catch (err) {
+    const msg = err instanceof Error ? err.message : String(err);
+    if (/cancel|abort/i.test(msg)) {
+      return { shared: false, cancelled: true };
+    }
+    console.warn('Capacitor binary share error:', err);
+    return { shared: false };
+  }
+}
+
+/**
+ * Save any Blob (ZIP, PDF, binary, HTML, JSON) onto Web download or Capacitor Android Share/Documents
+ */
+export async function exportBlobToDevice(
+  blob: Blob,
+  filename: string,
+  options?: { silent?: boolean; title?: string; text?: string }
+): Promise<boolean> {
+  if (isCapacitorNative()) {
+    try {
+      const base64Data = await blobToBase64(blob);
+      if (options?.silent) {
+        await Filesystem.writeFile({
+          path: `backups/${filename}`,
+          data: base64Data,
+          directory: Directory.Data,
+          recursive: true,
+        });
+        return true;
+      }
+      const shareRes = await shareCapacitorBinaryFile(
+        base64Data,
+        filename,
+        options?.title,
+        options?.text
+      );
+      if (shareRes.shared) return true;
+      if (shareRes.cancelled) return false;
+
+      // Fallback to Documents/MyFinance_Backups if share sheet unavailable
+      await Filesystem.writeFile({
+        path: `MyFinance_Backups/${filename}`,
+        data: base64Data,
+        directory: Directory.Documents,
+        recursive: true,
+      });
+      return true;
+    } catch (err) {
+      console.warn('Capacitor native blob export fallback error:', err);
+      return false;
+    }
+  }
+  try {
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = filename;
+    document.body.appendChild(a);
+    a.click();
+    setTimeout(() => {
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+    }, 250);
+    return true;
+  } catch (error) {
+    console.error('Errore durante il download Blob sul dispositivo:', error);
+    return false;
+  }
+}
+
+interface PdfDocLike {
+  output: (type: 'datauristring') => string;
+  save: (filename: string) => void;
+}
+
+async function exportNativeCapacitorPdf(base64Data: string, filename: string): Promise<void> {
+  try {
+    const written = await Filesystem.writeFile({
+      path: filename,
+      data: base64Data,
+      directory: Directory.Cache,
+    });
+    await Share.share({
+      title: filename,
+      text: `MyFinance Pro - ${filename}`,
+      url: written.uri,
+      dialogTitle: filename,
+    });
+  } catch (err) {
+    console.warn('Capacitor native PDF share fallback:', err);
+    try {
+      await Filesystem.writeFile({
+        path: `MyFinance_Backups/${filename}`,
+        data: base64Data,
+        directory: Directory.Documents,
+        recursive: true,
+      });
+    } catch {
+      // ignore if user cancelled share sheet
+    }
+  }
+}
+
+/**
+ * Save a jsPDF document on Web (download) or Capacitor Android (Share sheet / Documents)
+ */
+export function savePdfDocument(doc: PdfDocLike, filename: string): void {
+  if (isCapacitorNative()) {
+    try {
+      const dataUri = doc.output('datauristring');
+      const base64Data = dataUri.includes(',') ? dataUri.split(',')[1] : dataUri;
+      void exportNativeCapacitorPdf(base64Data, filename);
+      return;
+    } catch (err) {
+      console.warn('Fallback to doc.save for PDF:', err);
+    }
+  }
+  doc.save(filename);
+}
+
 const OPFS_BACKUP_FILE = 'myfinance_state_mirror_v1.json';
 const IDB_MIRROR_KEY = 'full_state_mirror_v1';
 

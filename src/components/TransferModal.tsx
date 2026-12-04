@@ -3,6 +3,7 @@ import { ArrowRightLeft, X, AlertCircle, Globe } from 'lucide-react';
 import { Account, FxSettings } from '../types/finance';
 import { Language, Translations } from '../utils/translations';
 import { formatCurrency, getCurrencySymbol, getCurrencyCode } from '../utils/formatters';
+import { getTodayIsoDate } from '../utils/recurringScheduler';
 import { DEFAULT_FX_SETTINGS, convertCurrencyAmount, getAccountCurrencyCode } from '../utils/currencyExchange';
 
 interface TransferModalProps {
@@ -42,14 +43,14 @@ export const TransferModal: React.FC<TransferModalProps> = ({
     initialToAccount || accounts[1]?.id || accounts[0]?.id || ''
   );
   const [note, setNote] = useState<string>('');
-  const [date, setDate] = useState<string>(new Date().toISOString().split('T')[0]);
+  const [date, setDate] = useState<string>(getTodayIsoDate());
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
   useEffect(() => {
     if (isOpen) {
       setFromAccount(initialFromAccount || accounts[0]?.id || '');
       setToAccount(initialToAccount || accounts[1]?.id || accounts[0]?.id || '');
-      setDate(new Date().toISOString().split('T')[0]);
+      setDate(getTodayIsoDate());
       setErrorMessage(null);
     } else {
       setAmount('');
@@ -93,7 +94,7 @@ export const TransferModal: React.FC<TransferModalProps> = ({
       fromAccount,
       toAccount,
       note: note.trim() || t?.transferDefaultNote || (language === 'de' ? 'Umbuchung' : language === 'en' ? 'Transfer' : 'Giroconto'),
-      date: date || new Date().toISOString().split('T')[0],
+      date: date || getTodayIsoDate(),
     });
     setAmount('');
     setNote('');

@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { Trophy, X, AlertTriangle } from 'lucide-react';
-import { Goal } from '../types/finance';
+import { CurrencyCode, Goal } from '../types/finance';
 import { Language, Translations } from '../utils/translations';
 import { getCurrencySymbol } from '../utils/formatters';
 
@@ -8,6 +8,7 @@ interface GoalModalProps {
   isOpen: boolean;
   onClose: () => void;
   editingGoal: Goal | null;
+  baseCurrency?: CurrencyCode;
   onSaveGoal: (goal: Goal) => void;
   language?: Language;
   t?: Translations;
@@ -17,6 +18,7 @@ export const GoalModal: React.FC<GoalModalProps> = ({
   isOpen,
   onClose,
   editingGoal,
+  baseCurrency = 'EUR',
   onSaveGoal,
   language = 'it',
   t,
@@ -26,7 +28,7 @@ export const GoalModal: React.FC<GoalModalProps> = ({
   const [current, setCurrent] = useState('');
   const [targetDate, setTargetDate] = useState('');
   const [formError, setFormError] = useState<string | null>(null);
-  const currencySym = getCurrencySymbol();
+  const currencySym = getCurrencySymbol(baseCurrency);
 
   useEffect(() => {
     setFormError(null);

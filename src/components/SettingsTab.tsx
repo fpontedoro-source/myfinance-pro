@@ -36,7 +36,6 @@ import {
   Archive,
   Globe,
   Wand2,
-  Fingerprint,
 } from 'lucide-react';
 import JSZip from 'jszip';
 import { Account, FxSettings, Goal, RecurringMovement, Transaction } from '../types/finance';
@@ -56,6 +55,12 @@ import { getAutoBackupSettings, AutoBackupSettings } from '../utils/autoBackup';
 import { SecuritySettingsModal } from './SecuritySettingsModal';
 import { SecuritySettings, isUserRegistered } from '../utils/security';
 import { getMonthlyEmailSettings, MonthlyEmailSettings } from '../utils/monthlyEmailStatement';
+import { exportBlobToDevice, exportFileToDevice } from '../utils/deviceStorage';
+import {
+  convertCurrencyAmount,
+  DEFAULT_FX_SETTINGS,
+  getAccountCurrencyCode,
+} from '../utils/currencyExchange';
 
 interface SettingsTabProps {
   accounts: Account[];
@@ -306,17 +311,13 @@ INSTRUCTIONS (ENGLISH):
         });
       }
 
-      // Scarica SEMPRE tramite Blob URL nativo, mai con navigazione a radice /
-      const url = URL.createObjectURL(zipBlob);
-      const link = document.createElement('a');
-      link.href = url;
-      link.download = 'myfinance_app.zip';
-      document.body.appendChild(link);
-      link.click();
-      document.body.removeChild(link);
-      setTimeout(() => URL.revokeObjectURL(url), 2000);
-
-      onShowToast(t?.downloadZipToast || 'File ZIP (myfinance_app.zip con index.html) scaricato con successo!');
+      // Salvataggio compatibile con Web Browser & Android/iOS Capacitor
+      const exported = await exportBlobToDevice(zipBlob, 'myfinance_app.zip', {
+        title: 'MyFinance Pro (ZIP)',
+      });
+      if (exported) {
+        onShowToast(t?.downloadZipToast || 'File ZIP (myfinance_app.zip con index.html) scaricato con successo!');
+      }
     } catch (err) {
       console.error('Error generating zip:', err);
       onShowToast(
@@ -334,15 +335,10 @@ INSTRUCTIONS (ENGLISH):
   const handleDownloadHtml = async (fileName: string = 'myfinance_app.html') => {
     try {
       const htmlContent = await getFullStandaloneHtml();
-      const blob = new Blob([htmlContent], { type: 'text/html;charset=utf-8' });
-      const url = URL.createObjectURL(blob);
-      const link = document.createElement('a');
-      link.href = url;
-      link.download = fileName;
-      document.body.appendChild(link);
-      link.click();
-      document.body.removeChild(link);
-      setTimeout(() => URL.revokeObjectURL(url), 2000);
+      const exported = exportFileToDevice(htmlContent, fileName, 'text/html;charset=utf-8');
+      if (!exported) {
+        throw new Error('HTML export failed');
+      }
       onShowToast(
         fileName === 'index.html'
           ? language === 'de'
@@ -389,11 +385,13 @@ INSTRUCTIONS (ENGLISH):
     }
   };
 
-  // Calcolo riassunto del mese corrente per preview e PDF
+  // Calcolo riassunto del mese corrente per preview e PDF (multi-valuta consolidata)
   const currentMonthData = useMemo(() => {
     const now = new Date();
     const currentMonthKey = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
     const capitalizedMonth = formatLocalizedMonthYear(now, language);
+    const fx = fxSettings || DEFAULT_FX_SETTINGS;
+    const baseCurr = fx.baseCurrency;
 
     const monthTx = transactions.filter((tx) => tx.date.startsWith(currentMonthKey));
 
@@ -402,7 +400,9 @@ INSTRUCTIONS (ENGLISH):
     const catMap: Record<string, { total: number; count: number }> = {};
 
     monthTx.forEach((tx) => {
-      const amt = Number(tx.amount) || 0;
+      const rawAmt = Number(tx.amount) || 0;
+      const txCurr = getAccountCurrencyCode(tx.account, accounts);
+      const amt = convertCurrencyAmount(rawAmt, txCurr, baseCurr, fx.rates);
       if (tx.type === 'INCOME') {
         income += amt;
       } else if (tx.type === 'EXPENSE') {
@@ -425,13 +425,14 @@ INSTRUCTIONS (ENGLISH):
       }))
       .sort((a, b) => b.total - a.total);
 
-    const totalBalance = Object.values(balances).reduce(
-      (sum, val) => sum + (Number(val) || 0),
-      0
-    );
+    const totalBalance = accounts.reduce((sum, acc) => {
+      const bal = Number(balances[acc.id]) || 0;
+      return sum + convertCurrencyAmount(bal, acc.currency, baseCurr, fx.rates);
+    }, 0);
 
     return {
       monthName: capitalizedMonth,
+      baseCurrency: baseCurr,
       totalBalance,
       income,
       expense,
@@ -444,7 +445,7 @@ INSTRUCTIONS (ENGLISH):
       txCount: monthTx.length,
       goalsCount: goals.length,
     };
-  }, [transactions, balances, goals, language]);
+  }, [transactions, balances, accounts, goals, language, fxSettings]);
 
   const handleGeneratePdfReport = () => {
     try {
@@ -455,6 +456,7 @@ INSTRUCTIONS (ENGLISH):
         transactions,
         goals,
         language,
+        fxSettings,
       });
       onShowToast(
         t?.monthlyPdfGeneratedToast
@@ -474,6 +476,7 @@ INSTRUCTIONS (ENGLISH):
     try {
       const isDe = language === 'de';
       const isEn = language === 'en';
+      const baseCurr = currentMonthData.baseCurrency;
 
       const movLabel = isDe ? 'Buchungen' : isEn ? 'mov.' : 'mov.';
       const emptyCatLabel = isDe
@@ -489,7 +492,7 @@ INSTRUCTIONS (ENGLISH):
             <td class="font-bold">${getCategoryDisplayName(c.category, language)}</td>
             <td class="text-center">${c.count} ${movLabel}</td>
             <td class="text-center">${c.percentage.toFixed(1)}%</td>
-            <td class="text-right font-bold text-rose">-${formatCurrency(c.total)}</td>
+            <td class="text-right font-bold text-rose">-${formatCurrency(c.total, true, baseCurr)}</td>
           </tr>
         `
         )
@@ -502,7 +505,7 @@ INSTRUCTIONS (ENGLISH):
             <tr>
               <td class="font-bold">${acc.name}</td>
               <td>${acc.type || 'Standard'}</td>
-              <td class="text-right font-bold ${bal >= 0 ? 'text-emerald' : 'text-rose'}">${formatCurrency(bal)}</td>
+              <td class="text-right font-bold ${bal >= 0 ? 'text-emerald' : 'text-rose'}">${formatCurrency(bal, true, acc.currency)}</td>
             </tr>
           `;
         })
@@ -547,16 +550,16 @@ INSTRUCTIONS (ENGLISH):
         <div class="summary-grid">
           <div class="summary-card">
             <div class="summary-title">${titleIncome}</div>
-            <div class="summary-value text-emerald">+${formatCurrency(currentMonthData.income)}</div>
+            <div class="summary-value text-emerald">+${formatCurrency(currentMonthData.income, true, baseCurr)}</div>
           </div>
           <div class="summary-card">
             <div class="summary-title">${titleExpense}</div>
-            <div class="summary-value text-rose">-${formatCurrency(currentMonthData.expense)}</div>
+            <div class="summary-value text-rose">-${formatCurrency(currentMonthData.expense, true, baseCurr)}</div>
           </div>
           <div class="summary-card">
             <div class="summary-title">${titleSavings}</div>
             <div class="summary-value ${currentMonthData.netSavings >= 0 ? 'text-emerald' : 'text-rose'}">
-              ${currentMonthData.netSavings >= 0 ? '+' : ''}${formatCurrency(currentMonthData.netSavings)}
+              ${currentMonthData.netSavings >= 0 ? '+' : ''}${formatCurrency(currentMonthData.netSavings, true, baseCurr)}
             </div>
           </div>
         </div>
@@ -595,7 +598,7 @@ INSTRUCTIONS (ENGLISH):
         </table>
       `;
 
-      await printHtmlDocument({
+      const result = await printHtmlDocument({
         title: isDe
           ? `Monatsbericht - ${currentMonthData.monthName}`
           : isEn
@@ -612,7 +615,9 @@ INSTRUCTIONS (ENGLISH):
           handleGeneratePdfReport();
         },
       });
-      onShowToast(t?.printWindowOpenedToast || 'Finestra di stampa aperta con successo!');
+      if (result.success) {
+        onShowToast(t?.printWindowOpenedToast || 'Finestra di stampa aperta con successo!');
+      }
     } catch (err) {
       console.error(err);
       handleGeneratePdfReport();
@@ -878,15 +883,6 @@ INSTRUCTIONS (ENGLISH):
               </div>
             </div>
             <div className="flex items-center gap-2 flex-shrink-0">
-              {securitySettings?.useFingerprint && securitySettings?.credentialId && (
-                <span
-                  className="text-[10px] font-semibold px-2 py-0.5 rounded-full border bg-cyan-500/10 text-cyan-300 border-cyan-500/25 inline-flex items-center gap-1"
-                  title="Fingerprint attivo"
-                >
-                  <Fingerprint className="w-3 h-3" />
-                  <span className="hidden sm:inline">Fingerprint</span>
-                </span>
-              )}
               <span
                 className={`text-[10px] font-semibold px-2 py-0.5 rounded-full border ${
                   isRegisteredUser || securitySettings?.enabled
@@ -962,6 +958,7 @@ INSTRUCTIONS (ENGLISH):
                 const isExpense = rec.type === 'EXPENSE';
                 const colorClass = isExpense ? 'text-rose-400' : 'text-emerald-400';
                 const categoryDisplay = getCategoryDisplayName(rec.category, language);
+                const matchedAcc = accounts.find((a) => a.id === rec.account || a.name === rec.account);
 
                 return (
                   <div
@@ -972,12 +969,12 @@ INSTRUCTIONS (ENGLISH):
                       <div className="font-semibold text-slate-200 truncate">{rec.description}</div>
                       <div className="text-[10px] text-slate-400 flex items-center gap-1.5 mt-0.5 truncate">
                         <span className={`font-bold ${colorClass}`}>
-                          {isExpense ? '-' : '+'}{formatCurrency(rec.amount)}
+                          {isExpense ? '-' : '+'}{formatCurrency(rec.amount, true, matchedAcc?.currency)}
                         </span>
                         <span>•</span>
                         <span className="truncate text-indigo-300 font-medium">{categoryDisplay}</span>
                         <span>•</span>
-                        <span className="truncate">{rec.account}</span>
+                        <span className="truncate">{matchedAcc?.name || rec.account}</span>
                       </div>
                     </div>
                     <button
@@ -1222,10 +1219,10 @@ INSTRUCTIONS (ENGLISH):
                   </span>
                   <span className="text-[10px] text-slate-400 block truncate">
                     {language === 'de'
-                      ? 'Alle 10 Module · IT, DE, EN oder dreisprachige Gesamtausgabe'
+                      ? 'Alle 9 Module · IT, DE, EN oder dreisprachige Gesamtausgabe'
                       : language === 'en'
-                        ? 'All 10 modules · Download in IT, DE, EN or combined trilingual PDF'
-                        : 'Tutte le 10 aree · Scarica in IT, DE, EN o edizione trilingue'}
+                        ? 'All 9 modules · Download in IT, DE, EN or combined trilingual PDF'
+                        : 'Tutte le 9 aree · Scarica in IT, DE, EN o edizione trilingue'}
                   </span>
                 </div>
               </div>
@@ -1594,7 +1591,7 @@ INSTRUCTIONS (ENGLISH):
                     {t?.totalAccountsBalanceLabel || 'Saldo Totale Conti'}
                   </div>
                   <div className="text-sm font-bold text-white">
-                    {formatCurrency(currentMonthData.totalBalance)}
+                    {formatCurrency(currentMonthData.totalBalance, true, currentMonthData.baseCurrency)}
                   </div>
                   <div className="text-[10px] text-slate-500 mt-0.5">
                     {accounts.length} {t?.activeAccountsCount || 'conti attivi'}
@@ -1611,7 +1608,7 @@ INSTRUCTIONS (ENGLISH):
                     }`}
                   >
                     {currentMonthData.netSavings >= 0 ? '+' : ''}
-                    {formatCurrency(currentMonthData.netSavings)}
+                    {formatCurrency(currentMonthData.netSavings, true, currentMonthData.baseCurrency)}
                   </div>
                   <div className="text-[10px] text-slate-500 mt-0.5">
                     {t?.savingsRatePercent || 'Tasso risparmio'}: {currentMonthData.savingsRate}%
@@ -1623,7 +1620,7 @@ INSTRUCTIONS (ENGLISH):
                     {t?.monthlyIncomeLabel || 'Entrate Mese'}
                   </div>
                   <div className="text-xs font-bold text-emerald-400 mt-0.5">
-                    +{formatCurrency(currentMonthData.income)}
+                    +{formatCurrency(currentMonthData.income, true, currentMonthData.baseCurrency)}
                   </div>
                 </div>
 
@@ -1632,7 +1629,7 @@ INSTRUCTIONS (ENGLISH):
                     {t?.monthlyExpensesLabel || 'Uscite Mese'}
                   </div>
                   <div className="text-xs font-bold text-rose-400 mt-0.5">
-                    -{formatCurrency(currentMonthData.expense)}
+                    -{formatCurrency(currentMonthData.expense, true, currentMonthData.baseCurrency)}
                   </div>
                 </div>
               </div>
@@ -1661,7 +1658,7 @@ INSTRUCTIONS (ENGLISH):
                             {idx + 1}. {getCategoryDisplayName(cat.category, language)}
                           </span>
                           <span className="font-semibold text-rose-300">
-                            -{formatCurrency(cat.total)} ({cat.percentage.toFixed(0)}%)
+                            -{formatCurrency(cat.total, true, currentMonthData.baseCurrency)} ({cat.percentage.toFixed(0)}%)
                           </span>
                         </div>
                         <div className="w-full bg-slate-800 h-1.5 rounded-full overflow-hidden">
@@ -1704,7 +1701,7 @@ INSTRUCTIONS (ENGLISH):
                               {g.title}
                             </span>
                             <span className="text-slate-400 text-[11px]">
-                              {formatCurrency(cur)} / {formatCurrency(tar)} ({pct}%)
+                              {formatCurrency(cur, true, currentMonthData.baseCurrency)} / {formatCurrency(tar, true, currentMonthData.baseCurrency)} ({pct}%)
                             </span>
                           </div>
                           <div className="w-full bg-slate-800 h-1.5 rounded-full overflow-hidden">
@@ -1961,6 +1958,7 @@ INSTRUCTIONS (ENGLISH):
         accounts={accounts}
         transactions={transactions}
         categories={categories}
+        fxSettings={fxSettings}
         onReconcileData={onReconcileData}
         onShowToast={onShowToast}
         language={language}

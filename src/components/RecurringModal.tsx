@@ -173,7 +173,8 @@ export const RecurringModal: React.FC<RecurringModalProps> = ({
 
   const isDe = language === 'de';
   const isEn = language === 'en';
-  const currencySym = getCurrencySymbol();
+  const selectedAccObj = accounts.find((a) => a.name === account || a.id === account);
+  const currencySym = getCurrencySymbol(selectedAccObj?.currency);
   const isLocalFile = isLocalFileContext();
 
   return (
@@ -717,6 +718,7 @@ export const RecurringModal: React.FC<RecurringModalProps> = ({
               const colorClass = isExpense ? 'text-rose-400' : 'text-emerald-400';
               const freqLabel = formatRecurringFrequencyLabel(rec.frequency, language);
               const isBeingEdited = editingId === rec.id;
+              const matchedAcc = accounts.find((a) => a.id === rec.account || a.name === rec.account);
 
               return (
                 <div
@@ -741,7 +743,7 @@ export const RecurringModal: React.FC<RecurringModalProps> = ({
                     <div className="text-[10px] text-slate-400 flex items-center gap-1.5 mt-0.5 truncate tabular-nums">
                       <span className={`${colorClass} font-bold`}>
                         {isExpense ? '-' : '+'}
-                        {formatCurrency(rec.amount)}
+                        {formatCurrency(rec.amount, true, matchedAcc?.currency)}
                       </span>
                       <span>·</span>
                       <span className="truncate">{getAccountDisplayName(rec.account, accounts)}</span>

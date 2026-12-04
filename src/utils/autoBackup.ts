@@ -7,6 +7,7 @@
 
 import { Language } from './translations';
 import { exportFileToDevice, isCapacitorNative, saveToIndexedDB, loadFromIndexedDB } from './deviceStorage';
+import { getTodayIsoDate } from './recurringScheduler';
 
 export type AutoBackupDestinationType =
   | 'device_folder'   // Native folder picked via File System Access API (supports local OneDrive/GDrive synced folders)
@@ -318,7 +319,7 @@ export async function executeAutoBackup(
   fileName: string;
   methodUsed: string;
 }> {
-  const today = new Date().toISOString().split('T')[0];
+  const today = getTodayIsoDate();
   const nowIso = new Date().toISOString();
   const fileName = `myfinance_backup_${today}.json`;
   const jsonContent = JSON.stringify(payload, null, 2);
@@ -431,7 +432,7 @@ export async function checkAndRunDailyBackup(
     return false;
   }
 
-  const today = new Date().toISOString().split('T')[0];
+  const today = getTodayIsoDate();
   if (settings.lastBackupDate === today) {
     // Already executed today
     return false;

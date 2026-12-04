@@ -1,7 +1,14 @@
 import { jsPDF } from 'jspdf';
-import { Account, Goal, Transaction } from '../types/finance';
+import { Account, FxSettings, Goal, Transaction } from '../types/finance';
 import { Language, MONTH_NAMES, getCategoryDisplayName } from './translations';
 import { getCurrencyCode } from './formatters';
+import { savePdfDocument } from './deviceStorage';
+import {
+  convertCurrencyAmount,
+  DEFAULT_FX_SETTINGS,
+  getAccountCurrencyCode,
+} from './currencyExchange';
+import { getTodayIsoDate } from './recurringScheduler';
 
 export interface MonthlyReportData {
   accounts: Account[];
@@ -10,6 +17,7 @@ export interface MonthlyReportData {
   goals: Goal[];
   monthDate?: Date;
   language?: Language;
+  fxSettings?: FxSettings;
 }
 
 export function formatPdfCurrency(amount: number): string {
@@ -35,7 +43,10 @@ export function generateMonthlyReportPdf(data: MonthlyReportData): void {
   const monthName = monthNames[monthIndex];
   const monthKey = `${year}-${String(monthIndex + 1).padStart(2, '0')}`;
 
-  // 1. Calcolo transazioni del mese
+  const fx = data.fxSettings || DEFAULT_FX_SETTINGS;
+  const baseCurr = getCurrencyCode(fx.baseCurrency);
+
+  // 1. Calcolo transazioni del mese (convertite in valuta base)
   const monthTransactions = data.transactions.filter((tx) =>
     tx.date.startsWith(monthKey)
   );
@@ -45,7 +56,9 @@ export function generateMonthlyReportPdf(data: MonthlyReportData): void {
   const categoryExpenses: Record<string, { total: number; count: number }> = {};
 
   monthTransactions.forEach((tx) => {
-    const amt = Number(tx.amount) || 0;
+    const rawAmt = Number(tx.amount) || 0;
+    const txCurr = getAccountCurrencyCode(tx.account, data.accounts);
+    const amt = convertCurrencyAmount(rawAmt, txCurr, baseCurr, fx.rates);
     if (tx.type === 'INCOME') {
       totalIncome += amt;
     } else if (tx.type === 'EXPENSE') {
@@ -68,11 +81,11 @@ export function generateMonthlyReportPdf(data: MonthlyReportData): void {
     }))
     .sort((a, b) => b.total - a.total);
 
-  // 2. Calcolo Saldo Totale e saldi per conto
-  const totalBalance = Object.values(data.balances).reduce(
-    (acc, curr) => acc + (Number(curr) || 0),
-    0
-  );
+  // 2. Calcolo Saldo Totale consolidato in valuta base
+  const totalBalance = data.accounts.reduce((accSum, acc) => {
+    const nativeBal = Number(data.balances[acc.id]) || 0;
+    return accSum + convertCurrencyAmount(nativeBal, acc.currency, baseCurr, fx.rates);
+  }, 0);
   const netMonthlySavings = totalIncome - totalExpense;
   const savingsRate =
     totalIncome > 0
@@ -172,7 +185,7 @@ export function generateMonthlyReportPdf(data: MonthlyReportData): void {
   doc.text(card1Title, margin + 4, cursorY + 5.5);
   doc.setFontSize(11);
   doc.setTextColor(totalBalance >= 0 ? 15 : 225, totalBalance >= 0 ? 23 : 29, totalBalance >= 0 ? 42 : 72);
-  doc.text(formatPdfCurrency(totalBalance), margin + 4, cursorY + 13.5);
+  doc.text(formatPdfCurrencyWithCode(totalBalance, baseCurr), margin + 4, cursorY + 13.5);
 
   // Card 2: Risparmio Netto del Mese
   doc.setFillColor(248, 250, 252);
@@ -192,7 +205,7 @@ export function generateMonthlyReportPdf(data: MonthlyReportData): void {
   } else {
     doc.setTextColor(239, 68, 68); // Red 500
   }
-  doc.text(`${netMonthlySavings >= 0 ? '+' : ''}${formatPdfCurrency(netMonthlySavings)} (${savingsRate}%)`, margin + cardWidth + 10, cursorY + 13.5);
+  doc.text(`${netMonthlySavings >= 0 ? '+' : ''}${formatPdfCurrencyWithCode(netMonthlySavings, baseCurr)} (${savingsRate}%)`, margin + cardWidth + 10, cursorY + 13.5);
 
   cursorY += cardHeight + 3;
 
@@ -206,7 +219,7 @@ export function generateMonthlyReportPdf(data: MonthlyReportData): void {
   doc.text(card3Title, margin + 4, cursorY + 5.5);
   doc.setFontSize(11);
   doc.setTextColor(16, 185, 129);
-  doc.text(`+${formatPdfCurrency(totalIncome)}`, margin + 4, cursorY + 13.5);
+  doc.text(`+${formatPdfCurrencyWithCode(totalIncome, baseCurr)}`, margin + 4, cursorY + 13.5);
 
   // Card 4: Uscite del Mese
   doc.setFillColor(248, 250, 252);
@@ -218,7 +231,7 @@ export function generateMonthlyReportPdf(data: MonthlyReportData): void {
   doc.text(card4Title, margin + cardWidth + 10, cursorY + 5.5);
   doc.setFontSize(11);
   doc.setTextColor(239, 68, 68);
-  doc.text(`-${formatPdfCurrency(totalExpense)}`, margin + cardWidth + 10, cursorY + 13.5);
+  doc.text(`-${formatPdfCurrencyWithCode(totalExpense, baseCurr)}`, margin + cardWidth + 10, cursorY + 13.5);
 
   cursorY += cardHeight + 6;
 
@@ -246,7 +259,7 @@ export function generateMonthlyReportPdf(data: MonthlyReportData): void {
     doc.setTextColor(51, 65, 85);
     doc.text(acc.name, margin + 3, cursorY);
     doc.setFont('helvetica', 'bold');
-    doc.text(formatPdfCurrency(bal), pageWidth - margin - 3, cursorY, { align: 'right' });
+    doc.text(formatPdfCurrencyWithCode(bal, acc.currency), pageWidth - margin - 3, cursorY, { align: 'right' });
     doc.setDrawColor(241, 245, 249);
     doc.line(margin, cursorY + 1.8, pageWidth - margin, cursorY + 1.8);
     cursorY += 5;
@@ -320,7 +333,7 @@ export function generateMonthlyReportPdf(data: MonthlyReportData): void {
 
       doc.setFont('helvetica', 'bold');
       doc.setTextColor(239, 68, 68);
-      doc.text(`-${formatPdfCurrency(item.total)}`, pageWidth - margin - 3, cursorY, {
+      doc.text(`-${formatPdfCurrencyWithCode(item.total, baseCurr)}`, pageWidth - margin - 3, cursorY, {
         align: 'right',
       });
 
@@ -337,10 +350,10 @@ export function generateMonthlyReportPdf(data: MonthlyReportData): void {
       doc.setFontSize(7.5);
       doc.setTextColor(100, 116, 139);
       const remainingText = isDe
-        ? `...weitere ${sortedCategories.length - 8} kleinere Kategorien: -${formatPdfCurrency(remainingTotal)}`
+        ? `...weitere ${sortedCategories.length - 8} kleinere Kategorien: -${formatPdfCurrencyWithCode(remainingTotal, baseCurr)}`
         : isEn
-        ? `...${sortedCategories.length - 8} more minor categories: -${formatPdfCurrency(remainingTotal)}`
-        : `...altre ${sortedCategories.length - 8} categorie minori: -${formatPdfCurrency(remainingTotal)}`;
+        ? `...${sortedCategories.length - 8} more minor categories: -${formatPdfCurrencyWithCode(remainingTotal, baseCurr)}`
+        : `...altre ${sortedCategories.length - 8} categorie minori: -${formatPdfCurrencyWithCode(remainingTotal, baseCurr)}`;
       doc.text(remainingText, margin + 10, cursorY);
       cursorY += 5;
     }
@@ -392,7 +405,7 @@ export function generateMonthlyReportPdf(data: MonthlyReportData): void {
 
       doc.setFont('helvetica', 'normal');
       doc.setTextColor(100, 116, 139);
-      doc.text(`${formatPdfCurrency(cur)} / ${formatPdfCurrency(tar)}`, margin + 65, cursorY);
+      doc.text(`${formatPdfCurrencyWithCode(cur, baseCurr)} / ${formatPdfCurrencyWithCode(tar, baseCurr)}`, margin + 65, cursorY);
 
       // Progress bar
       const pBarX = margin + 115;
@@ -422,7 +435,7 @@ export function generateMonthlyReportPdf(data: MonthlyReportData): void {
       doc.setTextColor(remaining === 0 ? 16 : 100, remaining === 0 ? 185 : 116, remaining === 0 ? 129 : 139);
       const completedWord = isDe ? 'ERFÜLLT' : isEn ? 'COMPLETED' : 'COMPLETATO';
       doc.text(
-        remaining === 0 ? completedWord : `${formatPdfCurrency(remaining)}`,
+        remaining === 0 ? completedWord : `${formatPdfCurrencyWithCode(remaining, baseCurr)}`,
         pageWidth - margin - 3,
         cursorY,
         { align: 'right' }
@@ -439,7 +452,7 @@ export function generateMonthlyReportPdf(data: MonthlyReportData): void {
 
   // 4. Download file
   const fileName = `Report_MyFinance_${monthName}_${year}.pdf`;
-  doc.save(fileName);
+  savePdfDocument(doc, fileName);
 }
 
 export interface StatementPdfOptions {
@@ -449,6 +462,8 @@ export interface StatementPdfOptions {
   periodLabel?: string;
   searchLabel?: string;
   language?: Language;
+  fxSettings?: FxSettings;
+  summaryCurrency?: string;
 }
 
 export function generateTransactionsStatementPdf({
@@ -458,10 +473,13 @@ export function generateTransactionsStatementPdf({
   periodLabel = 'Tutti i movimenti',
   searchLabel,
   language = 'it',
+  fxSettings = DEFAULT_FX_SETTINGS,
+  summaryCurrency,
 }: StatementPdfOptions): void {
   const isDe = language === 'de';
   const isEn = language === 'en';
   const locale = isDe ? 'de-DE' : isEn ? 'en-US' : 'it-IT';
+  const targetCurrency = getCurrencyCode(summaryCurrency || fxSettings.baseCurrency);
 
   const doc = new jsPDF({
     orientation: 'portrait',
@@ -476,13 +494,15 @@ export function generateTransactionsStatementPdf({
   let cursorY = margin;
   let currentPage = 1;
 
-  // Calcolo totali
+  // Calcolo totali convertiti nella valuta riepilogo
   let totalIncome = 0;
   let totalExpense = 0;
   let txCount = 0;
 
   transactions.forEach((tx) => {
-    const amt = Number(tx.amount) || 0;
+    const rawAmt = Number(tx.amount) || 0;
+    const txCurr = getAccountCurrencyCode(tx.account, accounts);
+    const amt = convertCurrencyAmount(rawAmt, txCurr, targetCurrency, fxSettings.rates);
     if (tx.type === 'INCOME') totalIncome += amt;
     else if (tx.type === 'EXPENSE') totalExpense += amt;
     txCount++;
@@ -560,7 +580,7 @@ export function generateTransactionsStatementPdf({
     doc.text(isDe ? 'GESAMTEINNAHMEN (+)' : isEn ? 'TOTAL INCOME (+)' : 'TOTALE ENTRATE (+)', margin + 3, cursorY + 4.5);
     doc.setFontSize(9.5);
     doc.setTextColor(16, 185, 129);
-    doc.text(`+${formatPdfCurrency(totalIncome)}`, margin + 3, cursorY + 11);
+    doc.text(`+${formatPdfCurrencyWithCode(totalIncome, targetCurrency)}`, margin + 3, cursorY + 11);
 
     // Card 2: Uscite
     doc.setFillColor(248, 250, 252);
@@ -571,7 +591,7 @@ export function generateTransactionsStatementPdf({
     doc.text(isDe ? 'GESAMTAUSGABEN (-)' : isEn ? 'TOTAL EXPENSES (-)' : 'TOTALE USCITE (-)', margin + cardW + 6, cursorY + 4.5);
     doc.setFontSize(9.5);
     doc.setTextColor(239, 68, 68);
-    doc.text(`-${formatPdfCurrency(totalExpense)}`, margin + cardW + 6, cursorY + 11);
+    doc.text(`-${formatPdfCurrencyWithCode(totalExpense, targetCurrency)}`, margin + cardW + 6, cursorY + 11);
 
     // Card 3: Saldo Netto
     doc.setFillColor(248, 250, 252);
@@ -587,7 +607,7 @@ export function generateTransactionsStatementPdf({
       doc.setTextColor(239, 68, 68);
     }
     doc.text(
-      `${netBalance >= 0 ? '+' : ''}${formatPdfCurrency(netBalance)}`,
+      `${netBalance >= 0 ? '+' : ''}${formatPdfCurrencyWithCode(netBalance, targetCurrency)}`,
       margin + (cardW + 3) * 2 + 3,
       cursorY + 11
     );
@@ -689,9 +709,10 @@ export function generateTransactionsStatementPdf({
       } else {
         doc.setTextColor(16, 185, 129);
       }
-      const sign = isExpense ? '-' : isTransfer ? '↺ ' : '+';
+      const sign = isExpense ? '-' : isTransfer ? '~ ' : '+';
+      const txCurr = getAccountCurrencyCode(isTransfer ? tx.fromAccount : tx.account, accounts);
       doc.text(
-        `${sign}${formatPdfCurrency(tx.amount)}`,
+        `${sign}${formatPdfCurrencyWithCode(tx.amount, txCurr)}`,
         pageWidth - margin - 3,
         cursorY,
         { align: 'right' }
@@ -707,19 +728,21 @@ export function generateTransactionsStatementPdf({
   // Footer sull'ultima pagina
   drawPageFooter(currentPage);
 
-  const cleanDate = new Date().toISOString().split('T')[0];
+  const cleanDate = getTodayIsoDate();
   const filePrefix = isDe ? 'Kontoauszug_MyFinance' : isEn ? 'Account_Statement_MyFinance' : 'Estratto_Conto_MyFinance';
-  doc.save(`${filePrefix}_${cleanDate}.pdf`);
+  savePdfDocument(doc, `${filePrefix}_${cleanDate}.pdf`);
 }
 
 export function generateAccountsBalancePdf(
   accounts: Account[],
   balances: Record<string, number>,
-  language: Language = 'it'
+  language: Language = 'it',
+  fxSettings: FxSettings = DEFAULT_FX_SETTINGS
 ): void {
   const isDe = language === 'de';
   const isEn = language === 'en';
   const locale = isDe ? 'de-DE' : isEn ? 'en-US' : 'it-IT';
+  const baseCurr = getCurrencyCode(fxSettings.baseCurrency);
 
   const doc = new jsPDF({
     orientation: 'portrait',
@@ -763,10 +786,10 @@ export function generateAccountsBalancePdf(
     : 'Riepilogo Consolidato Saldi e Disponibilità';
   doc.text(subBanner, margin + 6.5, cursorY + 16.5);
 
-  const totalBalance = Object.values(balances).reduce(
-    (sum, val) => sum + (Number(val) || 0),
-    0
-  );
+  const totalBalance = accounts.reduce((sum, acc) => {
+    const bal = Number(balances[acc.id]) || 0;
+    return sum + convertCurrencyAmount(bal, acc.currency, baseCurr, fxSettings.rates);
+  }, 0);
 
   doc.setFont('helvetica', 'normal');
   doc.setFontSize(7.5);
@@ -805,7 +828,7 @@ export function generateAccountsBalancePdf(
   doc.text(netWorthTitle, margin + 5, cursorY + 6);
   doc.setFontSize(14);
   doc.setTextColor(totalBalance >= 0 ? 15 : 225, totalBalance >= 0 ? 23 : 29, totalBalance >= 0 ? 42 : 72);
-  doc.text(formatPdfCurrency(totalBalance), margin + 5, cursorY + 15);
+  doc.text(formatPdfCurrencyWithCode(totalBalance, baseCurr), margin + 5, cursorY + 15);
 
   cursorY += 26;
 
@@ -839,7 +862,7 @@ export function generateAccountsBalancePdf(
     } else {
       doc.setTextColor(239, 68, 68);
     }
-    doc.text(formatPdfCurrency(bal), pageWidth - margin - 4, cursorY, { align: 'right' });
+    doc.text(formatPdfCurrencyWithCode(bal, acc.currency), pageWidth - margin - 4, cursorY, { align: 'right' });
 
     doc.setDrawColor(241, 245, 249);
     doc.line(margin, cursorY + 2.2, pageWidth - margin, cursorY + 2.2);
@@ -855,9 +878,9 @@ export function generateAccountsBalancePdf(
   doc.text('© 2026 Federico Pontedoro. All rights reserved. • My Finance Pro · Android Mobile Edition.', margin, 288);
   doc.text(isDe ? 'Seite 1 von 1' : isEn ? 'Page 1 of 1' : 'Pagina 1 di 1', pageWidth - margin, 288, { align: 'right' });
 
-  const cleanDate = new Date().toISOString().split('T')[0];
+  const cleanDate = getTodayIsoDate();
   const filePrefix = isDe ? 'Kontostaende_MyFinance' : isEn ? 'Accounts_Balance_MyFinance' : 'Situazione_Conti_MyFinance';
-  doc.save(`${filePrefix}_${cleanDate}.pdf`);
+  savePdfDocument(doc, `${filePrefix}_${cleanDate}.pdf`);
 }
 
 export function formatPdfCurrencyWithCode(amount: number, currencyOrCode?: string): string {
@@ -1385,7 +1408,7 @@ export function buildAppIntroPdfDocument(language: Language = 'it'): {
     cursorY + 11,
     { align: 'right' }
   );
-  doc.text('v3.2 Pro', pageWidth - margin - 4, cursorY + 18, { align: 'right' });
+  doc.text('v2.0.1 Pro', pageWidth - margin - 4, cursorY + 18, { align: 'right' });
 
   cursorY += 37;
 
@@ -1424,17 +1447,17 @@ export function buildAppIntroPdfDocument(language: Language = 'it'): {
   );
   drawParagraph(
     isDe
-      ? '- Schnelle Ersteinrichtung: Beim ersten Öffnen wählen Sie Ihre bevorzugte Sprache (Italiano, Deutsch, English) und hinterlegen Ihren Namen sowie Ihre E-Mail-Adresse (für monatliche PDF-Kontoauszüge).'
+      ? '- Schnelle Ersteinrichtung: Beim ersten Öffnen wählen Sie Ihre bevorzugte Sprache (Italiano, Deutsch, English) und hinterlegen Namen, E-Mail-Adresse (für monatliche PDF-Auszüge) sowie Ihr lokales Passwort. Vorhandene Backups importieren Sie unter Optionen -> Datenwiederherstellung.'
       : isEn
-        ? '- Guided onboarding: On first launch, select your preferred language (Italiano, Deutsch, English) and enter your name and email address (used for monthly PDF statements).'
-        : '- Schermata iniziale dedicata: al primo avvio scegli la lingua preferita (Italiano, Deutsch, English) e inserisci nome, cognome ed email (utilizzata per gli estratti conto PDF mensili).'
+        ? '- Guided onboarding: On first launch, select your preferred language (Italiano, Deutsch, English) and enter your name, email address (for monthly PDF statements), and local password. Previous backups can be restored anytime inside Options -> Data Restore.'
+        : '- Schermata iniziale dedicata: al primo avvio scegli la lingua preferita (Italiano, Deutsch, English) e inserisci nome, cognome, email (per gli estratti conto PDF) e password locale. I backup .JSON si ripristinano dentro Opzioni -> Ripristino Dati.'
   );
   drawParagraph(
     isDe
-      ? '- PIN-Sperre & lokaler Speicher: Sie können jederzeit eine 4- bis 6-stellige PIN mit automatischer Sperre aktivieren. Ihre Finanzdaten liegen isoliert in IndexedDB & LocalStorage und gehen beim Löschen des Browser-Verlaufs nicht verloren.'
+      ? '- Passwort-/PIN-Sperre & Isolierter Android-Speicher: Aktivieren Sie Passwort-/PIN-Schutz inklusive lokalem OTP-Reset (100% offline). In der nativen Play-Store-App liegen Ihre Daten isoliert in IndexedDB, LocalStorage und Directory.Data – unabhängig vom Chrome-Verlauf.'
       : isEn
-        ? '- Optional PIN & Isolated Storage: Enable a 4-6 digit PIN lock with auto-timeout. All accounts and transactions are saved locally in IndexedDB & LocalStorage, independent from browser history.'
-        : '- Protezione PIN & Memoria Isolata: puoi attivare un PIN di sicurezza con blocco automatico al cambio app. Conti e movimenti risiedono in IndexedDB e LocalStorage, separati dalla cronologia del browser.'
+        ? '- Password/PIN Lock & Isolated Android Storage: Enable Password/PIN security with offline 6-digit OTP reset. In the native Play Store app, your financial data stays isolated inside IndexedDB, LocalStorage, and Directory.Data—safe even if you clear Chrome history.'
+        : '- Sicurezza Password/PIN & Memoria Android Isolata: proteggi l\'app con Password/PIN e recupero OTP locale offline. Nell\'app Android nativa (Play Store) i dati restano in IndexedDB, LocalStorage e Directory.Data, completamente separati da Chrome.'
   );
   cursorY += 2;
 
@@ -1466,8 +1489,8 @@ export function buildAppIntroPdfDocument(language: Language = 'it'): {
           desc: 'Vermögensverlauf über die Zeit, Ausgabenverteilung nach Kategorie, Monatsvergleich (MoM) und #Tag-Auswertung in Ihrer Basiswährung.',
         },
         {
-          title: 'Einstellungen & Backup',
-          desc: 'Konten, Kategorien, automatische Regeln, Wechselkurse, PIN-/Fingerabdruck-Sperre, tägliches Auto-Backup (.JSON), E-Mail-Kontoauszug sowie Android APK.',
+          title: 'Optionen & Backup',
+          desc: 'Konten, Kategorien, automatische Regeln, Wechselkurse, Passwort-/PIN-Sperre & lokaler OTP-Reset, tägliches Auto-Backup (.JSON), E-Mail-Kontoauszug sowie Android-Tools.',
         },
       ]
     : isEn
@@ -1489,8 +1512,8 @@ export function buildAppIntroPdfDocument(language: Language = 'it'): {
             desc: 'Interactive balance history trend, category expense breakdown, Month-over-Month diff, and #Tag summary - all converted into your base currency.',
           },
           {
-            title: 'Settings & APK Tools',
-            desc: 'Manage accounts, categories, keyword rules, FX rates, PIN/Biometric lock, daily auto-backup (.JSON), monthly PDF email statements, and Android APK export.',
+            title: 'Options & Backup Tools',
+            desc: 'Manage accounts, categories, keyword rules, FX rates, Password/PIN lock & local OTP recovery, daily auto-backup (.JSON), monthly PDF email statements, and Android tools.',
           },
         ]
       : [
@@ -1511,8 +1534,8 @@ export function buildAppIntroPdfDocument(language: Language = 'it'): {
             desc: 'Andamento storico del patrimonio, ripartizione spese, confronto Mese vs Mese e riepilogo per #tag convertiti nella tua valuta base.',
           },
           {
-            title: 'Impostazioni & APK',
-            desc: 'Gestione conti, categorie, regole automatiche, tassi di cambio, PIN e impronta digitale, backup automatico (.JSON), estratto conto PDF e pacchetto APK.',
+            title: 'Opzioni & Backup',
+            desc: 'Gestione conti, categorie, regole automatiche, tassi di cambio, Password/PIN & OTP locale, backup/ripristino (.JSON/.CSV), estratto conto PDF e guida App Android.',
           },
         ];
 
@@ -1583,10 +1606,10 @@ export function buildAppIntroPdfDocument(language: Language = 'it'): {
   );
   drawParagraph(
     isDe
-      ? '- 5 Währungen (EUR, USD, GBP, JPY, CHF): Jedes Konto behält seinen echten Originalsaldo. Im Home-Banner und in den Analysen werden alle Beträge anhand aktueller EZB-Kurse (oder eigener manueller Kurse) in Ihre gewählte Basiswährung umgerechnet.'
+      ? '- 5 Währungen (EUR, USD, GBP, JPY, CHF): Jedes Konto behält seinen echten Originalsaldo. Im Home-Banner und in den Analysen werden alle Beträge anhand aktueller Live-Kurse (EZB / Frankfurter & ExchangeRate-API) oder offline gespeicherter Kurse in Ihre gewählte Basiswährung umgerechnet.'
       : isEn
-        ? '- 5 Currencies (EUR, USD, GBP, JPY, CHF): Each account keeps its exact native balance, while Home Net Worth, Budgets, and Analytics automatically convert totals into your selected base currency using live ECB rates or custom offline overrides.'
-        : '- 5 Valute Supportate (EUR, USD, GBP, JPY, CHF): ogni conto mantiene il saldo reale nella propria valuta nativa; Patrimonio Netto, Budget e Analisi convertono automaticamente tutto nella tua Valuta Base con tassi BCE live o modificabili manualmente offline.'
+        ? '- 5 Currencies (EUR, USD, GBP, JPY, CHF): Each account keeps its exact native balance, while Home Net Worth, Budgets, and Analytics automatically convert totals into your selected base currency using live rates (ECB / Frankfurter & ExchangeRate-API) or saved offline rates.'
+        : '- 5 Valute Supportate (EUR, USD, GBP, JPY, CHF): ogni conto mantiene il saldo reale nella propria valuta nativa; Patrimonio Netto, Budget e Analisi convertono automaticamente tutto nella tua Valuta Base con tassi live (BCE / Frankfurter & ExchangeRate-API) o manuali offline.'
   );
   drawParagraph(
     isDe
@@ -1638,20 +1661,20 @@ export function buildAppIntroPdfDocument(language: Language = 'it'): {
   );
   cursorY += 2;
 
-  // Section 6: Standalone APK & Biometric Lock
+  // Section 6: Native Android App, Backups & Password/PIN Lock
   drawSectionHeader(
     isDe
-      ? '6. Android APK Paket & Biometrische Sperre'
+      ? '6. Native Android-App, Backup & Passwort-/PIN-Schutz'
       : isEn
-        ? '6. Standalone APK Package & Biometric Lock'
-        : '6. Versione Standalone, APK Android & Impronta'
+        ? '6. Native Android App, Backups & Password/PIN Security'
+        : '6. App Android Nativa, Backup & Sicurezza Password/PIN'
   );
   drawParagraph(
     isDe
-      ? '- Offline APK / HTML-Paket: Unter Einstellungen können Sie myfinance_app.html oder myfinance_app.zip herunterladen, um die App als eigenständige Android-APK zu verpacken. Aktivieren Sie zudem PIN & Fingerabdruck-Entsperrung für maximalen Schutz.'
+      ? '- Isolierter Speicher & Offline-Schutz: Die Play-Store-App (Capacitor) sichert alle Konten unabhängig von Chrome. Nutzen Sie Passwort-/PIN-Schutz mit lokalem OTP-Reset (100% offline) und Export/Restore (.JSON / .CSV) unter Optionen.'
       : isEn
-        ? '- Standalone HTML / APK Ready: Export myfinance_app.html or myfinance_app.zip from Settings to wrap as an Android APK. Enable PIN & Fingerprint biometric unlock for fast local security.'
-        : '- Pacchetto Offline & APK Android: dalle Impostazioni puoi scaricare myfinance_app.html o myfinance_app.zip per convertirli in APK Android. Attiva anche lo sblocco con PIN e Impronta Digitale.'
+        ? '- Isolated Storage & Offline Security: The Play Store app (Capacitor) isolates all accounts from Chrome. Protect access with Password/PIN + offline local OTP reset, and export or restore .JSON/.CSV backups inside Options.'
+        : '- Memoria Isolata & Sicurezza Offline: l\'app Play Store (Capacitor) protegge i conti separatamente da Chrome. Usa Password/PIN con recupero OTP locale offline ed esporta/ripristina backup .JSON/.CSV dentro Opzioni.'
   );
   cursorY += 3;
 
@@ -1717,7 +1740,7 @@ export function buildAppIntroPdfDocument(language: Language = 'it'): {
 
 export function generateAppIntroPdf(language: Language = 'it'): string {
   const { doc, fileName } = buildAppIntroPdfDocument(language);
-  doc.save(fileName);
+  savePdfDocument(doc, fileName);
   return fileName;
 }
 
