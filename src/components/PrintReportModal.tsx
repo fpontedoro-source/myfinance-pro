@@ -32,6 +32,7 @@ import {
 } from '../utils/pdfGenerator';
 import {
   printHtmlDocument,
+  printRawHtmlPreview,
   triggerDirectWindowPrint,
 } from '../utils/printHelper';
 import {
@@ -92,9 +93,17 @@ export const PrintReportModal: React.FC<PrintReportModalProps> = ({
   const [dateTo, setDateTo] = useState<string>('');
   const [isProcessing, setIsProcessing] = useState(false);
   const [copiedSuccess, setCopiedSuccess] = useState(false);
+  const [a4Preview, setA4Preview] = useState<{
+    html: string;
+    title: string;
+    pdfAction: () => void;
+  } | null>(null);
 
   React.useEffect(() => {
-    if (!isOpen) return;
+    if (!isOpen) {
+      setA4Preview(null);
+      return;
+    }
     setSelectedAccountId(initialAccount || 'ALL');
     if (initialPeriod === 'CUSTOM' || initialStartDate || initialEndDate) {
       setSelectedPeriod('CUSTOM');
@@ -380,20 +389,16 @@ export const PrintReportModal: React.FC<PrintReportModalProps> = ({
         subtitle: docSubtitle,
         contentHtml,
         language,
-        onFallback: () => {
-          handleDownloadStatementPdf(true);
-          onShowToast(
-            isDe
-              ? 'Direktdruck vom Browser nicht unterstützt: PDF generiert und heruntergeladen.'
-              : isEn
-              ? 'Direct printing not allowed by browser: PDF generated and downloaded.'
-              : 'Stampa diretta non consentita dal browser: PDF generato e scaricato.'
-          );
-        },
       });
 
       if (result.success) {
         onShowToast(t?.printWindowOpenedToast || 'Finestra di stampa aperta con successo!');
+      } else if (result.previewHtml) {
+        setA4Preview({
+          html: result.previewHtml,
+          title: docTitle,
+          pdfAction: () => handleDownloadStatementPdf(false),
+        });
       }
     } catch (err) {
       console.error(err);
@@ -547,20 +552,16 @@ export const PrintReportModal: React.FC<PrintReportModalProps> = ({
         subtitle: repSubtitle,
         contentHtml,
         language,
-        onFallback: () => {
-          handleDownloadMonthlyPdf(true);
-          onShowToast(
-            isDe
-              ? 'Direktdruck nicht unterstützt: PDF heruntergeladen.'
-              : isEn
-              ? 'Direct printing not allowed: PDF downloaded.'
-              : 'Stampa diretta non consentita: PDF scaricato.'
-          );
-        },
       });
 
       if (result.success) {
         onShowToast(t?.printWindowOpenedToast || 'Finestra di stampa aperta con successo!');
+      } else if (result.previewHtml) {
+        setA4Preview({
+          html: result.previewHtml,
+          title: repTitle,
+          pdfAction: () => handleDownloadMonthlyPdf(false),
+        });
       }
     } catch (err) {
       console.error(err);
@@ -674,19 +675,15 @@ export const PrintReportModal: React.FC<PrintReportModalProps> = ({
         subtitle: accountsDocSubtitle,
         contentHtml,
         language,
-        onFallback: () => {
-          generateAccountsBalancePdf(accounts, balances, language, fxSettings);
-          onShowToast(
-            isDe
-              ? 'Drucken nicht möglich: Salden-PDF heruntergeladen.'
-              : isEn
-              ? 'Printing not allowed: Balances PDF downloaded.'
-              : 'Stampa non consentita: PDF Saldi scaricato.'
-          );
-        },
       });
       if (result.success) {
         onShowToast(t?.printWindowOpenedToast || 'Finestra di stampa aperta con successo!');
+      } else if (result.previewHtml) {
+        setA4Preview({
+          html: result.previewHtml,
+          title: accountsDocTitle,
+          pdfAction: handleDownloadAccountsPdf,
+        });
       }
     } catch (err) {
       console.error(err);
@@ -758,8 +755,8 @@ export const PrintReportModal: React.FC<PrintReportModalProps> = ({
   };
 
   return (
-    <div className="fixed inset-0 bg-slate-950/90 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4 no-print animate-fade-in">
-      <div className="bg-slate-900 border border-slate-800 rounded-t-3xl sm:rounded-3xl w-full max-w-lg md:max-w-2xl max-h-[92vh] flex flex-col shadow-2xl overflow-hidden text-slate-100">
+    <div className="fixed inset-0 bg-slate-950/95 z-[60] flex items-end sm:items-center justify-center p-0 sm:p-4 no-print animate-fade-in">
+      <div className="bg-slate-900 border border-slate-800 rounded-t-3xl sm:rounded-3xl w-full max-w-lg md:max-w-2xl max-h-[92dvh] flex flex-col shadow-2xl overflow-hidden text-slate-100">
         {/* Header Modal */}
         <div className="p-4 border-b border-slate-800 flex items-center justify-between bg-slate-900 flex-shrink-0">
           <div className="flex items-center gap-2.5 min-w-0">
@@ -1322,6 +1319,63 @@ export const PrintReportModal: React.FC<PrintReportModalProps> = ({
           </button>
         </div>
       </div>
+
+      {/* Anteprima A4 in-app (quando Android WebView / HTML-APK non supporta window.print diretto) */}
+      {a4Preview && (
+        <div className="fixed inset-0 z-[70] bg-slate-950/95 flex flex-col p-2 sm:p-4 no-print">
+          <div className="max-w-3xl w-full mx-auto flex-1 min-h-0 bg-slate-900 border border-slate-800 rounded-2xl overflow-hidden flex flex-col shadow-2xl">
+            <div className="p-3 bg-slate-900 border-b border-slate-800 flex items-center justify-between gap-2 flex-wrap">
+              <div className="flex items-center gap-2 min-w-0">
+                <Printer className="w-4 h-4 text-cyan-400 flex-shrink-0" />
+                <span className="text-xs font-bold text-white truncate">
+                  {a4Preview.title}
+                </span>
+              </div>
+              <div className="flex items-center gap-2 flex-wrap">
+                <button
+                  type="button"
+                  onClick={() => printRawHtmlPreview(a4Preview.html, a4Preview.title)}
+                  className="px-3 py-1.5 rounded-xl bg-cyan-600 hover:bg-cyan-500 text-white text-xs font-bold flex items-center gap-1.5 transition active:scale-95"
+                >
+                  <Printer className="w-3.5 h-3.5" />
+                  <span>
+                    {language === 'de' ? 'Drucken' : language === 'en' ? 'Print' : 'Stampa'}
+                  </span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => a4Preview.pdfAction()}
+                  className="px-3 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold flex items-center gap-1.5 transition active:scale-95"
+                >
+                  <FileDown className="w-3.5 h-3.5" />
+                  <span>
+                    {language === 'de'
+                      ? 'PDF speichern'
+                      : language === 'en'
+                        ? 'Save PDF'
+                        : 'Salva / Condividi PDF'}
+                  </span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setA4Preview(null)}
+                  className="p-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 hover:text-white transition"
+                  aria-label={t?.close || 'Chiudi'}
+                >
+                  <X className="w-4 h-4" />
+                </button>
+              </div>
+            </div>
+            <div className="flex-1 min-h-0 bg-white overflow-hidden">
+              <iframe
+                title={a4Preview.title}
+                srcDoc={a4Preview.html}
+                className="w-full h-full border-0 bg-white"
+              />
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 };

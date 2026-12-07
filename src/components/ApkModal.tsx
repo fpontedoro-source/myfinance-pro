@@ -241,7 +241,7 @@ Questo pacchetto contiene tutti i parametri pronti per generare un file .APK o .
       const endpoint = mode === 'zip' ? '/myfinance_app.zip' : '/myfinance_standalone.html';
       const targetName = mode === 'zip' ? 'myfinance_app.zip' : 'index.html';
       if (window.location.protocol.startsWith('http')) {
-        const res = await fetch(endpoint);
+        const res = await fetch(endpoint, { cache: 'no-store' });
         if (res.ok) {
           const blob = await res.blob();
           const ok = await exportBlobToDevice(blob, targetName);

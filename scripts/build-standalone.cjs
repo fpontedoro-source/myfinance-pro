@@ -55,10 +55,10 @@ async function buildStandalone() {
   // IMPORTANT: We use array join concatenation so NO regex or string .replace($) can ever corrupt the content!
   const htmlParts = [
     `<!doctype html>
-<html lang="it" class="h-full bg-slate-950 text-slate-100 antialiased select-none">
+<html lang="it" class="min-h-full bg-slate-950 text-slate-100 antialiased select-none">
   <head>
     <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, minimum-scale=0.5, maximum-scale=3.0, user-scalable=yes, viewport-fit=cover" />
     <title>MyFinance Pro - Android & Web Edition</title>
     <meta name="description" content="App di finanza personale offline e standalone per gestione spese, conti, budget e obiettivi." />
     
@@ -86,20 +86,30 @@ async function buildStandalone() {
     cssContent,
     `
       /* Standalone base styling */
+      html {
+        min-height: 100%;
+        overflow-x: clip;
+      }
       html, body {
-        height: 100%;
         background-color: #020617;
         color: #f8fafc;
         margin: 0;
         padding: 0;
         font-family: 'Plus Jakarta Sans', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
       }
+      body {
+        min-height: 100dvh;
+        height: auto;
+        overflow-x: clip;
+      }
       #root {
-        min-height: 100%;
+        min-height: 100dvh;
+        display: flex;
+        flex-direction: column;
       }
     </style>
   </head>
-  <body class="h-full bg-slate-950 text-slate-100 overflow-x-hidden selection:bg-indigo-500/30 selection:text-white">
+  <body class="min-h-dvh bg-slate-950 text-slate-100 overflow-x-clip selection:bg-indigo-500/30 selection:text-white">
     <div id="root">
       <div id="app-loader" style="min-height: 100vh; display: flex; flex-direction: column; align-items: center; justify-content: center; background: #020617; color: #f8fafc; text-align: center; padding: 20px;">
         <div style="width: 54px; height: 54px; border-radius: 16px; background: linear-gradient(135deg, #4f46e5, #9333ea); display: flex; align-items: center; justify-content: center; margin-bottom: 16px; font-weight: 900; font-size: 22px; color: white; box-shadow: 0 10px 25px rgba(79, 70, 229, 0.4);">

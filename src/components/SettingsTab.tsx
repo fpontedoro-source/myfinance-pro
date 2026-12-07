@@ -196,17 +196,17 @@ export const SettingsTab: React.FC<SettingsTabProps> = ({
   Funziona al 100% offline da qualsiasi computer o smartphone:
   basta fare doppio clic sul file per aprirlo in Chrome, Safari, Edge o Firefox.
 -->
-<html lang="it" class="h-full bg-slate-950 text-slate-100 antialiased select-none">
+<html lang="it" class="min-h-full bg-slate-950 text-slate-100 antialiased select-none">
   <head>
     <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, minimum-scale=0.5, maximum-scale=3.0, user-scalable=yes, viewport-fit=cover" />
     <title>MyFinance Pro - Android & Web Edition</title>
     <meta name="author" content="Federico Pontedoro" />
     <meta name="copyright" content="© 2026 Federico Pontedoro. All rights reserved. My Finance Pro." />
     <!-- Stili Tailwind CSS compilati incorporati -->
     <style>/* [Tailwind CSS compilato integrato nel file] */</style>
   </head>
-  <body class="h-full bg-slate-950 text-slate-100 overflow-x-hidden">
+  <body class="min-h-dvh bg-slate-950 text-slate-100 overflow-x-clip">
     <div id="root"></div>
     <!-- Codice dell'applicazione MyFinance Pro incorporato (IIFE) -->
     <script>/* [Bundle React completo MyFinance Pro integrato] */</script>
@@ -217,7 +217,7 @@ export const SettingsTab: React.FC<SettingsTabProps> = ({
     // 1. Se siamo su server HTTP/HTTPS (anteprima web o dev), prova a leggere il file compilato pulito
     if (window.location.protocol.startsWith('http')) {
       try {
-        const res = await fetch('/myfinance_standalone.html');
+        const res = await fetch('/myfinance_standalone.html', { cache: 'no-store' });
         if (res.ok) {
           const text = await res.text();
           if (text && text.includes('<!doctype html>')) {
@@ -232,6 +232,9 @@ export const SettingsTab: React.FC<SettingsTabProps> = ({
     // 2. Se siamo offline o aperti come file locale (file:///), estrai l'intero codice dal DOM corrente
     try {
       const clone = document.documentElement.cloneNode(true) as HTMLElement;
+      clone.style.fontSize = '';
+      clone.querySelector('#myfinance-print-mount')?.remove();
+      clone.querySelector('body')?.classList.remove('myfinance-printing-sheet');
       // Ripristina l'interno di #root con la schermata di caricamento iniziale pulita
       const root = clone.querySelector('#root');
       if (root) {
@@ -261,7 +264,7 @@ export const SettingsTab: React.FC<SettingsTabProps> = ({
       // 1. Se siamo su server HTTP, prova prima il file pre-compilato
       if (window.location.protocol.startsWith('http')) {
         try {
-          const res = await fetch('/myfinance_app.zip');
+          const res = await fetch('/myfinance_app.zip', { cache: 'no-store' });
           if (res.ok) {
             zipBlob = await res.blob();
           }
@@ -611,12 +614,17 @@ INSTRUCTIONS (ENGLISH):
             : `Riepilogo Finanziario Consolidato: ${currentMonthData.monthName}`,
         contentHtml: html,
         language: language,
-        onFallback: () => {
-          handleGeneratePdfReport();
-        },
       });
       if (result.success) {
         onShowToast(t?.printWindowOpenedToast || 'Finestra di stampa aperta con successo!');
+      } else {
+        onShowToast(
+          isDe
+            ? 'Direktdruck auf diesem Gerät nicht verfügbar: Nutze das Druckzentrum oder PDF.'
+            : isEn
+              ? 'Direct print unavailable in this WebView: use Print Center or PDF.'
+              : 'Stampa diretta non disponibile in questa WebView: usa il Centro Stampa o Scarica PDF.'
+        );
       }
     } catch (err) {
       console.error(err);
