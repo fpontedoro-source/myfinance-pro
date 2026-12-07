@@ -9,6 +9,7 @@
 
   html {
     font-size: 16px;
+    color-scheme: dark;
   }
 
   html,
@@ -22,7 +23,47 @@
   select {
     user-select: text;
     -webkit-user-select: text;
+    color-scheme: dark;
   }
+
+  input[type="date"] {
+    color-scheme: dark;
+    min-height: 2.35rem;
+  }
+
+  input[type="date"]::-webkit-calendar-picker-indicator {
+    cursor: pointer;
+    opacity: 0.85;
+    filter: invert(0);
+  }
+}
+
+@keyframes mfFadeIn {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes mfSlideUp {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+.animate-fade-in {
+  animation: mfFadeIn 0.16s ease-out forwards;
+}
+
+.animate-slide-up {
+  animation: mfSlideUp 0.2s ease-out forwards;
 }
 
 /* Hide scrollbar for Chrome, Safari and Opera */
@@ -51,7 +92,13 @@
 }
 
 @media print {
-  html, body, #root {
+  html {
+    font-size: 14px !important;
+    zoom: 100% !important;
+    color-scheme: light !important;
+  }
+
+  html, body, #root, #root > div {
     background: #ffffff !important;
     color: #0f172a !important;
     height: auto !important;
@@ -59,7 +106,7 @@
     overflow: visible !important;
   }
 
-  .no-print, nav, button, select, input, .fixed {
+  .no-print, header, footer, nav, button, select, input, .fixed {
     display: none !important;
   }
 

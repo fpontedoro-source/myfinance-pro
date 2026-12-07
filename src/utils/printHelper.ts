@@ -6,6 +6,17 @@
 import { exportFileToDevice, isCapacitorNative } from './deviceStorage';
 import { getTodayIsoDate } from './recurringScheduler';
 
+interface AndroidPrintBridge {
+  printHtml?: (html: string, jobName: string) => void;
+  printCurrentPage?: (jobName: string) => void;
+}
+
+declare global {
+  interface Window {
+    MyFinanceAndroidPrint?: AndroidPrintBridge;
+  }
+}
+
 export interface PrintDocumentOptions {
   title: string;
   subtitle?: string;
@@ -39,7 +50,8 @@ export function printHtmlDocument({
     : 'Documento ad uso personale conforme';
 
   return new Promise((resolve) => {
-    if (isCapacitorNative()) {
+    const androidPrint = typeof window !== 'undefined' ? window.MyFinanceAndroidPrint : undefined;
+    if (isCapacitorNative() && !androidPrint?.printHtml) {
       onFallback?.('capacitor_native');
       resolve({ success: false, method: 'capacitor_native' });
       return;
@@ -253,6 +265,17 @@ export function printHtmlDocument({
       </html>
     `;
 
+    // 0. Native Android Capacitor PrintManager direct dialog (if bridge is available)
+    if (androidPrint?.printHtml) {
+      try {
+        androidPrint.printHtml(fullHtml, title || 'MyFinance Pro');
+        resolve({ success: true, method: 'android_print_manager' });
+        return;
+      } catch (nativePrintErr) {
+        console.warn('Android PrintManager error:', nativePrintErr);
+      }
+    }
+
     // 1. Tenta stampa tramite iframe nascosto (perfetto per sandboxed apps)
     try {
       const iframe = document.createElement('iframe');
@@ -328,6 +351,15 @@ function fallbackToPopup(
  * gestendo l'eccezione iFrame se presente.
  */
 export function triggerDirectWindowPrint(): boolean {
+  const androidPrint = typeof window !== 'undefined' ? window.MyFinanceAndroidPrint : undefined;
+  if (androidPrint?.printCurrentPage) {
+    try {
+      androidPrint.printCurrentPage('MyFinance Pro');
+      return true;
+    } catch (err) {
+      console.warn('Android PrintManager current page failed:', err);
+    }
+  }
   if (isCapacitorNative()) {
     return false;
   }

@@ -31,13 +31,13 @@ const GUIDE_CONTENT: Record<Language, GuideCopy> = {
     editionLabel: 'Aggiornata il',
     introTitle: 'PANORAMICA GENERALE',
     introBody:
-      'MyFinance Pro e un\'app completa per la gestione della finanza personale su Android (Play Store / Capacitor), smartphone e Web. Integra controllo conti multi-valuta, spese preferite a un tocco, debiti/rate/crediti, previsione di fine mese, regole automatiche con #tag, analisi comparative mese su mese, importazione estratti conto bancari CSV/Excel e report PDF A4 con archiviazione 100% locale e isolata sul dispositivo.',
+      'MyFinance Pro e un\'app completa per la gestione della finanza personale su Android (Play Store / Capacitor), Smartphone, Tablet e Web con interfaccia adattiva automatica (1 colonna su smartphone, vista affiancata multi-colonna su tablet). Integra controllo conti multi-valuta, spese preferite a un tocco, debiti/rate/crediti, previsione di fine mese, regole automatiche con #tag, analisi comparative mese su mese, importazione locale CSV/Excel e report PDF A4 con archiviazione 100% isolata sul dispositivo.',
     tabOverviewTitle: 'ARCHITETTURA DELL\'APP: LE 5 SCHEDE PRINCIPALI',
     tabs: [
       {
-        name: '1. Home (Cruscotto)',
+        name: '1. Home (Cruscotto Adattivo)',
         summary:
-          'Patrimonio Netto Effettivo (Liquidita + Crediti - Debiti), carosello conti, barra azioni rapide, Spese Preferite 1-Tap, Previsione Fine Mese, Allarmi Budget, Scadenzario e ultimi movimenti.',
+          'Patrimonio Netto Effettivo (Liquidita + Crediti - Debiti), carosello conti, barra azioni rapide, Spese Preferite 1-Tap, Previsione Fine Mese, Allarmi Budget, Scadenzario e ultimi movimenti (su tablet in layout diviso a 2 colonne).',
       },
       {
         name: '2. Movimenti',
@@ -47,7 +47,7 @@ const GUIDE_CONTENT: Record<Language, GuideCopy> = {
       {
         name: '3. Budget & Debiti',
         summary:
-          'Selettore doppio tra Budget Mensili + Obiettivi di Risparmio e la sezione Debiti, Rate & Crediti (Spese Condivise) con incassi/pagamenti rapidi.',
+          'Selettore doppio tra Budget Mensili + Obiettivi di Risparmio (affiancati su tablet) e la sezione Debiti, Rate & Crediti (Spese Condivise) con incassi/pagamenti rapidi.',
       },
       {
         name: '4. Analisi (6 Viste)',
@@ -55,9 +55,9 @@ const GUIDE_CONTENT: Record<Language, GuideCopy> = {
           'Andamento saldo nel tempo, Torta spese, Ripartizione conti, Flussi 6 mesi, Confronto Mese vs Mese per categoria e Riepilogo aggregato per #tag.',
       },
       {
-        name: '5. Opzioni & Backup',
+        name: '5. Opzioni, Sicurezza & Backup',
         summary:
-          'Gestione conti, categorie, ricorrenti, regole automatiche, tassi FX, sicurezza Password/PIN e codice recupero OTP locale, estratto conto email, backup/ripristino JSON/CSV e guida App Android.',
+          'Gestione conti, categorie, ricorrenti, regole automatiche, tassi FX, Ricalcolo Saldi, sicurezza Password/PIN e OTP locale, estratto conto email, backup/ripristino JSON/CSV, Privacy GDPR e strumenti Android.',
       },
     ],
     sections: [
@@ -77,8 +77,12 @@ const GUIDE_CONTENT: Record<Language, GuideCopy> = {
             desc: 'Tocca l\'icona dell\'occhio nella barra superiore per oscurare immediatamente tutti i saldi e gli importi in **** EUR su Home, grafici, movimenti e debiti/crediti quando usi l\'app in treno o in pubblico.',
           },
           {
-            label: 'Memoria Android Isolata da Chrome',
-            desc: 'Nell\'app Android nativa (Play Store), tutti i dati sono salvati in LocalStorage, IndexedDB e nella sandbox privata interna Directory.Data: cancellare cronologia o cookie di Chrome non elimina i tuoi conti.',
+            label: 'Schermo Adattivo Smartphone/Tablet & Menu Rapido (3 Puntini)',
+            desc: 'L\'app adatta automaticamente tabelle, grafici e colonne su smartphone e tablet Android. Dal menu rapido in alto a destra (3 puntini) accedi subito a Giroconto, Stampa/PDF, Cambio Lingua e Zoom Pagine (70% - 150%).',
+          },
+          {
+            label: 'Memoria Android Isolata da Chrome & Zero AI',
+            desc: 'Nell\'app Android nativa (Play Store), tutti i dati sono salvati in LocalStorage, IndexedDB e nella sandbox privata Directory.Data: cancellare cronologia o cookie di Chrome non elimina i tuoi conti. Zero pubblicita, zero tracker e nessuna analisi AI.',
           },
         ],
       },
@@ -193,16 +197,16 @@ const GUIDE_CONTENT: Record<Language, GuideCopy> = {
         title: '9. Import CSV/Excel, Report PDF, Backup & Android APK',
         items: [
           {
-            label: 'Importazione Estratti Conto Bancari (CSV / Excel)',
-            desc: 'Carica file .csv o .xlsx esportati dalla tua banca con riconoscimento automatico delle colonne, filtro anti-duplicati intelligente e applicazione immediata delle regole di categorizzazione.',
+            label: 'Importazione Estratti Conto Bancari 100% Locale (CSV / Excel)',
+            desc: 'Carica file .csv o .xlsx esportati dalla tua banca con riconoscimento automatico delle colonne, filtro anti-duplicati intelligente e applicazione immediata delle regole di categorizzazione: tutto elaborato in locale sul dispositivo.',
           },
           {
-            label: 'Report PDF & Estratto Conto Automatico (Testata Bianca)',
-            desc: 'Genera e scarica Report Finanziari Mensili, Estratti Conto Movimenti filtrati e Riepiloghi Saldi con testata bianca ad alta leggibilita. Puoi anche attivare l\'Estratto Conto Automatico Mensile inviabile via email.',
+            label: 'Report PDF, Ricalcolo Saldo & Estratto Conto Automatico',
+            desc: 'Genera Report Finanziari Mensili, Estratti Conto filtrati, Riepiloghi Saldi e l\'Informativa Privacy PDF con testata bianca. In Opzioni trovi anche Ricalcolo Saldo & Verifica Coerenza e l\'Estratto Conto Mensile Automatico.',
           },
           {
             label: 'Backup JSON, Auto-Backup Giornaliero & Export CSV',
-            desc: 'Esporta e ripristina l\'intero archivio in JSON (inclusi debiti/crediti, regole, scorciatoie e tassi FX), attiva il backup automatico giornaliero locale o scarica i movimenti in CSV per Excel.',
+            desc: 'Esporta e ripristina l\'intero archivio in JSON (inclusi debiti/crediti, regole, scorciatoie e tassi FX), attiva il backup automatico giornaliero verso la cartella locale/cloud scelta da te o scarica i movimenti in CSV per Excel.',
           },
           {
             label: 'PWA Offline & Pacchetto Android APK',
@@ -229,13 +233,13 @@ const GUIDE_CONTENT: Record<Language, GuideCopy> = {
     editionLabel: 'Stand',
     introTitle: 'GESAMTUEBERBLICK',
     introBody:
-      'MyFinance Pro ist Ihre umfassende Finanz-App fuer Android (Play Store / Capacitor), Smartphone und Web. Sie vereint Multi-Waehrungskonten, 1-Klick-Favoriten, Schulden/Raten/Forderungen, Monatsend-Prognosen, automatische Regeln mit #Tags, Monatsvergleiche, Bank-CSV/Excel-Import und A4-PDF-Berichte mit 100% lokaler, von Chrome isolierter Datenspeicherung.',
+      'MyFinance Pro ist Ihre umfassende Finanz-App fuer Android (Play Store / Capacitor), Smartphone, Tablet und Web mit automatischer Bildschirmanpassung (1 Spalte auf dem Handy, mehrspaltiges Dashboard auf dem Tablet). Sie vereint Multi-Waehrungskonten, 1-Klick-Favoriten, Schulden/Raten/Forderungen, Monatsend-Prognosen, automatische Regeln mit #Tags, Monatsvergleiche, lokalen Bank-CSV/Excel-Import und A4-PDF-Berichte mit 100% von Chrome isoliertem Datenschutz.',
     tabOverviewTitle: 'APP-STRUKTUR: DIE 5 HAUPTBEREICHE IM UEBERBLICK',
     tabs: [
       {
-        name: '1. Home (Dashboard)',
+        name: '1. Home (Adaptives Dashboard)',
         summary:
-          'Effektives Nettovermoegen (Liquiditaet + Forderungen - Schulden), Konten-Karussell, Schnellaktionen, 1-Klick-Favoriten, Monatsend-Prognose, Budget-Warnungen und Faelligkeiten.',
+          'Effektives Nettovermoegen (Liquiditaet + Forderungen - Schulden), Konten-Karussell, Schnellaktionen, 1-Klick-Favoriten, Monatsend-Prognose, Budget-Warnungen und Faelligkeiten (auf Tablets zweispaltig).',
       },
       {
         name: '2. Buchungen',
@@ -245,7 +249,7 @@ const GUIDE_CONTENT: Record<Language, GuideCopy> = {
       {
         name: '3. Budgets & Schulden',
         summary:
-          'Umschaltbar zwischen Monatsbudgets + Sparzielen sowie dem Bereich Schulden, Raten & Forderungen (geteilte Ausgaben) mit direkter Tilgungsbuchung.',
+          'Umschaltbar zwischen Monatsbudgets + Sparzielen (nebeneinander auf Tablets) sowie dem Bereich Schulden, Raten & Forderungen mit direkter Tilgungsbuchung.',
       },
       {
         name: '4. Analysen (6 Ansichten)',
@@ -253,9 +257,9 @@ const GUIDE_CONTENT: Record<Language, GuideCopy> = {
           'Saldoverlauf, Ausgaben-Tortendiagramm, Kontenverteilung, 6-Monats-Balken, Monatsvergleich (Aktuell vs. Vormonat) und detaillierter #Tag-Report.',
       },
       {
-        name: '5. Optionen & Backup',
+        name: '5. Optionen, Sicherheit & Backup',
         summary:
-          'Konten, Kategorien, Dauerbuchungen, Auto-Regeln, Wechselkurse, Passwort-/PIN-Schutz & lokaler OTP-Reset, automatischer E-Mail-Kontoauszug, JSON/CSV-Backup und Android-APK-Tools.',
+          'Konten, Kategorien, Dauerbuchungen, Auto-Regeln, Wechselkurse, Saldenabgleich, Passwort-/PIN-Schutz & lokaler OTP-Reset, E-Mail-Kontoauszug, JSON/CSV-Backup, DSGVO-Datenschutz und Android-Tools.',
       },
     ],
     sections: [
@@ -275,8 +279,12 @@ const GUIDE_CONTENT: Record<Language, GuideCopy> = {
             desc: 'Ein Tippen auf das Augen-Symbol oben blendet alle Kontostaende und Betraege in **** EUR aus - ideal fuer oeffentliche Verkehrsmittel oder unterwegs.',
           },
           {
-            label: 'Isolierter Android-Speicher (Unabhaengig von Chrome)',
-            desc: 'In der nativen Play-Store-App liegen alle Daten in LocalStorage, IndexedDB und der geschuetzten Android-Sandbox Directory.Data. Selbst das Loeschen des Chrome-Verlaufs oder der Browser-Cookies laesst Ihre Konten unangetastet.',
+            label: 'Adaptives Smartphone/Tablet-Layout & Schnellmenue (3 Punkte)',
+            desc: 'Die Oberflaeche passt Karten, Tabellen und Diagramme automatisch an Smartphones und Android-Tablets an. Ueber das Schnellmenue oben rechts (3 Punkte) erreichen Sie Umbuchung, Drucken/PDF, Sprache und Seiten-Zoom (70% - 150%).',
+          },
+          {
+            label: 'Isolierter Android-Speicher & Keine KI',
+            desc: 'In der nativen Play-Store-App liegen alle Daten in LocalStorage, IndexedDB und der geschuetzten Sandbox Directory.Data (unabhaengig vom Chrome-Verlauf). Keine Werbung, kein Tracking und keine KI-Analyse Ihrer Daten.',
           },
         ],
       },
@@ -391,16 +399,16 @@ const GUIDE_CONTENT: Record<Language, GuideCopy> = {
         title: '9. Bank-Import (CSV/Excel), PDF-Berichte, Backup & APK',
         items: [
           {
-            label: 'CSV- & Excel-Kontoauszug-Import',
-            desc: 'Importieren Sie .csv- oder .xlsx-Dateien Ihrer Bank mit automatischer Spaltenzuordnung, Duplikaterkennung und direkter Regel-Kategorisierung.',
+            label: '100% Lokaler CSV- & Excel-Kontoauszug-Import',
+            desc: 'Importieren Sie .csv- oder .xlsx-Dateien Ihrer Bank mit automatischer Spaltenzuordnung, Duplikaterkennung und direkter Regel-Kategorisierung - komplett lokal im Geraetespeicher ohne Server-Upload.',
           },
           {
-            label: 'PDF-Berichte & Automatischer Kontoauszug (Weisser Kopf)',
-            desc: 'Erstellen Sie Monatsberichte, gefilterte Umsatzlisten und Saldenuebersichten mit klarem weissem Dokumentkopf sowie automatische monatliche PDF-Auszuege fuer den E-Mail-Versand.',
+            label: 'PDF-Berichte, Saldenabgleich & Automatischer Kontoauszug',
+            desc: 'Erstellen Sie Monatsberichte, gefilterte Umsatzlisten, Saldenuebersichten und die DSGVO-Datenschutzerklaerung als PDF mit weissem Kopf. In den Optionen finden Sie zudem den Saldenabgleich & die Konsistenzpruefung sowie den monatlichen E-Mail-Auszug.',
           },
           {
             label: 'JSON-Backup, Taegliches Auto-Backup & CSV-Export',
-            desc: 'Sichern und wiederherstellen Sie alle Daten komplett im JSON-Format, aktivieren Sie das taegliche lokale Auto-Backup oder exportieren Sie Tabellen im CSV-Format.',
+            desc: 'Sichern und wiederherstellen Sie alle Daten komplett im JSON-Format, exportieren Sie das taegliche Auto-Backup lokal oder in Ihren gewaehlten Speicherordner bzw. als CSV-Tabelle.',
           },
           {
             label: 'Offline-PWA & Eigenstaendiges Android-APK-Paket',
@@ -427,13 +435,13 @@ const GUIDE_CONTENT: Record<Language, GuideCopy> = {
     editionLabel: 'Edition',
     introTitle: 'OVERVIEW',
     introBody:
-      'MyFinance Pro is your complete personal finance application for Android (Play Store / Capacitor), mobile browsers, and Desktop. It brings together multi-currency accounts, 1-tap favorite shortcuts, debts/installments/shared credits, end-of-month cashflow forecasting, keyword #tag rules, month-over-month analytics, CSV/Excel bank statement import, and A4 PDF reports with 100% local privacy isolated from Chrome.',
+      'MyFinance Pro is your complete personal finance application for Android (Play Store / Capacitor), Smartphones, Tablets, and Web with automatic adaptive layout (compact single-column on phones, split multi-column dashboard on tablets). It unites multi-currency accounts, 1-tap shortcuts, debts/installments/shared credits, end-of-month forecasting, #tag rules, MoM analytics, 100% local CSV/Excel import, and A4 PDF reports isolated from Chrome.',
     tabOverviewTitle: 'APP ARCHITECTURE: THE 5 CORE TABS',
     tabs: [
       {
-        name: '1. Home Dashboard',
+        name: '1. Adaptive Home Dashboard',
         summary:
-          'Effective Net Worth (Liquid Cash + Credits - Debts), accounts carousel, quick actions bar, 1-tap Favorite Quick Log, End-of-Month Forecast, Budget Alerts, Upcoming Bills, and recent items.',
+          'Effective Net Worth (Liquid Cash + Credits - Debts), accounts carousel, quick actions, 1-tap Favorite Shortcuts, End-of-Month Forecast, Budget Alerts, Upcoming Bills, and recent items (2-column split on tablets).',
       },
       {
         name: '2. Transactions',
@@ -443,7 +451,7 @@ const GUIDE_CONTENT: Record<Language, GuideCopy> = {
       {
         name: '3. Budgets & Debts',
         summary:
-          'Dual switcher between Monthly Budgets + Savings Goals and Debts, Installments & Credits (Shared Expenses) with 1-tap repayment or installment logging.',
+          'Dual switcher between Monthly Budgets + Savings Goals (side-by-side on tablets) and Debts, Installments & Credits (Shared Expenses) with 1-tap repayment logging.',
       },
       {
         name: '4. Analytics (6 Views)',
@@ -451,9 +459,9 @@ const GUIDE_CONTENT: Record<Language, GuideCopy> = {
           'Balance history trend, category expense pie, account distribution, 6-month income/expense bars, Month-over-Month category diff, and #Tag summary breakdown.',
       },
       {
-        name: '5. Options & Backup',
+        name: '5. Options, Security & Backup',
         summary:
-          'Manage accounts, categories, recurring items, auto rules, FX rates, Password/PIN lock & local OTP recovery, automatic monthly email statements, JSON/CSV backups, and Android app tools.',
+          'Manage accounts, categories, recurring items, rules, FX rates, Balance Reconcile, Password/PIN lock & local OTP recovery, monthly statements, JSON/CSV backups, GDPR Privacy, and Android tools.',
       },
     ],
     sections: [
@@ -473,8 +481,12 @@ const GUIDE_CONTENT: Record<Language, GuideCopy> = {
             desc: 'Tap the eye icon in the top header to instantly mask all balances and amounts (**** EUR) across Home, charts, ledger, and debts/credits when using the app in public.',
           },
           {
-            label: 'Isolated Android Storage (Independent from Chrome)',
-            desc: 'In the native Play Store Android app, data is saved inside LocalStorage, IndexedDB, and the private Capacitor Directory.Data sandbox—so clearing Chrome history or cookies never deletes your accounts.',
+            label: 'Adaptive Phone/Tablet Screen & Quick Menu (3 Dots)',
+            desc: 'Layouts, charts, and grids automatically scale between smartphones and Android tablets. Tap the top-right Quick Menu (3 dots) for Transfer, Print/PDF, Language Switcher, and Page Zoom (70% - 150%).',
+          },
+          {
+            label: 'Isolated Android Storage & Zero AI',
+            desc: 'In the native Play Store Android app, data is stored inside LocalStorage, IndexedDB, and private Capacitor Directory.Data sandbox—so clearing Chrome history/cookies never deletes your accounts. Zero ads, zero trackers, and zero AI profiling.',
           },
         ],
       },
@@ -589,16 +601,16 @@ const GUIDE_CONTENT: Record<Language, GuideCopy> = {
         title: '9. CSV/Excel Bank Import, White-Header PDFs, Backup & APK',
         items: [
           {
-            label: 'CSV / Excel Bank Statement Import',
-            desc: 'Load .csv or .xlsx bank exports with smart column detection, duplicate transaction filtering, and automatic rule categorization prior to import.',
+            label: '100% Local CSV / Excel Bank Statement Import',
+            desc: 'Load .csv or .xlsx bank exports with smart column detection, duplicate filtering, and automatic rule categorization—all parsed locally in-memory without any server upload.',
           },
           {
-            label: 'White-Header PDF Reports & Monthly Auto-Statement',
-            desc: 'Export Monthly Financial Reports, filtered Ledger Statements, and Account Summaries styled with clean white print-ready headers, plus automated monthly A4 PDF statement generation & email delivery.',
+            label: 'White-Header PDFs, Balance Reconcile & Monthly Statement',
+            desc: 'Export Monthly Reports, filtered Ledger Statements, Account Summaries, and the GDPR Privacy Policy PDF with clean white headers. Options also includes Balance Reconcile & Audit plus automated monthly A4 PDF statements.',
           },
           {
             label: 'Full JSON Backup, Daily Auto-Backup & CSV Export',
-            desc: 'Export/restore everything in JSON (including debts/credits, rules, shortcuts, and FX rates), enable daily local auto-backups, or export spreadsheets in CSV format.',
+            desc: 'Export/restore everything in JSON (including debts/credits, rules, shortcuts, and FX rates), enable daily auto-backups saved locally or to a user-selected folder, or export spreadsheets in CSV format.',
           },
           {
             label: 'Offline PWA & Standalone Android APK Package',
@@ -963,20 +975,20 @@ export function buildTrilingualCompleteGuidePdfDocument(): {
     {
       badge: 'PARTE I · ITALIANO',
       title: 'Guida Completa alle Funzioni',
-      subtitle: 'Tutte le 9 aree funzionali e i 5 pannelli dell\'app',
-      desc: 'Primo avvio, sicurezza Password/PIN & OTP locale, Modalita Discreta (occhio), Patrimonio Netto Effettivo (Liquidita + Crediti - Debiti), Spese Preferite 1-Tap, Regole #tag, Budget e Allarmi, Rate/Crediti, Previsione Fine Mese, Analisi Mese vs Mese, Import CSV/Excel, Report PDF con testata bianca, Backup & App Android isolata da Chrome.',
+      subtitle: 'Tutte le 9 aree funzionali, schermo adattivo e 5 schede principali',
+      desc: 'Primo avvio, sicurezza Password/PIN & OTP locale, Schermo Adattivo Smartphone/Tablet e Zoom (70-150%), Modalita Discreta, Patrimonio Netto Effettivo, Spese Preferite 1-Tap, Regole #tag, Budget e Allarmi, Debiti/Rate/Crediti, Previsione Fine Mese, Analisi Mese vs Mese, Import CSV/Excel 100% locale, Ricalcolo Saldi, Report PDF & Privacy GDPR.',
     },
     {
       badge: 'TEIL II · DEUTSCH',
       title: 'Vollstaendige Funktionsanleitung',
-      subtitle: 'Alle 9 Funktionsbereiche und 5 Hauptansichten im Detail',
-      desc: 'Ersteinrichtung, Passwort-/PIN-Schutz & lokaler OTP-Reset, Diskret-Modus, Effektives Nettovermoegen (Liquiditaet + Forderungen - Schulden), 1-Klick-Favoriten, Schluesselwort-Regeln & #Tags, Budgets & Warnungen, Schulden/Raten, Monatsend-Prognose, Monatsvergleich, CSV/Excel-Import, PDF-Berichte mit weissem Kopf & Android-App.',
+      subtitle: 'Alle 9 Funktionsbereiche, adaptives Layout und 5 Hauptansichten',
+      desc: 'Ersteinrichtung, Passwort-/PIN-Schutz & lokaler OTP-Reset, Adaptives Smartphone/Tablet-Layout & Zoom (70-150%), Diskret-Modus, Effektives Nettovermoegen, 1-Klick-Favoriten, Schluesselwort-Regeln & #Tags, Budgets & Warnungen, Schulden/Raten, Monatsend-Prognose, Monatsvergleich, 100% lokaler CSV/Excel-Import, Saldenabgleich, PDF-Berichte & DSGVO.',
     },
     {
       badge: 'PART III · ENGLISH',
       title: 'Complete App Feature Guide',
-      subtitle: 'All 9 feature modules and 5 core tabs explained step-by-step',
-      desc: 'Onboarding, Password/PIN & local OTP recovery, Privacy Mode, Effective Net Worth (Liquid Cash + Credits - Debts), 1-Tap Favorite Shortcuts, Keyword Rules & #Tags, Budgets & Pacing Alerts, Installments & Shared Expenses, End-of-Month Forecast, MoM & #Tag Analytics, CSV/Excel Import, White-Header PDFs & Native Android App.',
+      subtitle: 'All 9 feature modules, adaptive tablet/phone layout & 5 core tabs',
+      desc: 'Onboarding, Password/PIN & local OTP recovery, Adaptive Phone/Tablet Layout & Zoom (70-150%), Privacy Mode, Effective Net Worth, 1-Tap Favorite Shortcuts, Keyword Rules & #Tags, Budgets & Pacing Alerts, Installments & Shared Expenses, End-of-Month Forecast, MoM & #Tag Analytics, 100% Local CSV/Excel Import, Balance Reconcile, White-Header PDFs & GDPR.',
     },
   ];
 

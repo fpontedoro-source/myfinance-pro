@@ -87,7 +87,7 @@ define(['./workbox-b1bafff1'], (function (workbox) { 'use strict';
     "revision": "09326f837ffcbd8c7695b68ac7e4119a"
   }, {
     "url": "privacy-policy.html",
-    "revision": "c2f7a22c0c6302e31c6d59da168af716"
+    "revision": "a60d4454b0ae3db07be3469aaa389be2"
   }, {
     "url": "myfinance-icon.jpg",
     "revision": "9fa67482285d767f00a8304e77ab9ae6"
@@ -99,7 +99,7 @@ define(['./workbox-b1bafff1'], (function (workbox) { 'use strict';
     "revision": "66c88aebd9384d3e1522b25d6c143479"
   }, {
     "url": "index.html",
-    "revision": "3503e11f25b9042218d0412578a7f0c3"
+    "revision": "5365674b379c717e6f63d54ed8bae34e"
   }, {
     "url": "icon.svg",
     "revision": "ba2d7f9b6f08297c90207ee432c1259f"
@@ -113,31 +113,31 @@ define(['./workbox-b1bafff1'], (function (workbox) { 'use strict';
     "url": "apple-touch-icon.png",
     "revision": "f055ea9076773d979862df57054c74cb"
   }, {
-    "url": "assets/web-rw6kLkhq.js",
+    "url": "assets/web-kqB8Bd33.js",
     "revision": null
   }, {
-    "url": "assets/web-mVrn8OUO.js",
+    "url": "assets/web-UyrmGP2i.js",
     "revision": null
   }, {
-    "url": "assets/web-PNYfAV_G.js",
+    "url": "assets/web-OuSBrhhx.js",
     "revision": null
   }, {
-    "url": "assets/web-CqKbYidm.js",
+    "url": "assets/web-C5bEA1RP.js",
     "revision": null
   }, {
     "url": "assets/purify.es-Dqk5qvad.js",
     "revision": null
   }, {
-    "url": "assets/index.es-BcY7Rd4Z.js",
+    "url": "assets/index.es-BIMA1a2A.js",
     "revision": null
   }, {
-    "url": "assets/index-DjEhXVAH.js",
+    "url": "assets/index-C0vRfJM8.css",
     "revision": null
   }, {
-    "url": "assets/index-BOgqthEq.css",
+    "url": "assets/index-BzCGuRVw.js",
     "revision": null
   }, {
-    "url": "assets/html2canvas-D8yY2Hpy.js",
+    "url": "assets/html2canvas-Dhp27YZG.js",
     "revision": null
   }, {
     "url": "pwa-192x192.png",

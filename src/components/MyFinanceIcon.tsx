@@ -30,7 +30,7 @@ export const MyFinanceIcon: React.FC<MyFinanceIconProps> = ({
 
   return (
     <div
-      className={`relative inline-flex items-center justify-center flex-shrink-0 select-none aspect-square ${className}`}
+      className={`relative isolate inline-flex items-center justify-center flex-shrink-0 select-none aspect-square ${className}`}
       style={{ width: size, height: size }}
     >
       {withGlow && (

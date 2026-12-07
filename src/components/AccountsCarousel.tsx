@@ -34,8 +34,9 @@ export const AccountsCarousel: React.FC<AccountsCarouselProps> = ({
     setCanScrollLeft(scrollLeft > 10);
     setCanScrollRight(scrollLeft < scrollWidth - clientWidth - 10);
 
-    // Approximate active card index
-    const cardWidth = 175; // Approx card width + gap
+    // Approximate active card index based on current viewport card width
+    const firstCard = carouselRef.current.firstElementChild as HTMLElement | null;
+    const cardWidth = firstCard ? firstCard.getBoundingClientRect().width + 12 : 175;
     const index = Math.min(
       accounts.length - 1,
       Math.max(0, Math.round(scrollLeft / cardWidth))
@@ -141,7 +142,7 @@ export const AccountsCarousel: React.FC<AccountsCarouselProps> = ({
               <div
                 key={acc.id}
                 onClick={() => onSelectAccount(isSelected ? 'ALL' : acc.id)}
-                className={`flex-shrink-0 w-44 snap-start rounded-2xl bg-slate-900 border ${
+                className={`flex-shrink-0 w-44 md:w-48 lg:w-52 snap-start rounded-2xl bg-slate-900 border ${
                   isSelected
                     ? 'border-indigo-500 ring-2 ring-indigo-500/40 bg-slate-850 shadow-lg shadow-indigo-500/15'
                     : 'border-slate-800 hover:border-slate-700'
@@ -179,8 +180,8 @@ export const AccountsCarousel: React.FC<AccountsCarouselProps> = ({
           })}
         </div>
 
-      {/* Pagination Indicator Dots */}
-      {accounts.length > 1 && (
+      {/* Pagination Indicator Dots (only shown when carousel overflows viewport) */}
+      {accounts.length > 1 && (canScrollLeft || canScrollRight) && (
         <div className="flex items-center justify-center gap-1.5 pt-1">
           {accounts.map((acc, index) => (
             <button

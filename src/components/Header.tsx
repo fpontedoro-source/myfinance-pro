@@ -90,7 +90,8 @@ export const Header: React.FC<HeaderProps> = ({
   const handleZoomReset = () => onZoomChange(100);
 
   return (
-    <header className="border-b border-slate-800/80 bg-slate-900/90 backdrop-blur-md sticky top-0 z-30 pt-safe px-3.5 sm:px-4 py-2.5 sm:py-3 no-print flex items-center justify-between gap-2">
+    <header className="border-b border-slate-800/80 bg-slate-900/90 backdrop-blur-md sticky top-0 z-30 pt-safe px-3.5 sm:px-4 md:px-6 py-2.5 sm:py-3 no-print">
+      <div className="max-w-lg md:max-w-4xl lg:max-w-6xl mx-auto w-full flex items-center justify-between gap-2">
       {/* Logo & App Name (Protected Visibility) */}
       <div className="flex items-center gap-2.5 min-w-0 flex-1">
         <MyFinanceIcon size={38} shape="square" />
@@ -122,6 +123,18 @@ export const Header: React.FC<HeaderProps> = ({
             <span className="hidden sm:inline">{t.offlineBadge}</span>
           </div>
         )}
+
+        {/* Direct Print Button on tablets/wider screens */}
+        <button
+          type="button"
+          onClick={onPrint}
+          aria-label={t.printStatementBtn || 'Stampa'}
+          title={t.printStatementBtn || 'Stampa'}
+          className="hidden sm:flex min-w-[36px] min-h-[36px] p-2 sm:px-2.5 rounded-xl bg-slate-800 hover:bg-slate-750 active:bg-slate-700 text-cyan-400 border border-slate-700/80 text-xs font-semibold items-center justify-center gap-1.5 transition active:scale-95"
+        >
+          <Printer className="w-4 h-4" />
+          <span className="hidden md:inline text-[11px]">{t.printStatementBtn || 'Stampa'}</span>
+        </button>
 
         {/* Privacy Eye Mode Toggle */}
         {onTogglePrivacyMode && (
@@ -395,6 +408,7 @@ export const Header: React.FC<HeaderProps> = ({
             </div>
           )}
         </div>
+      </div>
       </div>
     </header>
   );

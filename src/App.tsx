@@ -333,7 +333,9 @@ export default function App() {
 
   useEffect(() => {
     if (typeof document !== 'undefined' && document.documentElement) {
-      (document.documentElement.style as any).zoom = `${zoomLevel}%`;
+      (document.documentElement.style as any).zoom = '';
+      document.documentElement.style.fontSize =
+        zoomLevel === 100 ? '' : `${(16 * zoomLevel) / 100}px`;
     }
   }, [zoomLevel]);
 
@@ -2838,7 +2840,7 @@ export default function App() {
       />
 
       {/* Main Content Area */}
-      <main className="flex-1 w-full max-w-lg mx-auto px-4 py-4 space-y-5 pb-[calc(8rem+env(safe-area-inset-bottom,0px))]">
+      <main className="flex-1 w-full max-w-lg md:max-w-4xl lg:max-w-6xl mx-auto px-4 md:px-6 py-4 md:py-5 space-y-5 pb-[calc(8rem+env(safe-area-inset-bottom,0px))]">
         <RecurringNotificationsBanner
           notifications={autoRecurringNotifications}
           accounts={accounts}
@@ -2853,7 +2855,7 @@ export default function App() {
         />
 
         {pendingStatementBanner && (
-          <div className="p-3.5 rounded-2xl bg-gradient-to-r from-indigo-950/90 via-slate-900 to-cyan-950/80 border border-indigo-500/40 shadow-lg flex items-start justify-between gap-2.5">
+          <div className="no-print p-3.5 rounded-2xl bg-gradient-to-r from-indigo-950/90 via-slate-900 to-cyan-950/80 border border-indigo-500/40 shadow-lg flex items-start justify-between gap-2.5">
             <div className="flex items-start gap-2.5 min-w-0">
               <div className="p-2 rounded-xl bg-indigo-500/20 text-indigo-300 border border-indigo-500/30 flex-shrink-0">
                 <Mail className="w-4 h-4" />
@@ -2971,6 +2973,9 @@ export default function App() {
               t={t}
             />
 
+            {/* Home Responsive Split Grid on Tablet & Desktop */}
+            <div className="grid grid-cols-1 md:grid-cols-12 gap-4 md:gap-5 items-start">
+              <div className="md:col-span-5 space-y-4">
             {/* Quick Mobile Actions Bar */}
             <section className="grid grid-cols-3 gap-2">
               <button
@@ -3204,7 +3209,9 @@ export default function App() {
                 );
               })()}
             </section>
+              </div>
 
+              <div className="md:col-span-7 space-y-4">
             {/* Scadenzario / Prossime Scadenze */}
             {(() => {
               const scheduledItems = getScheduledRecurringItems(recurring);
@@ -3456,6 +3463,8 @@ export default function App() {
                 )}
               </div>
             </section>
+              </div>
+            </div>
           </div>
         )}
 
@@ -3612,7 +3621,7 @@ export default function App() {
         }}
         title={t.newTransactionBtn}
         style={{ bottom: 'calc(5.75rem + env(safe-area-inset-bottom, 0px))' }}
-        className="fixed right-5 z-[45] w-14 h-14 bg-gradient-to-tr from-indigo-600 to-purple-600 rounded-full shadow-2xl text-white flex items-center justify-center active:scale-90 transition-transform no-print hover:brightness-110"
+        className="fixed right-5 md:right-8 z-[45] w-14 h-14 bg-gradient-to-tr from-indigo-600 to-purple-600 rounded-full shadow-2xl text-white flex items-center justify-center active:scale-90 transition-transform no-print hover:brightness-110"
       >
         <Plus className="w-7 h-7" />
       </button>
@@ -3749,6 +3758,10 @@ export default function App() {
         transactions={transactions}
         goals={goals}
         fxSettings={fxSettings}
+        initialAccount={selectedAccount}
+        initialPeriod={selectedPeriod}
+        initialStartDate={startDate}
+        initialEndDate={endDate}
         onShowToast={showToast}
         language={language}
         t={t}

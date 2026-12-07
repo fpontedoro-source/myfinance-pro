@@ -15,8 +15,9 @@ import {
   Check,
   AlertCircle
 } from 'lucide-react';
-import { Account, FxSettings, Goal, Transaction } from '../types/finance';
+import { Account, FxSettings, Goal, PeriodFilter, Transaction } from '../types/finance';
 import { formatCurrency, formatDateEuropean, getAccountDisplayName } from '../utils/formatters';
+import { formatLocalIsoDate, getTodayIsoDate } from '../utils/recurringScheduler';
 import { MyFinanceIcon } from './MyFinanceIcon';
 import {
   Language,
@@ -47,12 +48,26 @@ interface PrintReportModalProps {
   transactions: Transaction[];
   goals: Goal[];
   fxSettings?: FxSettings;
+  initialAccount?: string;
+  initialPeriod?: PeriodFilter;
+  initialStartDate?: string;
+  initialEndDate?: string;
   onShowToast: (message: string) => void;
   language: Language;
   t: Translations;
 }
 
 type PrintTab = 'statement' | 'monthly' | 'accounts' | 'screen';
+
+const escapeHtml = (value: unknown): string => {
+  const str = String(value ?? '');
+  return str
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+};
 
 export const PrintReportModal: React.FC<PrintReportModalProps> = ({
   isOpen,
@@ -62,6 +77,10 @@ export const PrintReportModal: React.FC<PrintReportModalProps> = ({
   transactions,
   goals,
   fxSettings = DEFAULT_FX_SETTINGS,
+  initialAccount = 'ALL',
+  initialPeriod = 'ALL',
+  initialStartDate = '',
+  initialEndDate = '',
   onShowToast,
   language,
   t,
@@ -73,6 +92,32 @@ export const PrintReportModal: React.FC<PrintReportModalProps> = ({
   const [dateTo, setDateTo] = useState<string>('');
   const [isProcessing, setIsProcessing] = useState(false);
   const [copiedSuccess, setCopiedSuccess] = useState(false);
+
+  React.useEffect(() => {
+    if (!isOpen) return;
+    setSelectedAccountId(initialAccount || 'ALL');
+    if (initialPeriod === 'CUSTOM' || initialStartDate || initialEndDate) {
+      setSelectedPeriod('CUSTOM');
+      setDateFrom(initialStartDate || '');
+      setDateTo(initialEndDate || '');
+    } else if (initialPeriod === 'MONTH') {
+      setSelectedPeriod('CURRENT_MONTH');
+      setDateFrom('');
+      setDateTo('');
+    } else if (initialPeriod === 'LAST_MONTH') {
+      setSelectedPeriod('LAST_MONTH');
+      setDateFrom('');
+      setDateTo('');
+    } else if (initialPeriod === 'YEAR') {
+      setSelectedPeriod('CURRENT_YEAR');
+      setDateFrom('');
+      setDateTo('');
+    } else {
+      setSelectedPeriod('ALL');
+      setDateFrom('');
+      setDateTo('');
+    }
+  }, [isOpen, initialAccount, initialPeriod, initialStartDate, initialEndDate]);
 
   // Calcolo transazioni filtrate per l'estratto conto
   const filteredTransactions = useMemo(() => {
@@ -266,10 +311,10 @@ export const PrintReportModal: React.FC<PrintReportModalProps> = ({
 
           return `
             <tr>
-              <td>${tx.date}</td>
-              <td class="font-bold">${tx.description} ${tx.notes ? `<div style="font-size:8pt;color:#64748b;font-style:italic;">${tx.notes}</div>` : ''}</td>
-              <td><span class="badge">${accName}</span></td>
-              <td><span class="badge">${categoryDisplay}</span></td>
+              <td>${escapeHtml(tx.date)}</td>
+              <td class="font-bold">${escapeHtml(tx.description)} ${tx.notes ? `<div style="font-size:8pt;color:#64748b;font-style:italic;">${escapeHtml(tx.notes)}</div>` : ''}</td>
+              <td><span class="badge">${escapeHtml(accName)}</span></td>
+              <td><span class="badge">${escapeHtml(categoryDisplay)}</span></td>
               <td class="text-right font-bold ${colorClass}">${sign}${formatCurrency(tx.amount, true, txCurr)}</td>
             </tr>
           `;
@@ -308,7 +353,7 @@ export const PrintReportModal: React.FC<PrintReportModalProps> = ({
         </div>
 
         <div style="margin-bottom: 8px; font-size: 9pt; color: #475569; font-weight: 600;">
-          ${filterLabel}: ${getAccountLabel()} • ${periodLabel}: ${getPeriodLabel()} • ${totalTxLabel}: ${statementTotals.count}
+          ${filterLabel}: ${escapeHtml(getAccountLabel())} • ${periodLabel}: ${escapeHtml(getPeriodLabel())} • ${totalTxLabel}: ${statementTotals.count}
         </div>
 
         <table>
@@ -328,7 +373,7 @@ export const PrintReportModal: React.FC<PrintReportModalProps> = ({
       `;
 
       const docTitle = isDe ? 'Kontoauszug - MyFinance Pro' : isEn ? 'Account Statement - MyFinance Pro' : 'Estratto Conto - MyFinance Pro';
-      const docSubtitle = `${isDe ? 'Kontoauszug Buchungen' : isEn ? 'Transactions Statement' : 'Estratto Conto Movimenti'}: ${getAccountLabel()} (${getPeriodLabel()})`;
+      const docSubtitle = `${isDe ? 'Kontoauszug Buchungen' : isEn ? 'Transactions Statement' : 'Estratto Conto Movimenti'}: ${escapeHtml(getAccountLabel())} (${escapeHtml(getPeriodLabel())})`;
 
       const result = await printHtmlDocument({
         title: docTitle,
@@ -404,7 +449,7 @@ export const PrintReportModal: React.FC<PrintReportModalProps> = ({
           const catDisplay = getCategoryDisplayName(cat, language);
           return `
             <tr>
-              <td class="font-bold">${catDisplay}</td>
+              <td class="font-bold">${escapeHtml(catDisplay)}</td>
               <td class="text-center">${pct.toFixed(1)}%</td>
               <td class="text-right font-bold text-rose">-${formatCurrency(total, true, fxSettings.baseCurrency)}</td>
             </tr>
@@ -418,8 +463,8 @@ export const PrintReportModal: React.FC<PrintReportModalProps> = ({
           const bal = balances[acc.id] || 0;
           return `
             <tr>
-              <td class="font-bold">${acc.name}</td>
-              <td>${acc.type || defaultAccType}</td>
+              <td class="font-bold">${escapeHtml(acc.name)}</td>
+              <td>${escapeHtml(acc.type || defaultAccType)}</td>
               <td class="text-right font-bold ${bal >= 0 ? 'text-emerald' : 'text-rose'}">${formatCurrency(bal, true, acc.currency)}</td>
             </tr>
           `;
@@ -574,8 +619,8 @@ export const PrintReportModal: React.FC<PrintReportModalProps> = ({
           const bal = balances[acc.id] || 0;
           return `
             <tr>
-              <td class="font-bold">${acc.name}</td>
-              <td>${acc.type || defaultAccType}</td>
+              <td class="font-bold">${escapeHtml(acc.name)}</td>
+              <td>${escapeHtml(acc.type || defaultAccType)}</td>
               <td class="text-right font-bold ${bal >= 0 ? 'text-emerald' : 'text-rose'}">${formatCurrency(bal, true, acc.currency)}</td>
             </tr>
           `;
@@ -713,24 +758,28 @@ export const PrintReportModal: React.FC<PrintReportModalProps> = ({
   };
 
   return (
-    <div className="fixed inset-0 bg-slate-950/85 backdrop-blur-md z-50 flex items-end sm:items-center justify-center p-0 sm:p-4 no-print animate-fade-in">
-      <div className="bg-slate-900 border border-slate-800 rounded-t-3xl sm:rounded-3xl w-full max-w-lg max-h-[92vh] flex flex-col shadow-2xl overflow-hidden text-slate-100">
+    <div className="fixed inset-0 bg-slate-950/90 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4 no-print animate-fade-in">
+      <div className="bg-slate-900 border border-slate-800 rounded-t-3xl sm:rounded-3xl w-full max-w-lg md:max-w-2xl max-h-[92vh] flex flex-col shadow-2xl overflow-hidden text-slate-100">
         {/* Header Modal */}
-        <div className="p-4 border-b border-slate-800/80 flex items-center justify-between bg-slate-900/90 sticky top-0 z-10">
-          <div className="flex items-center gap-2.5">
-            <MyFinanceIcon size={38} withGlow />
-            <div>
-              <h2 className="text-base font-extrabold text-white flex items-center gap-1.5 leading-tight">
+        <div className="p-4 border-b border-slate-800 flex items-center justify-between bg-slate-900 flex-shrink-0">
+          <div className="flex items-center gap-2.5 min-w-0">
+            <div className="w-9 h-9 rounded-xl bg-cyan-500/15 border border-cyan-500/30 text-cyan-400 flex items-center justify-center flex-shrink-0">
+              <Printer className="w-5 h-5" />
+            </div>
+            <div className="min-w-0">
+              <h2 className="text-base font-extrabold text-white flex items-center gap-1.5 leading-tight truncate">
                 {t?.printCenterTitle || 'Centro Stampa & PDF'}
               </h2>
-              <p className="text-[11px] text-slate-400">
+              <p className="text-[11px] text-slate-400 truncate">
                 {t?.printCenterSubtitle || 'Stampa diretta formattata A4 o esportazione PDF ufficiale'}
               </p>
             </div>
           </div>
           <button
+            type="button"
             onClick={onClose}
-            className="p-1.5 text-slate-400 hover:text-white hover:bg-slate-800 rounded-xl transition"
+            aria-label={t?.close || 'Chiudi'}
+            className="p-2 text-slate-400 hover:text-white hover:bg-slate-800 rounded-xl transition flex-shrink-0"
           >
             <X className="w-5 h-5" />
           </button>
@@ -793,15 +842,15 @@ export const PrintReportModal: React.FC<PrintReportModalProps> = ({
           {activeTab === 'statement' && (
             <div className="space-y-4">
               {/* Filtri veloci */}
-              <div className="grid grid-cols-2 gap-2 bg-slate-950/60 p-2.5 rounded-2xl border border-slate-800">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 bg-slate-950/70 p-3 rounded-2xl border border-slate-800">
                 <div>
-                  <label className="block text-[10px] text-slate-400 font-semibold mb-1 flex items-center gap-1">
+                  <label className="text-[10px] text-slate-400 font-semibold mb-1 flex items-center gap-1">
                     <Filter className="w-3 h-3 text-cyan-400" /> {t?.filterAccountLabel || 'Conto'}
                   </label>
                   <select
                     value={selectedAccountId}
                     onChange={(e) => setSelectedAccountId(e.target.value)}
-                    className="w-full bg-slate-900 border border-slate-800 rounded-xl px-2 py-1.5 text-xs text-white focus:outline-none focus:border-cyan-500"
+                    className="w-full h-10 bg-slate-900 border border-slate-800 rounded-xl px-2.5 py-2 text-xs text-white focus:outline-none focus:border-cyan-500"
                   >
                     <option value="ALL">{t?.allAccountsOption || 'Tutti i conti'}</option>
                     {accounts.map((acc) => (
@@ -813,13 +862,20 @@ export const PrintReportModal: React.FC<PrintReportModalProps> = ({
                 </div>
 
                 <div>
-                  <label className="block text-[10px] text-slate-400 font-semibold mb-1 flex items-center gap-1">
+                  <label className="text-[10px] text-slate-400 font-semibold mb-1 flex items-center gap-1">
                     <Calendar className="w-3 h-3 text-cyan-400" /> {t?.filterPeriodLabel || 'Periodo'}
                   </label>
                   <select
                     value={selectedPeriod}
-                    onChange={(e) => setSelectedPeriod(e.target.value)}
-                    className="w-full bg-slate-900 border border-slate-800 rounded-xl px-2 py-1.5 text-xs text-white focus:outline-none focus:border-cyan-500"
+                    onChange={(e) => {
+                      const next = e.target.value;
+                      setSelectedPeriod(next);
+                      if (next !== 'CUSTOM') {
+                        setDateFrom('');
+                        setDateTo('');
+                      }
+                    }}
+                    className="w-full h-10 bg-slate-900 border border-slate-800 rounded-xl px-2.5 py-2 text-xs text-white focus:outline-none focus:border-cyan-500"
                   >
                     <option value="ALL">{t?.allTransactionsOption || 'Tutti i movimenti'}</option>
                     <option value="CUSTOM">{t?.periodCustom || 'Intervallo date'}</option>
@@ -830,28 +886,122 @@ export const PrintReportModal: React.FC<PrintReportModalProps> = ({
                 </div>
 
                 {selectedPeriod === 'CUSTOM' && (
-                  <div className="col-span-2 grid grid-cols-2 gap-2 bg-slate-950/80 p-2.5 rounded-xl border border-slate-800">
-                    <div>
-                      <label className="block text-[10px] text-slate-400 font-medium mb-1">
-                        {t?.dateFromLabel || 'Dal'} {dateFrom ? `(${formatDateEuropean(dateFrom)})` : ''}
-                      </label>
-                      <input
-                        type="date"
-                        value={dateFrom}
-                        onChange={(e) => setDateFrom(e.target.value)}
-                        className="w-full bg-slate-900 border border-slate-800 rounded-lg px-2 py-1 text-xs text-white focus:outline-none focus:border-cyan-500"
-                      />
+                  <div className="sm:col-span-2 bg-slate-900/90 p-3 rounded-xl border border-slate-800 space-y-2.5">
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="text-[11px] font-bold text-slate-200 flex items-center gap-1.5">
+                        <Calendar className="w-3.5 h-3.5 text-cyan-400" />
+                        <span>{t?.dateRangeFilterTitle || 'Filtra per Data (Dal ... Al ...)'}</span>
+                      </span>
+                      {(dateFrom || dateTo) && (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setDateFrom('');
+                            setDateTo('');
+                          }}
+                          className="text-[10px] text-rose-400 hover:text-rose-300 bg-rose-500/10 hover:bg-rose-500/20 border border-rose-500/20 px-2 py-0.5 rounded-lg flex items-center gap-1 transition"
+                        >
+                          <X className="w-3 h-3" />
+                          <span>{t?.clearDateRange || 'Azzera date'}</span>
+                        </button>
+                      )}
                     </div>
-                    <div>
-                      <label className="block text-[10px] text-slate-400 font-medium mb-1">
-                        {t?.dateToLabel || 'Al'} {dateTo ? `(${formatDateEuropean(dateTo)})` : ''}
-                      </label>
-                      <input
-                        type="date"
-                        value={dateTo}
-                        onChange={(e) => setDateTo(e.target.value)}
-                        className="w-full bg-slate-900 border border-slate-800 rounded-lg px-2 py-1 text-xs text-white focus:outline-none focus:border-cyan-500"
-                      />
+
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                      <div className="min-w-0">
+                        <label className="flex items-center justify-between min-h-[18px] text-[10px] text-slate-400 font-medium mb-1">
+                          <span>{t?.dateFromLabel || 'Dal'}</span>
+                          {dateFrom && (
+                            <span className="text-cyan-400 font-mono font-bold text-[10px]">
+                              {formatDateEuropean(dateFrom)}
+                            </span>
+                          )}
+                        </label>
+                        <input
+                          type="date"
+                          value={dateFrom}
+                          max={dateTo || undefined}
+                          onChange={(e) => setDateFrom(e.target.value)}
+                          className="w-full min-w-0 h-10 bg-slate-950 border border-slate-700/80 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-cyan-500 [color-scheme:dark]"
+                        />
+                      </div>
+                      <div className="min-w-0">
+                        <label className="flex items-center justify-between min-h-[18px] text-[10px] text-slate-400 font-medium mb-1">
+                          <span>{t?.dateToLabel || 'Al'}</span>
+                          {dateTo && (
+                            <span className="text-cyan-400 font-mono font-bold text-[10px]">
+                              {formatDateEuropean(dateTo)}
+                            </span>
+                          )}
+                        </label>
+                        <input
+                          type="date"
+                          value={dateTo}
+                          min={dateFrom || undefined}
+                          onChange={(e) => setDateTo(e.target.value)}
+                          className="w-full min-w-0 h-10 bg-slate-950 border border-slate-700/80 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-cyan-500 [color-scheme:dark]"
+                        />
+                      </div>
+                    </div>
+
+                    <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar pt-0.5">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          const today = getTodayIsoDate();
+                          setDateFrom(today);
+                          setDateTo(today);
+                        }}
+                        className="text-[10px] px-2 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700/60 whitespace-nowrap transition"
+                      >
+                        {t?.periodToday || 'Oggi'}
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          const now = new Date();
+                          const past7 = new Date(now.getFullYear(), now.getMonth(), now.getDate() - 6);
+                          setDateFrom(formatLocalIsoDate(past7));
+                          setDateTo(getTodayIsoDate());
+                        }}
+                        className="text-[10px] px-2 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700/60 whitespace-nowrap transition"
+                      >
+                        {t?.quickDays7 || 'Ultimi 7 gg'}
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          const now = new Date();
+                          const past30 = new Date(now.getFullYear(), now.getMonth(), now.getDate() - 29);
+                          setDateFrom(formatLocalIsoDate(past30));
+                          setDateTo(getTodayIsoDate());
+                        }}
+                        className="text-[10px] px-2 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700/60 whitespace-nowrap transition"
+                      >
+                        {t?.quickDays30 || 'Ultimi 30 gg'}
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          const now = new Date();
+                          setDateFrom(formatLocalIsoDate(new Date(now.getFullYear(), now.getMonth(), 1)));
+                          setDateTo(formatLocalIsoDate(new Date(now.getFullYear(), now.getMonth() + 1, 0)));
+                        }}
+                        className="text-[10px] px-2 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700/60 whitespace-nowrap transition"
+                      >
+                        {t?.currentMonthOption || 'Mese corrente'}
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          const now = new Date();
+                          setDateFrom(formatLocalIsoDate(new Date(now.getFullYear(), now.getMonth() - 1, 1)));
+                          setDateTo(formatLocalIsoDate(new Date(now.getFullYear(), now.getMonth(), 0)));
+                        }}
+                        className="text-[10px] px-2 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700/60 whitespace-nowrap transition"
+                      >
+                        {t?.lastMonthOption || 'Mese scorso'}
+                      </button>
                     </div>
                   </div>
                 )}

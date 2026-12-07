@@ -823,7 +823,7 @@ export const AnalyticsTab: React.FC<AnalyticsTabProps> = ({
     return (
       <div className="space-y-4">
         {/* Donut Chart with Centered Metric Info */}
-        <div className="relative h-64 sm:h-72 w-full flex items-center justify-center">
+        <div className="relative h-64 sm:h-72 md:h-80 w-full flex items-center justify-center">
           <ResponsiveContainer width="100%" height="100%">
             <RechartsPieChart>
               <RechartsTooltip content={renderPieTooltip} />
@@ -928,7 +928,7 @@ export const AnalyticsTab: React.FC<AnalyticsTabProps> = ({
         <h2 className="text-base font-bold text-white flex items-center gap-2">
           <TrendingUp className="w-4 h-4 text-indigo-400" /> {t?.analyticsTitle || 'Analisi Grafica'}
         </h2>
-        <div className="grid grid-cols-3 gap-1 bg-slate-900 p-1 rounded-2xl border border-slate-800 text-[11px] font-semibold">
+        <div className="grid grid-cols-3 md:grid-cols-6 gap-1 bg-slate-900 p-1 rounded-2xl border border-slate-800 text-[11px] font-semibold">
           <button
             type="button"
             onClick={() => setChartType('line')}
@@ -1072,7 +1072,7 @@ export const AnalyticsTab: React.FC<AnalyticsTabProps> = ({
             </div>
 
             {/* Recharts Area / Line Chart */}
-            <div className="h-64 w-full">
+            <div className="h-64 md:h-80 w-full">
               <ResponsiveContainer width="100%" height="100%">
                 <AreaChart
                   data={balanceHistory}
@@ -1197,7 +1197,7 @@ export const AnalyticsTab: React.FC<AnalyticsTabProps> = ({
       {/* VIEW C & D: Chart.js Canvas (Doughnut Conti o Bar Chart Mesi) */}
       {(chartType === 'doughnut' || chartType === 'bar') && (
         <div className="bg-slate-900/80 border border-slate-800 rounded-3xl p-4 flex flex-col items-center justify-center">
-          <div className="relative h-64 w-full flex items-center justify-center">
+          <div className="relative h-64 md:h-80 w-full flex items-center justify-center">
             <canvas ref={canvasRef} />
           </div>
           <p className="mt-3 text-xs text-slate-400 text-center">
@@ -1293,7 +1293,7 @@ export const AnalyticsTab: React.FC<AnalyticsTabProps> = ({
                   : 'Nessuna spesa registrata nel mese corrente o in quello precedente.'}
             </div>
           ) : (
-            <div className="space-y-2.5">
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-2.5">
               {momComparison.rows.map((row) => {
                 const isIncrease = row.diff > 0.005;
                 const isDecrease = row.diff < -0.005;
@@ -1496,7 +1496,7 @@ export const AnalyticsTab: React.FC<AnalyticsTabProps> = ({
               </p>
             </div>
           ) : (
-            <div className="space-y-2.5">
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-2.5 items-start">
               {tagSummary.tags.map((item) => {
                 const isExpanded = expandedTag === item.tag;
                 const barPct =
@@ -1654,13 +1654,14 @@ export const AnalyticsTab: React.FC<AnalyticsTabProps> = ({
         {chartType !== 'pie' && renderInteractivePieChart(false)}
 
         {/* Detailed Category List with matching colors */}
-        <div className="space-y-2 pt-1">
+        <div className="pt-1">
           {categoryExpenses.sortedCategories.length === 0 ? (
             <div className="p-4 bg-slate-950/50 rounded-2xl border border-slate-800/80 text-center text-xs text-slate-500">
               {t?.noTransactionsFound || 'Nessuna uscita registrata per il periodo selezionato.'}
             </div>
           ) : (
-            categoryExpenses.sortedCategories.map(({ category, amount }, idx) => {
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-2">
+              {categoryExpenses.sortedCategories.map(({ category, amount }, idx) => {
               const pct =
                 categoryExpenses.totalExpense > 0
                   ? Math.round((amount / categoryExpenses.totalExpense) * 100)
@@ -1711,7 +1712,8 @@ export const AnalyticsTab: React.FC<AnalyticsTabProps> = ({
                   </div>
                 </div>
               );
-            })
+            })}
+            </div>
           )}
         </div>
       </div>

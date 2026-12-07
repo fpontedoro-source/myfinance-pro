@@ -240,10 +240,10 @@ export const TransactionsTab: React.FC<TransactionsTabProps> = ({
           )}
         </div>
 
-        <div className="grid grid-cols-2 gap-2">
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
           {/* Da data (Dal) */}
-          <div>
-            <label className="block text-[10px] text-slate-400 font-medium mb-1 flex items-center justify-between">
+          <div className="min-w-0">
+            <label className="flex items-center justify-between min-h-[18px] text-[10px] text-slate-400 font-medium mb-1">
               <span>{t?.dateFromLabel || 'Dal'}</span>
               {startDate && (
                 <span className="text-indigo-400 font-mono font-bold text-[10px]">
@@ -254,17 +254,18 @@ export const TransactionsTab: React.FC<TransactionsTabProps> = ({
             <input
               type="date"
               value={startDate}
+              max={endDate || undefined}
               onChange={(e) => {
                 if (onStartDateChange) onStartDateChange(e.target.value);
                 onPeriodChange('CUSTOM');
               }}
-              className="w-full bg-slate-950 border border-slate-800 focus:border-indigo-500 text-xs text-white rounded-xl px-2.5 py-1.5 focus:outline-none transition"
+              className="w-full min-w-0 h-10 bg-slate-950 border border-slate-800 focus:border-indigo-500 text-xs text-white rounded-xl px-3 py-2 focus:outline-none transition [color-scheme:dark]"
             />
           </div>
 
           {/* A data (Al) */}
-          <div>
-            <label className="block text-[10px] text-slate-400 font-medium mb-1 flex items-center justify-between">
+          <div className="min-w-0">
+            <label className="flex items-center justify-between min-h-[18px] text-[10px] text-slate-400 font-medium mb-1">
               <span>{t?.dateToLabel || 'Al'}</span>
               {endDate && (
                 <span className="text-indigo-400 font-mono font-bold text-[10px]">
@@ -275,11 +276,12 @@ export const TransactionsTab: React.FC<TransactionsTabProps> = ({
             <input
               type="date"
               value={endDate}
+              min={startDate || undefined}
               onChange={(e) => {
                 if (onEndDateChange) onEndDateChange(e.target.value);
                 onPeriodChange('CUSTOM');
               }}
-              className="w-full bg-slate-950 border border-slate-800 focus:border-indigo-500 text-xs text-white rounded-xl px-2.5 py-1.5 focus:outline-none transition"
+              className="w-full min-w-0 h-10 bg-slate-950 border border-slate-800 focus:border-indigo-500 text-xs text-white rounded-xl px-3 py-2 focus:outline-none transition [color-scheme:dark]"
             />
           </div>
         </div>
@@ -370,7 +372,11 @@ export const TransactionsTab: React.FC<TransactionsTabProps> = ({
       </div>
 
       {/* Filters Selects Grid */}
-      <div className="grid grid-cols-2 gap-2 no-print bg-slate-900/60 p-2.5 rounded-2xl border border-slate-800/80">
+      <div
+        className={`grid grid-cols-2 ${
+          availableTags.length > 0 && onTagChange ? 'md:grid-cols-5' : 'md:grid-cols-4'
+        } gap-2 no-print bg-slate-900/60 p-2.5 md:p-3 rounded-2xl border border-slate-800/80`}
+      >
         <div>
           <label className="block text-[10px] text-slate-400 mb-0.5">{t?.periodFilterLabel || 'Periodo'}</label>
           <select
@@ -442,7 +448,7 @@ export const TransactionsTab: React.FC<TransactionsTabProps> = ({
         </div>
 
         {availableTags.length > 0 && onTagChange && (
-          <div className="col-span-2">
+          <div className="col-span-2 md:col-span-1">
             <label className="block text-[10px] text-slate-400 mb-0.5">
               {language === 'de' ? 'Tag-Filter' : language === 'en' ? 'Tag filter' : 'Filtra per #Tag'}
             </label>
@@ -465,7 +471,7 @@ export const TransactionsTab: React.FC<TransactionsTabProps> = ({
       </div>
 
       {/* List */}
-      <div className="space-y-2 pt-1">
+      <div className="pt-1">
         {transactions.length === 0 ? (
           <div className="text-center py-12 text-slate-500 print-text-dark bg-slate-900/40 rounded-3xl border border-slate-800/60">
             <Inbox className="w-8 h-8 mx-auto mb-2 opacity-40 no-print" />
@@ -473,7 +479,8 @@ export const TransactionsTab: React.FC<TransactionsTabProps> = ({
             <p className="text-[10px] text-slate-500 mt-0.5">{t?.noTransactionsFoundSub || 'Prova a modificare i filtri o premi + per aggiungerne uno.'}</p>
           </div>
         ) : (
-          transactions.map((tx) => {
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-2 md:gap-2.5">
+          {transactions.map((tx) => {
             const isExpense = tx.type === 'EXPENSE';
             const isTransfer = tx.type === 'TRANSFER';
             const catColor = getCategoryColorDetails(tx.category);
@@ -603,7 +610,8 @@ export const TransactionsTab: React.FC<TransactionsTabProps> = ({
                 </div>
               </div>
             );
-          })
+          })}
+          </div>
         )}
       </div>
     </div>

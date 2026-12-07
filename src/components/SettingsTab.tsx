@@ -741,6 +741,8 @@ INSTRUCTIONS (ENGLISH):
         <Sliders className="w-4 h-4 text-indigo-400" /> {t?.settingsTitle || 'Opzioni & Gestione Dati'}
       </h2>
 
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-4 md:gap-5 items-start">
+        <div className="space-y-4">
       {/* 1. SEZIONE CONFIGURAZIONE */}
       <div className="space-y-3">
         <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider px-1">
@@ -1182,7 +1184,9 @@ INSTRUCTIONS (ENGLISH):
           </div>
         </div>
       )}
+        </div>
 
+        <div className="space-y-4">
       {/* 2. SEZIONE ESPORTAZIONE & BACKUP */}
       <div className="space-y-1.5">
         <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider px-1">
@@ -1498,6 +1502,8 @@ INSTRUCTIONS (ENGLISH):
         className="mt-2"
         onOpenPrivacyPolicy={onOpenPrivacyPolicy}
       />
+        </div>
+      </div>
 
       {/* MODAL: Incolla Testo Backup JSON */}
       {isPasteModalOpen && (

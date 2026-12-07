@@ -1325,7 +1325,7 @@ export function buildAppIntroPdfDocument(language: Language = 'it'): {
     doc.setDrawColor(226, 232, 240);
     doc.line(margin, pageHeight - 14, pageWidth - margin, pageHeight - 14);
     doc.text(
-      '© 2026 Federico Pontedoro. All rights reserved. - MyFinance Pro · Mobile & APK Edition',
+      '(c) 2026 Federico Pontedoro - MyFinance Pro · Smartphone, Tablet & Android Edition',
       margin,
       pageHeight - 9
     );
@@ -1380,10 +1380,10 @@ export function buildAppIntroPdfDocument(language: Language = 'it'): {
   doc.setTextColor(79, 70, 229);
   doc.text(
     isDe
-      ? 'Einführung & Kurzanleitung (Web, Mobile & Android APK)'
+      ? 'Einführung & Kurzanleitung (Smartphone, Tablet & Web)'
       : isEn
-        ? 'Introduction & Quick Start Guide (Web, Mobile & Android APK)'
-        : 'Introduzione & Guida Rapida (Web, Smartphone & Android APK)',
+        ? 'Introduction & Quick Start Guide (Smartphone, Tablet & Web)'
+        : 'Introduzione & Guida Rapida (Smartphone, Tablet & Web)',
     margin + 7,
     cursorY + 18.5
   );
@@ -1393,10 +1393,10 @@ export function buildAppIntroPdfDocument(language: Language = 'it'): {
   doc.setTextColor(71, 85, 105);
   doc.text(
     isDe
-      ? 'Persönliche Finanzverwaltung · 100% Lokal & Mehrsprachig (IT / DE / EN)'
+      ? 'Persönliche Finanzverwaltung · 100% Lokal, Ohne KI & Mehrsprachig (IT/DE/EN)'
       : isEn
-        ? 'Personal Finance App · 100% Local Privacy & Multilingual (IT / DE / EN)'
-        : 'Finanza Personale · Privacy 100% Locale & Multilingua (IT / DE / EN)',
+        ? 'Personal Finance App · 100% Local, Zero AI & Multilingual (IT/DE/EN)'
+        : 'Finanza Personale · 100% Locale, Zero AI & Multilingua (IT/DE/EN)',
     margin + 7,
     cursorY + 25.5
   );
@@ -1416,10 +1416,10 @@ export function buildAppIntroPdfDocument(language: Language = 'it'): {
   doc.setFillColor(248, 250, 252);
   doc.setDrawColor(203, 213, 225);
   const welcomeText = isDe
-    ? 'MyFinance Pro ist Ihre umfassende App für persönliche Finanzen: Kontostände in mehreren Währungen, Monatsend-Prognosen, Budget-Warnungen, automatische Kategorisierungsregeln, CSV/Excel-Import und A4-PDF-Berichte. Alle Daten bleiben geschützt im lokalen Speicher Ihres Geräts und funktionieren auch komplett offline.'
+    ? 'MyFinance Pro passt sich automatisch an Smartphone und Tablet an: Kontostände in mehreren Währungen, Monatsend-Prognosen, Budget-Warnungen, automatische Regeln, lokaler CSV/Excel-Import, Saldenabgleich und A4-PDF-Berichte. Alle Daten bleiben geschützt auf Ihrem Gerät – 100% offline, ohne Cloud-Server und ohne KI.'
     : isEn
-      ? 'MyFinance Pro is your all-in-one personal finance companion: multi-currency net worth tracking, end-of-month cashflow forecasts, smart budget alerts, automatic keyword rules & #tags, bank CSV/Excel import, and A4 PDF reports. All your records stay privately stored on your device and work completely offline.'
-      : 'MyFinance Pro è la tua app completa per la finanza personale: patrimonio netto unificato multi-valuta, previsione di fine mese, allarmi budget, regole automatiche con #tag, importazione estratti conto CSV/Excel e report PDF A4. Tutti i dati restano salvati in sicurezza sul tuo dispositivo e funzionano anche offline.';
+      ? 'MyFinance Pro adapts automatically to smartphones and tablets: multi-currency net worth tracking, end-of-month cashflow forecasts, smart budget alerts, keyword rules & #tags, 100% local CSV/Excel import, balance reconcile, and A4 PDF reports. All records stay on your device—100% offline, zero servers, and zero AI.'
+      : 'MyFinance Pro si adatta automaticamente a smartphone e tablet: patrimonio netto multi-valuta, previsione di fine mese, allarmi budget, regole automatiche con #tag, importazione locale CSV/Excel, ricalcolo saldo e report PDF A4. Tutti i dati restano sul tuo dispositivo: 100% offline, zero server e zero AI.';
   const welcomeLines = doc.splitTextToSize(welcomeText, contentWidth - 10);
   const welcomeBoxH = welcomeLines.length * 4.1 + 10;
   doc.roundedRect(margin, cursorY, contentWidth, welcomeBoxH, 2.5, 2.5, 'FD');
@@ -1474,68 +1474,68 @@ export function buildAppIntroPdfDocument(language: Language = 'it'): {
     ? [
         {
           title: 'Home (Dashboard)',
-          desc: 'Konsolidiertes Gesamtvermögen in Basiswährung, Konten-Karussell, Schnellaktionen (Neu, Umbuchung, CSV), Favoriten, Monatsend-Prognose, Budget-Warnungen und Fälligkeiten.',
+          desc: 'Adaptives Smartphone-/Tablet-Layout, Gesamtvermögen in Basiswährung, Konten-Karussell, Schnellaktionen (Neu, Umbuchung, CSV, Abgleich), Favoriten, Prognose, Warnungen und Fälligkeiten.',
         },
         {
-          title: 'Buchungen (Movimenti)',
-          desc: 'Sofortsuche und kombinierte Filter nach Zeitraum, Typ, Konto, Kategorie und #Tag. Bearbeiten, auf heute duplizieren oder gefilterten Kontoauszug als PDF drucken.',
+          title: 'Buchungen & Filter',
+          desc: 'Sofortsuche und Filter nach Zeitraum, Typ, Konto, Kategorie und #Tag. Auf Tablets als 2-Spalten-Raster, Bearbeiten, Duplizieren und gefilterter PDF-Auszug.',
         },
         {
-          title: 'Budgets & Sparziele',
-          desc: 'Monatliche Ausgabenlimits pro Kategorie mit Status-Ampel (Überschritten, Warnung, Tempo-Risiko), Tagesbudget, Sparzielen sowie Schulden & Raten.',
+          title: 'Budgets, Sparziele & Schulden',
+          desc: 'Monatliche Ausgabenlimits mit Ampel-Warnungen und Tagesbudget, Sparziele sowie Raten/Schulden im responsiven 2-Spalten-Layout auf Tablets.',
         },
         {
           title: 'Analysen & Diagramme',
-          desc: 'Vermögensverlauf über die Zeit, Ausgabenverteilung nach Kategorie, Monatsvergleich (MoM) und #Tag-Auswertung in Ihrer Basiswährung.',
+          desc: 'Vermögensverlauf, Ausgabenverteilung nach Kategorie, Monatsvergleich (MoM) und #Tag-Auswertung nebeneinander auf größeren Bildschirmen.',
         },
         {
-          title: 'Optionen & Backup',
-          desc: 'Konten, Kategorien, automatische Regeln, Wechselkurse, Passwort-/PIN-Sperre & lokaler OTP-Reset, tägliches Auto-Backup (.JSON), E-Mail-Kontoauszug sowie Android-Tools.',
+          title: 'Optionen, Zoom-Menü & Backup',
+          desc: 'Schnellmenü oben mit Live-Zoom (70%-150%), Konten, Regeln, Kurse, Passwort/PIN & lokalem OTP, täglichem Auto-Backup mit Zielwahl und PDF-Export.',
         },
       ]
     : isEn
       ? [
           {
             title: 'Home Dashboard',
-            desc: 'Unified net worth in base currency, accounts carousel, 1-tap quick actions (New, Transfer, CSV), Favorites, End-of-Month Forecast, Budget Alerts, and Upcoming Bills.',
+            desc: 'Adaptive smartphone & tablet layout, unified net worth in base currency, accounts carousel, 1-tap actions (New, Transfer, CSV, Reconcile), Forecast, Alerts, and Upcoming Bills.',
           },
           {
             title: 'Transactions',
-            desc: 'Instant search and multi-filters by period, type, account, category, and #tag. Edit, duplicate to today in 1 tap, or export filtered PDF statements.',
+            desc: 'Instant search and multi-filters by period, type, account, category, and #tag. Expands to 2-column grid on tablets, with 1-tap duplicate and filtered PDF statements.',
           },
           {
             title: 'Budgets, Goals & Debts',
-            desc: 'Category monthly budgets with status alerts (Exceeded, Warning, Pacing Risk) and daily allowance, savings jars, plus Debts & Installments.',
+            desc: 'Monthly category budgets with status alerts and daily allowance, savings jars, plus Debts & Installments arranged cleanly across phone and tablet widths.',
           },
           {
             title: 'Analytics',
-            desc: 'Interactive balance history trend, category expense breakdown, Month-over-Month diff, and #Tag summary - all converted into your base currency.',
+            desc: 'Interactive balance history trend, category expense breakdown, Month-over-Month diff, and #Tag summary displayed side-by-side on tablets in your base currency.',
           },
           {
-            title: 'Options & Backup Tools',
-            desc: 'Manage accounts, categories, keyword rules, FX rates, Password/PIN lock & local OTP recovery, daily auto-backup (.JSON), monthly PDF email statements, and Android tools.',
+            title: 'Options, Quick Menu & Backup',
+            desc: 'Top Quick Menu with 70%-150% display zoom, accounts, keyword rules, FX rates, Password/PIN & local OTP, daily auto-backup target, and PDF guides.',
           },
         ]
       : [
           {
             title: 'Home (Cruscotto)',
-            desc: 'Patrimonio netto unificato in valuta base, carosello conti, azioni rapide (Nuova, Giroconto, CSV), Spese Preferite, Previsione Fine Mese, Allarmi Budget e Scadenzario.',
+            desc: 'Layout adattivo smartphone/tablet, patrimonio unificato in valuta base, carosello conti, azioni rapide (Nuova, Giroconto, CSV, Ricalcolo), Previsione, Allarmi e Scadenze.',
           },
           {
             title: 'Movimenti',
-            desc: 'Ricerca istantanea e filtri per periodo, tipo, conto, categoria e #tag. Modifica rapida, duplica movimento ad oggi e stampa/esportazione PDF filtrata.',
+            desc: 'Ricerca istantanea e filtri per periodo, tipo, conto, categoria e #tag. Griglia a 2 colonne su tablet, duplica movimento ad oggi e stampa/PDF filtrato.',
           },
           {
             title: 'Budget, Obiettivi & Debiti',
-            desc: 'Limiti mensili per categoria con allarmi chiari e margine giornaliero residuo, salvadanai obiettivi e gestione Debiti, Rate & Crediti.',
+            desc: 'Limiti mensili per categoria con allarmi e margine giornaliero, salvadanai obiettivi e Debiti, Rate & Crediti con affiancamento automatico su tablet.',
           },
           {
             title: 'Analisi & Grafici',
-            desc: 'Andamento storico del patrimonio, ripartizione spese, confronto Mese vs Mese e riepilogo per #tag convertiti nella tua valuta base.',
+            desc: 'Andamento storico patrimonio, ripartizione spese, confronto Mese vs Mese e riepilogo #tag affiancati su schermi ampi nella tua valuta base.',
           },
           {
-            title: 'Opzioni & Backup',
-            desc: 'Gestione conti, categorie, regole automatiche, tassi di cambio, Password/PIN & OTP locale, backup/ripristino (.JSON/.CSV), estratto conto PDF e guida App Android.',
+            title: 'Opzioni, Zoom & Backup',
+            desc: 'Menu Rapido in alto con zoom 70%-150%, conti, regole, cambi, Password/PIN & OTP locale, auto-backup giornaliero con destinazione scelta e guide PDF.',
           },
         ];
 
@@ -1637,10 +1637,10 @@ export function buildAppIntroPdfDocument(language: Language = 'it'): {
   );
   drawParagraph(
     isDe
-      ? '- CSV- & Excel-Import: Importieren Sie Bankauszüge (.csv, .xlsx) mit automatischer Spaltenerkennung, Duplikat-Prüfung und sofortiger Regelanwendung.'
+      ? '- 100% lokaler CSV-/Excel-Import & Saldenabgleich: Bankauszüge (.csv, .xlsx) werden direkt im Arbeitsspeicher Ihres Geräts geparst (kein Server-Upload), inkl. Duplikat-Prüfung und Saldenabgleich.'
       : isEn
-        ? '- CSV / Excel Statement Import: Load bank exports (.csv, .xlsx) with smart column detection, automatic duplicate prevention, and rule matching before saving.'
-        : '- Importazione Estratti Conto CSV / Excel: carica file bancari con riconoscimento automatico delle colonne, filtro anti-duplicati intelligente e applicazione immediata delle regole.'
+        ? '- 100% Local CSV/Excel Import & Balance Reconcile: Bank statements (.csv, .xlsx) are parsed strictly in device memory (zero server uploads), with duplicate checks and instant balance reconciliation.'
+        : '- Importazione Locale CSV/Excel & Ricalcolo Saldo: gli estratti conto (.csv, .xlsx) vengono elaborati solo in memoria locale (zero invii a server), con filtro anti-duplicati e ricalcolo saldo.'
   );
   cursorY += 2;
 
@@ -1671,10 +1671,10 @@ export function buildAppIntroPdfDocument(language: Language = 'it'): {
   );
   drawParagraph(
     isDe
-      ? '- Isolierter Speicher & Offline-Schutz: Die Play-Store-App (Capacitor) sichert alle Konten unabhängig von Chrome. Nutzen Sie Passwort-/PIN-Schutz mit lokalem OTP-Reset (100% offline) und Export/Restore (.JSON / .CSV) unter Optionen.'
+      ? '- Isolierter Speicher, Auto-Backup & Datenschutz: Die Play-Store-App (Capacitor) trennt Daten von Chrome. Nutzen Sie Passwort/PIN + Offline-OTP, Export/Restore (.JSON/.CSV) mit wählbarem Zielordner und vollständige DSGVO-Transparenz (keine KI, kein Tracking).'
       : isEn
-        ? '- Isolated Storage & Offline Security: The Play Store app (Capacitor) isolates all accounts from Chrome. Protect access with Password/PIN + offline local OTP reset, and export or restore .JSON/.CSV backups inside Options.'
-        : '- Memoria Isolata & Sicurezza Offline: l\'app Play Store (Capacitor) protegge i conti separatamente da Chrome. Usa Password/PIN con recupero OTP locale offline ed esporta/ripristina backup .JSON/.CSV dentro Opzioni.'
+        ? '- Isolated Storage, Auto-Backup & Privacy: The Play Store app (Capacitor) keeps data isolated from Chrome. Protect access with Password/PIN + offline OTP, choose your Daily Auto-Backup target, and enjoy full GDPR transparency (zero AI, zero tracking).'
+        : '- Memoria Isolata, Auto-Backup & Privacy: l\'app Play Store (Capacitor) separa i dati da Chrome. Usa Password/PIN + OTP offline, scegli la destinazione dell\'Auto-Backup giornaliero e verifica l\'informativa GDPR (zero AI, zero tracciamento).'
   );
   cursorY += 3;
 
@@ -1682,22 +1682,22 @@ export function buildAppIntroPdfDocument(language: Language = 'it'): {
   const checklistItems = isDe
     ? [
         '1. Konto-Währungen und Basiswährung unter Einstellungen -> Wechselkurse festlegen.',
-        '2. 2-3 Monatsbudgets und häufige Schlüsselwort-Regeln (#Tags) anlegen.',
-        '3. Wiederkehrende Fixkosten im Fälligkeitsplaner (Scadenzario) eintragen.',
-        '4. Tägliches Auto-Backup und monatlichen PDF-Kontoauszug aktivieren.',
+        '2. Schriftgröße/Zoom (70%-150%) bequem im Schnellmenü (3 Punkte) für Handy oder Tablet anpassen.',
+        '3. Wiederkehrende Fixkosten und 2-3 Monatsbudgets mit #Tag-Regeln hinterlegen.',
+        '4. Tägliches Auto-Backup (Zielordner) und monatlichen PDF-Kontoauszug aktivieren.',
       ]
     : isEn
       ? [
           '1. Set your account currencies and preferred Base Currency in Settings.',
-          '2. Configure 2-3 monthly category budgets and your top keyword #tag rules.',
-          '3. Add fixed recurring bills & income in the Recurring Scheduler.',
-          '4. Enable Daily Auto-Backup and Monthly PDF Email Statements.',
+          '2. Adjust interface zoom (70%-150%) from the top Quick Menu (3 dots) for phone or tablet.',
+          '3. Add recurring bills & 2-3 monthly budgets with keyword #tag rules.',
+          '4. Enable Daily Auto-Backup (target folder) and Monthly PDF Email Statements.',
         ]
       : [
           '1. Verifica le valute dei conti e scegli la Valuta Base nelle Impostazioni.',
-          '2. Imposta 2-3 budget mensili e crea le regole automatiche con i tuoi #tag.',
-          '3. Inserisci stipendi, affitti e abbonamenti nello Scadenzario ricorrenti.',
-          '4. Attiva il Backup Automatico e l\'Estratto Conto Mensile in PDF.',
+          '2. Regola lo zoom (70%-150%) dal Menu Rapido (3 puntini) per adattare la vista a smartphone o tablet.',
+          '3. Inserisci ricorrenze fisse e 2-3 budget mensili con regole automatiche #tag.',
+          '4. Attiva il Backup Automatico giornaliero (con cartella scelta) e l\'Estratto Conto PDF.',
         ];
 
   const boxH = checklistItems.length * 5.2 + 12;

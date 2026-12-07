@@ -148,7 +148,7 @@ export const BudgetsGoalsTab: React.FC<BudgetsGoalsTabProps> = ({
   return (
     <div className="space-y-5">
       {/* Segmented View Switcher: Budgets & Goals vs Debts, Installments & Credits */}
-      <div className="grid grid-cols-2 gap-1 bg-slate-900 p-1 rounded-2xl border border-slate-800 text-xs font-semibold">
+      <div className="grid grid-cols-2 gap-1 bg-slate-900 p-1 rounded-2xl border border-slate-800 text-xs font-semibold md:max-w-md">
         <button
           type="button"
           onClick={() => setSubTab('budgets')}
@@ -212,7 +212,7 @@ export const BudgetsGoalsTab: React.FC<BudgetsGoalsTabProps> = ({
           language={language}
         />
       ) : (
-        <>
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-5 md:gap-6 items-start">
       {/* SECTION 1: Monthly Budgets */}
       <div className="space-y-3">
         <div className="flex items-center justify-between">
@@ -382,7 +382,7 @@ export const BudgetsGoalsTab: React.FC<BudgetsGoalsTabProps> = ({
       </div>
 
       {/* SECTION 2: Savings Goals */}
-      <div className="space-y-3 pt-4 border-t border-slate-800/80">
+      <div className="space-y-3 pt-4 border-t border-slate-800/80 md:pt-0 md:border-t-0">
         <div className="flex items-center justify-between">
           <h2 className="text-base font-bold text-white flex items-center gap-2">
             <Trophy className="w-4 h-4 text-emerald-400" /> {t?.savingsGoalsTitle || 'Obiettivi di Risparmio'}
@@ -490,7 +490,7 @@ export const BudgetsGoalsTab: React.FC<BudgetsGoalsTabProps> = ({
           </div>
         )}
       </div>
-        </>
+        </div>
       )}
 
       {/* IN-APP DEPOSIT MODAL (No native browser prompt() — APK/WebView safe) */}

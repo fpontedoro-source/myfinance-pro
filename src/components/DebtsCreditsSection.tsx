@@ -216,7 +216,7 @@ export const DebtsCreditsSection: React.FC<DebtsCreditsSectionProps> = ({
       )}
 
       {/* Filter Tabs */}
-      <div className="grid grid-cols-4 gap-1 bg-slate-950 p-1 rounded-2xl border border-slate-800 text-[11px] font-semibold">
+      <div className="grid grid-cols-4 gap-1 bg-slate-950 p-1 rounded-2xl border border-slate-800 text-[11px] font-semibold md:max-w-md">
         {(
           [
             {
@@ -272,7 +272,7 @@ export const DebtsCreditsSection: React.FC<DebtsCreditsSectionProps> = ({
           </p>
         </div>
       ) : (
-        <div className="space-y-2.5">
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-2.5 md:gap-3 items-start">
           {filteredItems.map((entry) => {
             const isCredit = entry.direction === 'CREDIT';
             const isSettled =

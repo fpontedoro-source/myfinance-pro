@@ -90,7 +90,7 @@ export const MetricsBanner: React.FC<MetricsBannerProps> = ({
         )}
       </div>
 
-      <div className="text-3xl font-black tracking-tight tabular-nums text-white print-text-dark my-1">
+      <div className="text-3xl md:text-4xl font-black tracking-tight tabular-nums text-white print-text-dark my-1">
         {formatCurrency(totalBalance, true, effectiveCurrency)}
       </div>
 
@@ -155,7 +155,7 @@ export const MetricsBanner: React.FC<MetricsBannerProps> = ({
       </div>
 
       {/* Key Metrics Grid */}
-      <div className="grid grid-cols-2 gap-2.5 mt-4 pt-3 border-t border-slate-800/80">
+      <div className="grid grid-cols-2 md:grid-cols-4 gap-2.5 md:gap-3 mt-4 pt-3 border-t border-slate-800/80">
         <div className="bg-emerald-500/10 border border-emerald-500/20 rounded-2xl p-2.5">
           <div className="text-[10px] text-emerald-400 font-semibold flex items-center gap-1 mb-0.5">
             <ArrowDownLeft className="w-3 h-3" /> {t?.incomeWord || 'Entrate'}

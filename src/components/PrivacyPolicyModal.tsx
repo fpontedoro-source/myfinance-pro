@@ -111,10 +111,10 @@ export const PrivacyPolicyModal: React.FC<PrivacyPolicyModalProps> = ({
       doc.setTextColor(71, 85, 105);
       doc.text(
         isDe
-          ? 'Entwickler: Federico Pontedoro (fpontedoro@gmail.com) | Stand: 03.12.2026'
+          ? 'Entwickler: Federico Pontedoro (fpontedoro@gmail.com) | Stand: 04.12.2026'
           : isEn
-            ? 'Developer: Federico Pontedoro (fpontedoro@gmail.com) | Updated: Dec 3, 2026'
-            : 'Titolare: Federico Pontedoro (fpontedoro@gmail.com) | Aggiornato: 03/12/2026',
+            ? 'Developer: Federico Pontedoro (fpontedoro@gmail.com) | Updated: Dec 4, 2026'
+            : 'Titolare: Federico Pontedoro (fpontedoro@gmail.com) | Aggiornato: 04/12/2026',
         margin + 7,
         y + 18
       );
@@ -122,28 +122,28 @@ export const PrivacyPolicyModal: React.FC<PrivacyPolicyModalProps> = ({
 
       const pdfBlocks = isDe
         ? [
-            ['1. Verantwortlicher & Kontakt', 'MyFinance Pro wird von Federico Pontedoro entwickelt. Kontakt: fpontedoro@gmail.com.'],
-            ['2. 100% Lokale Speicherung (Isoliert von Chrome)', 'Alle Konten, Buchungen, Budgets, Ziele, Dauerbuchungen, Schulden und Ihr Profil bleiben lokal auf Ihrem Geraet (LocalStorage, IndexedDB und private Capacitor Android Sandbox Directory.Data) - voellig getrennt vom Chrome-Verlauf. Passwort-Hash (SHA-256 mit Salt) und lokaler OTP-Reset; keine biometrischen/Fingerabdruck-Daten.'],
-            ['3. Optionale Online-Funktionen (Nur auf Klick)', 'Wechselkurse: Anonymer Leseabruf oeffentlicher Kurse (EZB / Frankfurter & ExchangeRate-API) ohne personenbezogene Daten. E-Mail/Reset nutzt Ihre lokale E-Mail-App (mailto:) oder einen selbst konfigurierten Webhook.'],
+            ['1. Verantwortlicher & Kontakt', 'MyFinance Pro (Smartphone, Tablet & Web) wird von Federico Pontedoro entwickelt. Kontakt: fpontedoro@gmail.com.'],
+            ['2. 100% Lokale Speicherung (Isoliert von Chrome)', 'Alle Konten, Buchungen, Budgets, Ziele, Dauerbuchungen, Schulden/Forderungen, CSV/Excel-Importe (100% lokal im Speicher verarbeitet), Anzeige-Einstellungen (Sprache, Zoom 70-150%) sowie Ihr optionales Profil bleiben lokal auf Ihrem Geraet (LocalStorage, IndexedDB und private Android Sandbox Directory.Data) - voellig getrennt vom Chrome-Verlauf. Passwort-Hash (SHA-256 mit Salt) und lokaler OTP-Reset; keine biometrischen Daten.'],
+            ['3. Optionale Online-Funktionen (Nur auf Klick)', 'Wechselkurse: Anonymer Leseabruf oeffentlicher Kurse (EZB / Frankfurter & ExchangeRate-API) ohne personenbezogene Daten. E-Mail/Reset nutzt Ihre lokale E-Mail-App (mailto:) oder einen selbst konfigurierten Webhook. Taegliche Auto-Backups werden lokal oder in Ihren manuell gewaehlten Zielordner exportiert.'],
             ['4. Geraeteberechtigungen', 'Dateizugriff nur beim Import/Export (.JSON, .CSV, .XLSX, .PDF) und optionale lokale Benachrichtigungen. Keine Kamera-, Standort-, Kontakt- oder Biometrie-Zugriffe.'],
-            ['5. Keine Werbung, kein Tracking & Finanzhinweis', 'Keine Werbung, keine Tracker, kein Datenverkauf. Reines persoenliches Budget-Werkzeug ohne Kreditvergabe oder Anlageberatung.'],
+            ['5. Keine Werbung, kein Tracking, keine KI & Finanzhinweis', 'Keine Werbung, keine Tracker, keine KI-Profilbildung, kein Datenverkauf. Reines persoenliches Budget-Werkzeug ohne Kreditvergabe oder Anlageberatung.'],
             ['6. Ihre 6 DSGVO-Rechte (Art. 15-21)', 'Auskunft, Berichtigung, Loeschung, Einschraenkung, Datenuebertragbarkeit (.JSON/.CSV/.PDF) und Widerspruch (fpontedoro@gmail.com).'],
           ]
         : isEn
           ? [
-              ['1. Developer & Contact', 'MyFinance Pro is developed by Federico Pontedoro. Contact: fpontedoro@gmail.com.'],
-              ['2. 100% Local Storage (Isolated from Chrome)', 'All accounts, transactions, budgets, goals, schedules, debts, and optional local profile remain exclusively on your device (LocalStorage, IndexedDB, and private Capacitor Android sandbox Directory.Data), completely separate from Chrome browsing history. Unlock password is stored as a salted SHA-256 hash with local OTP reset; no biometric/fingerprint data is collected.'],
-              ['3. Optional Online Features (User-Initiated Only)', 'FX Rates: Anonymous read-only lookup of public rates (ECB / Frankfurter & ExchangeRate-API) with zero personal data transmitted. Email/Recovery uses your local email client (mailto:) or an optional user-configured webhook.'],
+              ['1. Developer & Contact', 'MyFinance Pro (Smartphone, Tablet & Web) is developed by Federico Pontedoro. Contact: fpontedoro@gmail.com.'],
+              ['2. 100% Local Storage (Isolated from Chrome)', 'All accounts, transactions, budgets, goals, schedules, debts/credits, CSV/Excel bank imports (parsed 100% locally in-memory), UI preferences (language, zoom 70-150%), and optional local profile remain exclusively on your device (LocalStorage, IndexedDB, and private Capacitor Android sandbox Directory.Data), completely separate from Chrome browsing history. Unlock password uses a salted SHA-256 hash with local OTP reset; no biometric/fingerprint data is collected.'],
+              ['3. Optional Online Features (User-Initiated Only)', 'FX Rates: Anonymous read-only lookup of public rates (ECB / Frankfurter & ExchangeRate-API) with zero personal data transmitted. Email/Recovery uses your local email client (mailto:) or an optional user-configured webhook. Auto-backups export strictly locally or to a user-selected share target.'],
               ['4. Device Permissions', 'File storage access is used only when importing/exporting (.JSON, .CSV, .XLSX, .PDF) alongside optional local notifications. No camera, GPS, contacts, or biometric permissions are requested.'],
-              ['5. No Ads, No Tracking & Finance Disclosure', 'Zero ads, zero tracking SDKs, zero data selling. Purely a personal budgeting utility with no loans or regulated financial advice.'],
+              ['5. No Ads, No Tracking, No AI & Finance Disclosure', 'Zero ads, zero tracking SDKs, zero AI profiling, zero data selling. Purely a personal budgeting utility with no loans or regulated financial advice.'],
               ['6. Your 6 GDPR Rights (Art. 15-21)', 'Right of access, rectification, erasure, restriction, portability (.JSON/.CSV/.PDF), and objection (fpontedoro@gmail.com).'],
             ]
           : [
-              ['1. Titolare & Contatti', 'MyFinance Pro e sviluppata da Federico Pontedoro. Contatto privacy: fpontedoro@gmail.com.'],
-              ['2. Archiviazione 100% Locale (Isolata da Chrome)', 'Conti, movimenti, categorie, budget, obiettivi, scadenze, debiti/crediti e profilo restano esclusivamente sul dispositivo (LocalStorage, IndexedDB e memoria privata nativa Android Directory.Data), separati da Google Chrome: cancellare la cronologia del browser non elimina i dati dell\'app. La password e salvata come hash SHA-256 con salt casuale e recupero OTP locale (nessun dato biometrico/impronta digitale richiesto o salvato).'],
-              ['3. Servizi Online Facoltativi (Solo su Tua Azione)', 'Tassi di Cambio: richiesta anonima di sola lettura alle API pubbliche (BCE / Frankfurter e ExchangeRate-API) senza dati personali. Email/Estratto conto usa la tua app email (mailto:) o un webhook configurato dall\'utente.'],
+              ['1. Titolare & Contatti', 'MyFinance Pro (Smartphone, Tablet e Web) e sviluppata da Federico Pontedoro. Contatto privacy: fpontedoro@gmail.com.'],
+              ['2. Archiviazione 100% Locale (Isolata da Chrome)', 'Conti, movimenti, categorie, budget, obiettivi, scadenze, debiti/crediti, importazioni CSV/Excel (elaborate al 100% in locale sul dispositivo), preferenze schermo (lingua, zoom 70-150%) e profilo restano esclusivamente sul dispositivo (LocalStorage, IndexedDB e memoria privata nativa Android Directory.Data), separati da Google Chrome: cancellare la cronologia del browser non elimina i dati dell\'app. Password salvata come hash SHA-256 con salt casuale e recupero OTP locale (nessun dato biometrico).'],
+              ['3. Servizi Online Facoltativi (Solo su Tua Azione)', 'Tassi di Cambio: richiesta anonima di sola lettura alle API pubbliche (BCE / Frankfurter e ExchangeRate-API) senza dati personali. Email/Estratto conto usa la tua app email (mailto:) o un webhook configurato dall\'utente. I backup automatici salvano in locale o verso la destinazione da te scelta.'],
               ['4. Permessi Dispositivo', 'Accesso ai file solo quando scegli di importare/esportare (.JSON, .CSV, .XLSX, .PDF) e notifiche locali facoltative. Nessun accesso a fotocamera, posizione GPS, contatti o impronta digitale.'],
-              ['5. Zero Pubblicita, Tracker e Nota Finanziaria', 'Nessun banner pubblicitario, nessun tracker, nessuna vendita dati. Strumento personale di gestione budget: non eroga prestiti ne consulenza finanziaria.'],
+              ['5. Zero Pubblicita, Tracker, AI e Nota Finanziaria', 'Nessun banner pubblicitario, nessun tracker, nessuna profilazione AI, nessuna vendita dati. Strumento personale di gestione budget: non eroga prestiti ne consulenza finanziaria.'],
               ['6. I 6 Diritti GDPR (Art. 15-21)', 'Accesso, rettifica, cancellazione/oblio, limitazione, portabilita (.JSON/.CSV/.PDF) e opposizione (fpontedoro@gmail.com).'],
             ];
 
@@ -186,21 +186,21 @@ export const PrivacyPolicyModal: React.FC<PrivacyPolicyModalProps> = ({
     const sectionsHtml = isDe
       ? `
         <div class="policy-meta">
-          <strong>Verantwortlicher / Entwickler:</strong> Federico Pontedoro (<a href="mailto:fpontedoro@gmail.com">fpontedoro@gmail.com</a>) · <strong>Stand:</strong> 03.12.2026
+          <strong>Verantwortlicher / Entwickler:</strong> Federico Pontedoro (<a href="mailto:fpontedoro@gmail.com">fpontedoro@gmail.com</a>) · <strong>Stand:</strong> 04.12.2026
         </div>
         <div class="policy-section">
           <h2>1. Verantwortlicher &amp; Kontakt</h2>
-          <p>MyFinance Pro wird von Federico Pontedoro entwickelt. Für Datenschutzfragen wenden Sie sich jederzeit an <a href="mailto:fpontedoro@gmail.com">fpontedoro@gmail.com</a>.</p>
+          <p>MyFinance Pro (optimiert für Smartphone, Tablet &amp; Web) wird von Federico Pontedoro entwickelt. Für Datenschutzfragen wenden Sie sich jederzeit an <a href="mailto:fpontedoro@gmail.com">fpontedoro@gmail.com</a>.</p>
         </div>
         <div class="policy-section">
           <h2>2. 100% Lokale Datenspeicherung (Isoliert von Chrome)</h2>
-          <p>Alle Konten, Buchungen, Kategorien, Budgets, Sparziele, Dauerbuchungen, Schulden/Forderungen sowie Ihr optionales lokales Profil werden ausschließlich lokal im Gerätespeicher (LocalStorage, IndexedDB und in der nativen Android-App zusätzlich geschützt in der internen App-Sandbox) gespeichert — vollständig getrennt vom Chrome-Verlauf. Ihr Passwort wird nur als gesalzener SHA-256-Hash abgelegt; der optionale OTP-Reset erfolgt rein lokal ohne biometrische/Fingerabdruck-Daten.</p>
+          <p>Alle Konten, Buchungen, Kategorien, Budgets, Sparziele, Dauerbuchungen, Schulden/Forderungen, Anzeige-Einstellungen (Sprache, Seiten-Zoom 70%–150%) sowie Ihr optionales lokales Profil werden ausschließlich lokal im Gerätespeicher (LocalStorage, IndexedDB und in der nativen Android-App zusätzlich geschützt in der internen App-Sandbox) gespeichert — vollständig getrennt vom Chrome-Verlauf. Bankauszüge (.CSV / .XLSX) werden zu 100% lokal verarbeitet, ohne Server-Upload. Ihr Passwort wird nur als gesalzener SHA-256-Hash abgelegt; der optionale OTP-Reset erfolgt rein lokal ohne biometrische/Fingerabdruck-Daten.</p>
         </div>
         <div class="policy-section">
           <h2>3. Optionale Online-Funktionen (Nur auf Klick)</h2>
           <ul>
             <li><strong>Wechselkurse:</strong> Anonyme Leseabfrage öffentlicher Referenzkurse (EZB / Frankfurter &amp; ExchangeRate-API) ohne personenbezogene Daten.</li>
-            <li><strong>E-Mail / Wiederherstellung:</strong> Nutzt Ihre lokale E-Mail-App (mailto:) oder einen selbst hinterlegten Webhook.</li>
+            <li><strong>E-Mail / Auto-Backup:</strong> Nutzt Ihre lokale E-Mail-App (mailto:), einen selbst hinterlegten Webhook oder den nativen System-Teilen-Dialog für manuell gewählte Backup-Ordner.</li>
           </ul>
         </div>
         <div class="policy-section">
@@ -208,15 +208,15 @@ export const PrivacyPolicyModal: React.FC<PrivacyPolicyModalProps> = ({
           <p>Dateizugriff und lokale Benachrichtigungen werden ausschließlich genutzt, wenn Sie CSV/Excel/JSON/PDF importieren/exportieren oder Zahlungserinnerungen aktivieren. Keine Kamera-, Standort-, Kontakt- oder Biometrie-Berechtigungen.</p>
         </div>
         <div class="policy-section">
-          <h2>5. Keine Werbung, kein Tracking &amp; Finanzhinweis</h2>
-          <p>Keine Werbebanner, keine Drittanbieter-Tracker, kein Datenverkauf. MyFinance Pro ist ein reines persönliches Budget-Werkzeug und bietet keine Kredite oder regulierte Finanzberatung an.</p>
+          <h2>5. Keine Werbung, kein Tracking, keine KI &amp; Finanzhinweis</h2>
+          <p>Keine Werbebanner, keine Drittanbieter-Tracker, keine KI-Profilbildung, kein Datenverkauf. MyFinance Pro ist ein reines persönliches Budget-Werkzeug und bietet keine Kredite oder regulierte Finanzberatung an.</p>
         </div>
         <div class="policy-section">
           <h2>6. Ihre 6 DSGVO-Rechte &amp; Datenlöschung</h2>
           <p>Gemäß DSGVO behalten Sie die volle Kontrolle über Ihre lokal gespeicherten Daten. Sie haben folgende 6 Rechte:</p>
           <ul>
             <li><strong>1. Auskunftsrecht (Art. 15):</strong> Alle gespeicherten Konten, Buchungen und Profildaten jederzeit direkt in der App einsehen.</li>
-            <li><strong>2. Recht auf Berichtigung (Art. 16):</strong> Jede Buchung, Kategorie oder Profilangabe direkt bearbeiten.</li>
+            <li><strong>2. Recht auf Berichtigung (Art. 16):</strong> Jede Buchung, Kategorie oder Profilangabe direkt bearbeiten (inkl. Saldenabgleich).</li>
             <li><strong>3. Recht auf Löschung (Art. 17):</strong> Einzelne Einträge oder sämtliche App-Daten unwiderruflich über die Geräteeinstellungen bzw. Deinstallation löschen.</li>
             <li><strong>4. Recht auf Einschränkung (Art. 18):</strong> Online-Abrufe (z. B. Wechselkurse) oder Erinnerungen jederzeit deaktiviert lassen; die App läuft 100% offline.</li>
             <li><strong>5. Recht auf Datenübertragbarkeit (Art. 20):</strong> Vollständigen Datenexport jederzeit als <strong>.JSON, .CSV oder .PDF</strong> durchführen.</li>
@@ -227,21 +227,21 @@ export const PrivacyPolicyModal: React.FC<PrivacyPolicyModalProps> = ({
       : isEn
         ? `
         <div class="policy-meta">
-          <strong>Developer / Data Controller:</strong> Federico Pontedoro (<a href="mailto:fpontedoro@gmail.com">fpontedoro@gmail.com</a>) · <strong>Updated:</strong> Dec 3, 2026
+          <strong>Developer / Data Controller:</strong> Federico Pontedoro (<a href="mailto:fpontedoro@gmail.com">fpontedoro@gmail.com</a>) · <strong>Updated:</strong> Dec 4, 2026
         </div>
         <div class="policy-section">
           <h2>1. Developer &amp; Contact</h2>
-          <p>MyFinance Pro is developed by Federico Pontedoro. For any privacy inquiry, contact <a href="mailto:fpontedoro@gmail.com">fpontedoro@gmail.com</a>.</p>
+          <p>MyFinance Pro (adaptive for Smartphone, Tablet &amp; Web) is developed by Federico Pontedoro. For any privacy inquiry, contact <a href="mailto:fpontedoro@gmail.com">fpontedoro@gmail.com</a>.</p>
         </div>
         <div class="policy-section">
           <h2>2. 100% Local Device Storage (Isolated from Chrome)</h2>
-          <p>All accounts, transactions, categories, budgets, goals, recurring schedules, debts/credits, and your optional local profile stay exclusively inside your device storage (LocalStorage, IndexedDB, and the private Android app sandbox in the native Play Store app), completely isolated from Chrome browsing history. Your unlock password is stored solely as a salted SHA-256 hash with local OTP recovery (zero biometric or fingerprint data is collected).</p>
+          <p>All accounts, transactions, categories, budgets, goals, recurring schedules, debts/credits, display preferences (language, page zoom 70%–150%), and your optional local profile stay exclusively inside your device storage (LocalStorage, IndexedDB, and the private Android app sandbox in the native Play Store app), completely isolated from Chrome browsing history. CSV/Excel bank statement files are parsed 100% locally in-memory without any server upload. Your unlock password is stored solely as a salted SHA-256 hash with local OTP recovery (zero biometric or fingerprint data is collected).</p>
         </div>
         <div class="policy-section">
           <h2>3. Optional Online Features (User-Initiated Only)</h2>
           <ul>
             <li><strong>FX Rates:</strong> Anonymous read-only lookup of public ECB / Frankfurter &amp; ExchangeRate-API exchange rates with zero personal data transmitted.</li>
-            <li><strong>Email / Recovery:</strong> Uses your local device email app (mailto:) or a user-configured webhook.</li>
+            <li><strong>Email / Auto-Backup:</strong> Uses your local device email app (mailto:), a user-configured webhook, or the system share sheet to save backups only where you choose.</li>
           </ul>
         </div>
         <div class="policy-section">
@@ -249,15 +249,15 @@ export const PrivacyPolicyModal: React.FC<PrivacyPolicyModalProps> = ({
           <p>File picker/share and local notifications are accessed only when you choose to import/export CSV, Excel, JSON, or PDF files or enable reminders. No camera, GPS location, contacts, or biometric permissions are used.</p>
         </div>
         <div class="policy-section">
-          <h2>5. No Ads, No Tracking &amp; Finance Disclosure</h2>
-          <p>No advertisements, no third-party tracking SDKs, and no data selling. MyFinance Pro is purely a personal expense tracker and does not provide loans or regulated financial advice.</p>
+          <h2>5. No Ads, No Tracking, No AI &amp; Finance Disclosure</h2>
+          <p>No advertisements, no third-party tracking SDKs, no AI data collection, and no data selling. MyFinance Pro is purely a personal expense tracker and does not provide loans or regulated financial advice.</p>
         </div>
         <div class="policy-section">
           <h2>6. Your 6 GDPR Rights &amp; Data Deletion</h2>
           <p>Under the GDPR, you retain full ownership of your locally stored records. Your 6 rights include:</p>
           <ul>
             <li><strong>1. Right of Access (Art. 15):</strong> Inspect all stored accounts, transactions, and profile info directly inside the app anytime.</li>
-            <li><strong>2. Right to Rectification (Art. 16):</strong> Edit or correct any transaction, account, category, or profile entry directly.</li>
+            <li><strong>2. Right to Rectification (Art. 16):</strong> Edit or correct any transaction, account, category, or balance entry directly.</li>
             <li><strong>3. Right to Erasure (Art. 17):</strong> Delete individual entries or permanently wipe all data by clearing app storage or uninstalling.</li>
             <li><strong>4. Right to Restriction (Art. 18):</strong> Keep optional online FX lookups or notifications disabled; the app works 100% offline.</li>
             <li><strong>5. Right to Data Portability (Art. 20):</strong> Export all your data anytime in <strong>.JSON, .CSV, or .PDF</strong> format.</li>
@@ -267,21 +267,21 @@ export const PrivacyPolicyModal: React.FC<PrivacyPolicyModalProps> = ({
       `
         : `
         <div class="policy-meta">
-          <strong>Titolare / Sviluppatore:</strong> Federico Pontedoro (<a href="mailto:fpontedoro@gmail.com">fpontedoro@gmail.com</a>) · <strong>Aggiornato:</strong> 03/12/2026
+          <strong>Titolare / Sviluppatore:</strong> Federico Pontedoro (<a href="mailto:fpontedoro@gmail.com">fpontedoro@gmail.com</a>) · <strong>Aggiornato:</strong> 04/12/2026
         </div>
         <div class="policy-section">
           <h2>1. Titolare &amp; Contatti</h2>
-          <p>Sviluppatore e Titolare del trattamento: Federico Pontedoro. Per qualsiasi richiesta sulla privacy scrivi a <a href="mailto:fpontedoro@gmail.com">fpontedoro@gmail.com</a>.</p>
+          <p>Sviluppatore e Titolare del trattamento: Federico Pontedoro (MyFinance Pro per Smartphone, Tablet e Web). Per qualsiasi richiesta sulla privacy scrivi a <a href="mailto:fpontedoro@gmail.com">fpontedoro@gmail.com</a>.</p>
         </div>
         <div class="policy-section">
           <h2>2. Archiviazione 100% Locale sul Dispositivo (Isolata da Chrome)</h2>
-          <p>Tutti i conti, movimenti, categorie, budget, obiettivi, scadenze, debiti/crediti e il profilo locale (Nome, Cognome, Email) restano esclusivamente nella memoria privata del tuo dispositivo (LocalStorage, IndexedDB e sandbox interna nativa Android, separata da Google Chrome: cancellare la cronologia di Chrome non elimina i dati dell'app). La password è salvata solo come hash crittografico SHA-256 con salt casuale e codice di recupero OTP locale; nessun dato biometrico o impronta digitale viene raccolto.</p>
+          <p>Tutti i conti, movimenti, categorie, budget, obiettivi, scadenze, debiti/crediti, preferenze visive (lingua, zoom 70%–150%) e il profilo locale (Nome, Cognome, Email) restano esclusivamente nella memoria privata del tuo dispositivo (LocalStorage, IndexedDB e sandbox interna nativa Android, separata da Google Chrome: cancellare la cronologia di Chrome non elimina i dati dell'app). I file bancari CSV/Excel vengono letti al 100% in locale senza invio a server esterni. La password è salvata solo come hash crittografico SHA-256 con salt casuale e codice di recupero OTP locale; nessun dato biometrico o impronta digitale viene raccolto.</p>
         </div>
         <div class="policy-section">
           <h2>3. Servizi Online Facoltativi (Solo su Tua Azione)</h2>
           <ul>
             <li><strong>Tassi di Cambio:</strong> Chiamata anonima di sola lettura alle API pubbliche BCE / Frankfurter ed ExchangeRate-API (nessun dato personale inviato).</li>
-            <li><strong>Email &amp; Estratto Conto:</strong> Utilizza l'app email del dispositivo (mailto:) o eventuale webhook configurato dall'utente.</li>
+            <li><strong>Email &amp; Backup Automatico:</strong> Utilizza l'app email del dispositivo (mailto:), eventuale webhook configurato dall'utente oppure la condivisione di sistema verso una cartella scelta manualmente.</li>
           </ul>
         </div>
         <div class="policy-section">
@@ -289,15 +289,15 @@ export const PrivacyPolicyModal: React.FC<PrivacyPolicyModalProps> = ({
           <p>Accesso ai file e notifiche locali sono richiesti solo quando scegli di importare/esportare CSV, Excel, JSON o PDF oppure attivare i promemoria. Nessun accesso a fotocamera, posizione GPS, contatti o lettore impronte.</p>
         </div>
         <div class="policy-section">
-          <h2>5. Zero Pubblicità, Tracker e Nota Finanziaria</h2>
-          <p>Nessun banner pubblicitario, nessun tracker di terze parti, nessuna vendita di dati. MyFinance Pro è uno strumento personale di gestione spese e budget: non eroga prestiti né consulenza finanziaria regolamentata.</p>
+          <h2>5. Zero Pubblicità, Tracker, AI e Nota Finanziaria</h2>
+          <p>Nessun banner pubblicitario, nessun tracker di terze parti, nessuna analisi AI sui dati, nessuna vendita di informazioni. MyFinance Pro è uno strumento personale di gestione spese e budget: non eroga prestiti né consulenza finanziaria regolamentata.</p>
         </div>
         <div class="policy-section">
           <h2>6. I 6 Diritti GDPR &amp; Cancellazione Totale</h2>
           <p>In conformità con il GDPR, mantieni in ogni momento il controllo esclusivo dei tuoi dati locali. Ecco i tuoi 6 diritti:</p>
           <ul>
             <li><strong>1. Diritto di Accesso (Art. 15):</strong> Visualizzare in ogni momento tutti i conti, movimenti e dati del profilo salvati sul dispositivo.</li>
-            <li><strong>2. Diritto di Rettifica (Art. 16):</strong> Modificare o correggere liberamente qualsiasi movimento, conto, categoria o dato personale.</li>
+            <li><strong>2. Diritto di Rettifica (Art. 16):</strong> Modificare o correggere liberamente qualsiasi movimento, conto, categoria, saldo o dato personale.</li>
             <li><strong>3. Diritto alla Cancellazione / Oblio (Art. 17):</strong> Eliminare singoli elementi o cancellare definitivamente tutti i dati dalle impostazioni del dispositivo o disinstallando l'app.</li>
             <li><strong>4. Diritto di Limitazione (Art. 18):</strong> Disattivare o non utilizzare funzioni online opzionali (tassi FX, promemoria); l'app opera al 100% offline.</li>
             <li><strong>5. Diritto alla Portabilità (Art. 20):</strong> Esportare tutti i propri dati in qualsiasi momento nei formati <strong>.JSON, .CSV o .PDF</strong>.</li>
@@ -316,7 +316,7 @@ export const PrivacyPolicyModal: React.FC<PrivacyPolicyModalProps> = ({
 
   return (
     <div className="fixed inset-0 bg-slate-950/85 backdrop-blur-md z-[10050] flex items-end sm:items-center justify-center p-0 sm:p-4 animate-slide-up">
-      <div className="bg-slate-900 border-t sm:border border-slate-800 rounded-t-3xl sm:rounded-3xl max-w-lg w-full p-5 shadow-2xl relative max-h-[92vh] flex flex-col">
+      <div className="bg-slate-900 border-t sm:border border-slate-800 rounded-t-3xl sm:rounded-3xl max-w-lg md:max-w-2xl w-full p-5 shadow-2xl relative max-h-[92vh] flex flex-col">
         <button
           type="button"
           onClick={onClose}
@@ -449,10 +449,10 @@ export const PrivacyPolicyModal: React.FC<PrivacyPolicyModalProps> = ({
             </div>
             <p className="text-[11px] text-slate-300 leading-relaxed">
               {isDe
-                ? 'Entwickler: Federico Pontedoro · E-Mail: fpontedoro@gmail.com · Aktualisiert: 03.12.2026.'
+                ? 'Entwickler: Federico Pontedoro · E-Mail: fpontedoro@gmail.com · Stand: 04.12.2026 (Smartphone, Tablet & Web).'
                 : isEn
-                  ? 'Developer: Federico Pontedoro · Email: fpontedoro@gmail.com · Last updated: Dec 3, 2026.'
-                  : 'Sviluppatore e Titolare: Federico Pontedoro · Email: fpontedoro@gmail.com · Aggiornato: 03/12/2026.'}
+                  ? 'Developer: Federico Pontedoro · Email: fpontedoro@gmail.com · Updated: Dec 4, 2026 (Smartphone, Tablet & Web).'
+                  : 'Sviluppatore e Titolare: Federico Pontedoro · Email: fpontedoro@gmail.com · Aggiornato: 04/12/2026 (Smartphone, Tablet & Web).'}
             </p>
           </div>
 
@@ -470,10 +470,10 @@ export const PrivacyPolicyModal: React.FC<PrivacyPolicyModalProps> = ({
             </div>
             <p className="text-[11px] text-slate-300 leading-relaxed">
               {isDe
-                ? 'Konten, Buchungen, Kategorien, Budgets, Sparziele, Dauerbuchungen, Debit/Kredit-Einträge und Ihr optionales lokales Profil bleiben ausschließlich in LocalStorage, IndexedDB und der nativen Android-App-Sandbox (Directory.Data) – völlig getrennt vom Chrome-Verlauf. Passwort-Hash (SHA-256 mit Salt) & lokaler OTP-Reset; keine biometrischen Daten.'
+                ? 'Konten, Buchungen, Kategorien, Budgets, Sparziele, Dauerbuchungen, Schulden/Forderungen, CSV/Excel-Importe (100% lokal im Speicher verarbeitet), Anzeige-Einstellungen (Sprache, Zoom 70–150%) und Ihr optionales Profil bleiben ausschließlich in LocalStorage, IndexedDB und der nativen Android-Sandbox (Directory.Data) – völlig getrennt vom Chrome-Verlauf. Passwort-Hash (SHA-256 mit Salt) & lokaler OTP-Reset; keine biometrischen Daten.'
                 : isEn
-                  ? 'All accounts, transactions, categories, budgets, goals, recurring schedules, debts/credits, and your optional local profile stay exclusively inside your device storage (LocalStorage, IndexedDB, and the private native Android Directory.Data sandbox), isolated from Chrome browsing history. Unlock password is stored as a salted SHA-256 hash with local OTP recovery; no biometric data collected.'
-                  : 'Tutti i conti, movimenti, categorie, budget, obiettivi, scadenze, debiti/crediti e il profilo locale restano esclusivamente nella memoria privata del tuo dispositivo (LocalStorage, IndexedDB e sandbox interna Android Directory.Data), completamente isolata da Chrome. La password è salvata come hash SHA-256 con salt casuale e recupero OTP locale; nessun dato biometrico o impronta digitale viene richiesto.'}
+                  ? 'All accounts, transactions, categories, budgets, goals, recurring schedules, debts/credits, CSV/Excel imports (parsed 100% locally in-memory), UI preferences (language, zoom 70–150%), and your optional local profile stay exclusively inside your device storage (LocalStorage, IndexedDB, and the private native Android Directory.Data sandbox), isolated from Chrome browsing history. Unlock password uses a salted SHA-256 hash with local OTP recovery; no biometric data collected.'
+                  : 'Tutti i conti, movimenti, categorie, budget, obiettivi, scadenze, debiti/crediti, importazioni CSV/Excel (elaborate al 100% in locale), preferenze visive (lingua, zoom 70–150%) e il profilo locale restano esclusivamente nella memoria privata del tuo dispositivo (LocalStorage, IndexedDB e sandbox interna Android Directory.Data), completamente isolata da Chrome. La password è salvata come hash SHA-256 con salt casuale e recupero OTP locale; nessun dato biometrico o impronta digitale viene richiesto.'}
             </p>
           </div>
 
@@ -502,13 +502,13 @@ export const PrivacyPolicyModal: React.FC<PrivacyPolicyModalProps> = ({
               </li>
               <li>
                 <strong className="text-white">
-                  {isDe ? 'E-Mail / OTP:' : isEn ? 'Email / Recovery:' : 'Email & Estratto Conto:'}
+                  {isDe ? 'E-Mail / Auto-Backup:' : isEn ? 'Email / Auto-Backup:' : 'Email & Backup Automatico:'}
                 </strong>{' '}
                 {isDe
-                  ? 'Nutzt Ihre lokale E-Mail-App (mailto:), lokalen OTP-Code oder einen selbst hinterlegten Webhook.'
+                  ? 'Nutzt Ihre lokale E-Mail-App (mailto:), lokalen OTP-Code, einen selbst hinterlegten Webhook oder den nativen Teilen-Dialog für von Ihnen gewählte Backup-Ziele.'
                   : isEn
-                    ? 'Uses your local device email app (mailto:), local offline OTP recovery, or a user-configured webhook.'
-                    : 'Utilizza l\'app email del dispositivo (mailto:), codice OTP locale o eventuale webhook configurato dall\'utente.'}
+                    ? 'Uses your local device email app (mailto:), local offline OTP recovery, a user-configured webhook, or the system share sheet for user-selected backup folders.'
+                    : 'Utilizza l\'app email del dispositivo (mailto:), codice OTP locale, eventuale webhook configurato dall\'utente o il salvataggio manuale nella cartella scelta.'}
               </li>
             </ul>
           </div>
@@ -540,18 +540,18 @@ export const PrivacyPolicyModal: React.FC<PrivacyPolicyModalProps> = ({
               <Ban className="w-3.5 h-3.5 text-rose-400" />
               <span>
                 {isDe
-                  ? '5. Keine Werbung, kein Tracking, keine Kreditvergabe'
+                  ? '5. Keine Werbung, kein Tracking, keine KI & Finanzhinweis'
                   : isEn
-                    ? '5. No Ads, No Tracking & Finance Disclosure'
-                    : '5. Zero Pubblicità, Tracker e Nota Finanziaria'}
+                    ? '5. No Ads, No Tracking, No AI & Finance Disclosure'
+                    : '5. Zero Pubblicità, Tracker, AI e Nota Finanziaria'}
               </span>
             </div>
             <p className="text-[11px] text-slate-300 leading-relaxed">
               {isDe
-                ? 'Keine Werbebanner, kein Weiterverkauf von Daten. MyFinance Pro ist ein reines Budget-Werkzeug und bietet keine Kredite oder regulierte Finanzberatung an.'
+                ? 'Keine Werbebanner, keine KI-Profilbildung, kein Weiterverkauf von Daten. MyFinance Pro ist ein reines Budget-Werkzeug und bietet keine Kredite oder regulierte Finanzberatung an.'
                 : isEn
-                  ? 'No advertisements, no third-party tracking SDKs, and no data selling. MyFinance Pro is purely a personal expense tracker and does not provide loans or regulated financial advice.'
-                  : 'Nessun banner pubblicitario, nessun tracker di terze parti, nessuna vendita di dati. MyFinance Pro è uno strumento personale di gestione spese e budget: non eroga prestiti né consulenza finanziaria regolamentata.'}
+                  ? 'No advertisements, no third-party tracking SDKs, no AI data collection, and no data selling. MyFinance Pro is purely a personal expense tracker and does not provide loans or regulated financial advice.'
+                  : 'Nessun banner pubblicitario, nessun tracker di terze parti, nessuna profilazione AI, nessuna vendita di dati. MyFinance Pro è uno strumento personale di gestione spese e budget: non eroga prestiti né consulenza finanziaria regolamentata.'}
             </p>
           </div>
 
