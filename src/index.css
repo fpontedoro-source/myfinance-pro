@@ -153,10 +153,6 @@
   border: 1px solid rgba(255, 255, 255, 0.08);
 }
 
-#myfinance-print-mount {
-  display: none;
-}
-
 @media print {
   html {
     font-size: 14px !important;
@@ -170,19 +166,6 @@
     height: auto !important;
     min-height: auto !important;
     overflow: visible !important;
-  }
-
-  body.myfinance-printing-sheet > *:not(#myfinance-print-mount) {
-    display: none !important;
-  }
-
-  body.myfinance-printing-sheet #myfinance-print-mount {
-    display: block !important;
-    background: #ffffff !important;
-    color: #0f172a !important;
-    width: 100% !important;
-    margin: 0 !important;
-    padding: 0 !important;
   }
 
   .no-print, header, footer, nav, button, select, input, .fixed {

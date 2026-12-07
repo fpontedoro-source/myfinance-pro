@@ -614,17 +614,12 @@ INSTRUCTIONS (ENGLISH):
             : `Riepilogo Finanziario Consolidato: ${currentMonthData.monthName}`,
         contentHtml: html,
         language: language,
+        onFallback: () => {
+          handleGeneratePdfReport();
+        },
       });
       if (result.success) {
         onShowToast(t?.printWindowOpenedToast || 'Finestra di stampa aperta con successo!');
-      } else {
-        onShowToast(
-          isDe
-            ? 'Direktdruck auf diesem Gerät nicht verfügbar: Nutze das Druckzentrum oder PDF.'
-            : isEn
-              ? 'Direct print unavailable in this WebView: use Print Center or PDF.'
-              : 'Stampa diretta non disponibile in questa WebView: usa il Centro Stampa o Scarica PDF.'
-        );
       }
     } catch (err) {
       console.error(err);
