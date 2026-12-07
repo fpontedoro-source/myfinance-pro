@@ -308,12 +308,15 @@ export const LockScreen: React.FC<LockScreenProps> = ({
   };
 
   return (
-    <div className="fixed inset-0 z-[9999] bg-slate-950/98 backdrop-blur-2xl flex flex-col items-center justify-center p-4 overflow-y-auto select-none">
+    <div className="fixed inset-0 z-[9999] bg-slate-950/98 backdrop-blur-2xl overflow-y-auto overscroll-y-contain select-none">
       {/* Background ambient lighting */}
-      <div className="absolute top-1/4 -left-20 w-72 h-72 bg-indigo-600/15 rounded-full blur-3xl pointer-events-none" />
-      <div className="absolute bottom-1/4 -right-20 w-72 h-72 bg-cyan-500/15 rounded-full blur-3xl pointer-events-none" />
+      <div className="fixed inset-0 overflow-hidden pointer-events-none">
+        <div className="absolute top-1/4 -left-20 w-72 h-72 bg-indigo-600/15 rounded-full blur-3xl" />
+        <div className="absolute bottom-1/4 -right-20 w-72 h-72 bg-cyan-500/15 rounded-full blur-3xl" />
+      </div>
 
-      <div className="w-full max-w-sm relative z-10 flex flex-col items-center my-auto py-2">
+      <div className="min-h-full w-full flex flex-col items-center justify-center p-4 pb-10">
+      <div className="w-full max-w-sm relative z-10 flex flex-col items-center py-2">
         {/* Language Switcher Bar at Top */}
         {onLanguageChange && (
           <div className="w-full mb-4 p-1.5 rounded-2xl bg-slate-900/90 border border-slate-800 flex items-center justify-between gap-1.5 shadow-lg">
@@ -738,11 +741,17 @@ export const LockScreen: React.FC<LockScreenProps> = ({
             </button>
           </div>
         )}
+
+        <p className="mt-4 text-[10px] text-slate-500 text-center font-medium">
+          © 2026 Federico Pontedoro · MyFinance Pro
+        </p>
+      </div>
       </div>
 
       {/* Modal Recupero Password tramite Email / OTP */}
       {showRecoveryModal && (
-        <div className="fixed inset-0 z-[10000] bg-black/85 backdrop-blur-md flex items-center justify-center p-4">
+        <div className="fixed inset-0 z-[10000] bg-black/85 backdrop-blur-md overflow-y-auto p-4">
+          <div className="min-h-full w-full flex items-center justify-center py-2">
           <div className="bg-slate-900 border border-slate-800 rounded-3xl max-w-sm w-full p-5 shadow-2xl space-y-4 animate-scale-up">
             <div className="flex items-center justify-between pb-2 border-b border-slate-800">
               <div className="flex items-center gap-2">
@@ -970,6 +979,7 @@ export const LockScreen: React.FC<LockScreenProps> = ({
                 </div>
               </form>
             )}
+          </div>
           </div>
         </div>
       )}

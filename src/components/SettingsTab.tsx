@@ -1496,14 +1496,15 @@ INSTRUCTIONS (ENGLISH):
         </div>
       )}
 
+        </div>
+      </div>
+
       {/* Copyright & Branding Footer */}
       <CopyrightFooter
         variant="card"
         className="mt-2"
         onOpenPrivacyPolicy={onOpenPrivacyPolicy}
       />
-        </div>
-      </div>
 
       {/* MODAL: Incolla Testo Backup JSON */}
       {isPasteModalOpen && (

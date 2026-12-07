@@ -10,12 +10,27 @@
   html {
     font-size: 16px;
     color-scheme: dark;
+    min-height: 100%;
+    overflow-x: clip;
   }
 
   html,
   body {
     background-color: #020617;
     color: #f8fafc;
+  }
+
+  body {
+    min-height: 100dvh;
+    height: auto;
+    overflow-x: clip;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  #root {
+    min-height: 100dvh;
+    display: flex;
+    flex-direction: column;
   }
 
   input,
@@ -82,6 +97,53 @@
 
 .pt-safe {
   padding-top: max(env(safe-area-inset-top, 0px), 10px);
+}
+
+.fab-safe-bottom {
+  bottom: calc(5.75rem + env(safe-area-inset-bottom, 0px));
+}
+
+.main-safe-bottom {
+  padding-bottom: max(9rem, calc(8.5rem + env(safe-area-inset-bottom, 0px)));
+}
+
+/* Ottimizzazione smartphone in orientamento orizzontale 16:9 (altezza ridotta) */
+@media (orientation: landscape) and (max-height: 520px) {
+  .app-header-landscape {
+    padding-top: max(env(safe-area-inset-top, 0px), 6px) !important;
+    padding-bottom: 6px !important;
+  }
+
+  .app-bottom-nav-landscape {
+    padding-bottom: max(env(safe-area-inset-bottom, 0px), 4px) !important;
+  }
+
+  .app-bottom-nav-inner-landscape {
+    min-height: 46px !important;
+  }
+
+  .app-bottom-nav-btn-landscape {
+    min-height: 40px !important;
+    padding-top: 4px !important;
+    padding-bottom: 4px !important;
+    flex-direction: row !important;
+    gap: 6px !important;
+  }
+
+  .app-bottom-nav-label-landscape {
+    margin-top: 0 !important;
+    font-size: 11px !important;
+  }
+
+  .fab-safe-bottom {
+    bottom: calc(3.9rem + env(safe-area-inset-bottom, 0px)) !important;
+    width: 3rem !important;
+    height: 3rem !important;
+  }
+
+  .main-safe-bottom {
+    padding-bottom: max(7.5rem, calc(6.5rem + env(safe-area-inset-bottom, 0px))) !important;
+  }
 }
 
 .glass-panel {

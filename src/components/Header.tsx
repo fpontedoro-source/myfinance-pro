@@ -90,7 +90,7 @@ export const Header: React.FC<HeaderProps> = ({
   const handleZoomReset = () => onZoomChange(100);
 
   return (
-    <header className="border-b border-slate-800/80 bg-slate-900/90 backdrop-blur-md sticky top-0 z-30 pt-safe px-3.5 sm:px-4 md:px-6 py-2.5 sm:py-3 no-print">
+    <header className="border-b border-slate-800/80 bg-slate-900/90 backdrop-blur-md sticky top-0 z-30 pt-safe app-header-landscape px-3.5 sm:px-4 md:px-6 pl-[max(0.875rem,env(safe-area-inset-left,0px))] pr-[max(0.875rem,env(safe-area-inset-right,0px))] py-2.5 sm:py-3 no-print">
       <div className="max-w-lg md:max-w-4xl lg:max-w-6xl mx-auto w-full flex items-center justify-between gap-2">
       {/* Logo & App Name (Protected Visibility) */}
       <div className="flex items-center gap-2.5 min-w-0 flex-1">

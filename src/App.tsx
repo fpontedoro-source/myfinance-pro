@@ -2818,7 +2818,7 @@ export default function App() {
   }, [selectedType, selectedAccount, accounts, t]);
 
   return (
-    <div className="min-h-full flex flex-col bg-slate-950 text-slate-100 overflow-x-hidden selection:bg-indigo-500/30">
+    <div className="min-h-dvh flex-1 flex flex-col bg-slate-950 text-slate-100 overflow-x-clip selection:bg-indigo-500/30">
       {/* Toast Alert */}
       <Toast message={toastMessage} />
 
@@ -2840,7 +2840,7 @@ export default function App() {
       />
 
       {/* Main Content Area */}
-      <main className="flex-1 w-full max-w-lg md:max-w-4xl lg:max-w-6xl mx-auto px-4 md:px-6 py-4 md:py-5 space-y-5 pb-[calc(8rem+env(safe-area-inset-bottom,0px))]">
+      <main className="flex-1 w-full max-w-lg md:max-w-4xl lg:max-w-6xl mx-auto px-4 md:px-6 pl-[max(1rem,env(safe-area-inset-left,0px))] pr-[max(1rem,env(safe-area-inset-right,0px))] py-4 md:py-5 space-y-5 main-safe-bottom">
         <RecurringNotificationsBanner
           notifications={autoRecurringNotifications}
           accounts={accounts}
@@ -3620,8 +3620,7 @@ export default function App() {
           setIsTxModalOpen(true);
         }}
         title={t.newTransactionBtn}
-        style={{ bottom: 'calc(5.75rem + env(safe-area-inset-bottom, 0px))' }}
-        className="fixed right-5 md:right-8 z-[45] w-14 h-14 bg-gradient-to-tr from-indigo-600 to-purple-600 rounded-full shadow-2xl text-white flex items-center justify-center active:scale-90 transition-transform no-print hover:brightness-110"
+        className="fixed right-5 md:right-8 fab-safe-bottom z-[45] w-14 h-14 bg-gradient-to-tr from-indigo-600 to-purple-600 rounded-full shadow-2xl text-white flex items-center justify-center active:scale-90 transition-transform no-print hover:brightness-110"
       >
         <Plus className="w-7 h-7" />
       </button>
