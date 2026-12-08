@@ -440,8 +440,8 @@ Questo pacchetto contiene tutti i parametri pronti per generare un file .APK o .
                     <FolderDown className="w-3.5 h-3.5" />
                   </div>
                   <div className="text-[11px] text-slate-300">
-                    <strong className="text-white block">3. File Fisico di Sicurezza</strong>
-                    Puoi salvare in qualsiasi momento un file fisico di backup sul tuo smartphone con il pulsante qui sotto.
+                    <strong className="text-white block">3. Cartelle Dedicate sul Telefono</strong>
+                    All&apos;installazione e all&apos;avvio l&apos;app crea automaticamente le cartelle <code>MyFinance_Pro/Backups</code>, <code>Estratti_Conto</code>, <code>Report_PDF</code>, <code>Esportazioni_CSV</code> e <code>Documenti</code> in <em>Documenti</em> / archivio dispositivo e salva lì tutti i file generati.
                   </div>
                 </div>
               </div>

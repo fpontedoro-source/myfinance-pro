@@ -335,7 +335,7 @@ function fallbackToPopup(
     }
 
     const filename = `myfinance_report_${getTodayIsoDate()}.html`;
-    exportFileToDevice(fullHtml, filename, 'text/html;charset=utf-8');
+    exportFileToDevice(fullHtml, filename, 'text/html;charset=utf-8', { folder: 'reports' });
 
     onFallback?.('downloaded_html');
     resolve({ success: true, method: 'download' });

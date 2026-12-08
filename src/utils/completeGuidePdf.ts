@@ -1045,12 +1045,12 @@ export function buildTrilingualCompleteGuidePdfDocument(): {
 
 export function generateCompleteGuidePdf(language: Language = 'it'): string {
   const { doc, fileName } = buildCompleteGuidePdfDocument(language);
-  savePdfDocument(doc, fileName);
+  savePdfDocument(doc, fileName, { folder: 'documents' });
   return fileName;
 }
 
 export function generateTrilingualCompleteGuidePdf(): string {
   const { doc, fileName } = buildTrilingualCompleteGuidePdfDocument();
-  savePdfDocument(doc, fileName);
+  savePdfDocument(doc, fileName, { folder: 'documents' });
   return fileName;
 }

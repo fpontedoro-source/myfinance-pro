@@ -166,7 +166,7 @@ export const PrivacyPolicyModal: React.FC<PrivacyPolicyModalProps> = ({
         : isEn
           ? 'MyFinance_Pro_Privacy_Policy.pdf'
           : 'MyFinance_Pro_Privacy_Policy.pdf';
-      savePdfDocument(doc, pdfName);
+      savePdfDocument(doc, pdfName, { folder: 'documents' });
       onShowToast?.(
         isDe
           ? `PDF exportiert: ${pdfName}`

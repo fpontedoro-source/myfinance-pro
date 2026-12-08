@@ -450,9 +450,9 @@ export function generateMonthlyReportPdf(data: MonthlyReportData): void {
   // --- FOOTER ON PAGE 1 ---
   drawFooter(1, 1);
 
-  // 4. Download file
+  // 4. Save into dedicated Report_PDF folder
   const fileName = `Report_MyFinance_${monthName}_${year}.pdf`;
-  savePdfDocument(doc, fileName);
+  savePdfDocument(doc, fileName, { folder: 'reports' });
 }
 
 export interface StatementPdfOptions {
@@ -730,7 +730,7 @@ export function generateTransactionsStatementPdf({
 
   const cleanDate = getTodayIsoDate();
   const filePrefix = isDe ? 'Kontoauszug_MyFinance' : isEn ? 'Account_Statement_MyFinance' : 'Estratto_Conto_MyFinance';
-  savePdfDocument(doc, `${filePrefix}_${cleanDate}.pdf`);
+  savePdfDocument(doc, `${filePrefix}_${cleanDate}.pdf`, { folder: 'statements' });
 }
 
 export function generateAccountsBalancePdf(
@@ -880,7 +880,7 @@ export function generateAccountsBalancePdf(
 
   const cleanDate = getTodayIsoDate();
   const filePrefix = isDe ? 'Kontostaende_MyFinance' : isEn ? 'Accounts_Balance_MyFinance' : 'Situazione_Conti_MyFinance';
-  savePdfDocument(doc, `${filePrefix}_${cleanDate}.pdf`);
+  savePdfDocument(doc, `${filePrefix}_${cleanDate}.pdf`, { folder: 'reports' });
 }
 
 export function formatPdfCurrencyWithCode(amount: number, currencyOrCode?: string): string {
@@ -1740,7 +1740,7 @@ export function buildAppIntroPdfDocument(language: Language = 'it'): {
 
 export function generateAppIntroPdf(language: Language = 'it'): string {
   const { doc, fileName } = buildAppIntroPdfDocument(language);
-  savePdfDocument(doc, fileName);
+  savePdfDocument(doc, fileName, { folder: 'documents' });
   return fileName;
 }
 

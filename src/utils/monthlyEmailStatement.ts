@@ -387,7 +387,7 @@ export async function buildMonthlyStatementPackage(params: {
 }
 
 export function triggerBlobDownload(blob: Blob, fileName: string): void {
-  void exportBlobToDevice(blob, fileName);
+  void exportBlobToDevice(blob, fileName, { folder: 'statements' });
 }
 
 export async function sendMonthlyStatementViaWebhook(

@@ -36,6 +36,7 @@ import {
   Archive,
   Globe,
   Wand2,
+  FolderOpen,
 } from 'lucide-react';
 import JSZip from 'jszip';
 import { Account, FxSettings, Goal, RecurringMovement, Transaction } from '../types/finance';
@@ -51,11 +52,17 @@ import { BalanceReconcileModal } from './BalanceReconcileModal';
 import { CopyrightFooter } from './CopyrightFooter';
 import { Language, Translations, getCategoryDisplayName, formatLocalizedMonthYear } from '../utils/translations';
 import { AutoBackupModal } from './AutoBackupModal';
+import { AppFoldersModal } from './AppFoldersModal';
 import { getAutoBackupSettings, AutoBackupSettings } from '../utils/autoBackup';
 import { SecuritySettingsModal } from './SecuritySettingsModal';
 import { SecuritySettings, isUserRegistered } from '../utils/security';
 import { getMonthlyEmailSettings, MonthlyEmailSettings } from '../utils/monthlyEmailStatement';
-import { exportBlobToDevice, exportFileToDevice } from '../utils/deviceStorage';
+import {
+  exportBlobToDevice,
+  exportFileToDevice,
+  getSavedAppFiles,
+  isCapacitorNative,
+} from '../utils/deviceStorage';
 import {
   convertCurrencyAmount,
   DEFAULT_FX_SETTINGS,
@@ -172,8 +179,16 @@ export const SettingsTab: React.FC<SettingsTabProps> = ({
   const [pasteError, setPasteError] = useState<string | null>(null);
   const [recurringSearchQuery, setRecurringSearchQuery] = useState('');
   const [isHtmlModalOpen, setIsHtmlModalOpen] = useState(false);
+  const [isFoldersModalOpen, setIsFoldersModalOpen] = useState(false);
+  const [savedFilesCount, setSavedFilesCount] = useState<number>(() => getSavedAppFiles().length);
   const [hasCopiedHtml, setHasCopiedHtml] = useState(false);
   const [isZipping, setIsZipping] = useState(false);
+
+  useEffect(() => {
+    const syncFilesCount = () => setSavedFilesCount(getSavedAppFiles().length);
+    window.addEventListener('myfinance:files-updated', syncFilesCount);
+    return () => window.removeEventListener('myfinance:files-updated', syncFilesCount);
+  }, []);
 
   const resolveBackupPayload = () => {
     if (getBackupPayload) return getBackupPayload();
@@ -317,6 +332,7 @@ INSTRUCTIONS (ENGLISH):
       // Salvataggio compatibile con Web Browser & Android/iOS Capacitor
       const exported = await exportBlobToDevice(zipBlob, 'myfinance_app.zip', {
         title: 'MyFinance Pro (ZIP)',
+        folder: 'documents',
       });
       if (exported) {
         onShowToast(t?.downloadZipToast || 'File ZIP (myfinance_app.zip con index.html) scaricato con successo!');
@@ -338,7 +354,9 @@ INSTRUCTIONS (ENGLISH):
   const handleDownloadHtml = async (fileName: string = 'myfinance_app.html') => {
     try {
       const htmlContent = await getFullStandaloneHtml();
-      const exported = exportFileToDevice(htmlContent, fileName, 'text/html;charset=utf-8');
+      const exported = exportFileToDevice(htmlContent, fileName, 'text/html;charset=utf-8', {
+        folder: 'documents',
+      });
       if (!exported) {
         throw new Error('HTML export failed');
       }
@@ -1187,6 +1205,59 @@ INSTRUCTIONS (ENGLISH):
           </div>
         </div>
       )}
+      {/* SEZIONE CARTELLE DEDICATE SUL TELEFONO */}
+      <div className="space-y-1.5">
+        <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider px-1 flex items-center justify-between">
+          <span>
+            {language === 'de'
+              ? 'App-Ordner auf dem Gerät'
+              : language === 'en'
+                ? 'Device App Folders'
+                : 'Cartelle App sul Telefono'}
+          </span>
+          <span className="text-[10px] text-emerald-400 font-semibold flex items-center gap-1">
+            <FolderOpen className="w-3 h-3" /> MyFinance_Pro
+          </span>
+        </span>
+
+        <div className="bg-slate-900 border border-slate-800 rounded-2xl p-3.5">
+          <div className="flex items-start justify-between gap-3">
+            <div className="flex items-start gap-2.5 min-w-0">
+              <div className="w-8 h-8 rounded-xl bg-gradient-to-tr from-emerald-600/20 to-teal-600/20 border border-emerald-500/30 text-emerald-300 flex items-center justify-center flex-shrink-0 mt-0.5">
+                <FolderOpen className="w-4 h-4" />
+              </div>
+              <div className="min-w-0 flex-1">
+                <div className="flex items-center gap-2 flex-wrap">
+                  <h4 className="text-xs font-bold text-white truncate">
+                    {language === 'de'
+                      ? 'Backups, Auszüge & PDFs'
+                      : language === 'en'
+                        ? 'Backups, Statements & PDFs'
+                        : 'Archivio Cartelle & File'}
+                  </h4>
+                  <span className="text-[9px] bg-emerald-500/15 text-emerald-300 font-bold px-1.5 py-0.2 rounded-full border border-emerald-500/25">
+                    {savedFilesCount} {language === 'de' ? 'Dateien' : language === 'en' ? 'files' : 'file'}
+                  </span>
+                </div>
+                <p className="text-[11px] text-slate-400 mt-0.5 truncate font-mono">
+                  {isCapacitorNative()
+                    ? 'Documenti/MyFinance_Pro/ (Backups · Estratti Conto · PDF)'
+                    : 'MyFinance_Pro/Backups · Estratti_Conto · Report_PDF · CSV'}
+                </p>
+              </div>
+            </div>
+
+            <button
+              type="button"
+              onClick={() => setIsFoldersModalOpen(true)}
+              className="px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold transition flex items-center gap-1 shadow-sm active:scale-95 flex-shrink-0"
+            >
+              <span>{language === 'de' ? 'Öffnen' : language === 'en' ? 'Open' : 'Apri'}</span>
+              <ChevronRight className="w-3.5 h-3.5" />
+            </button>
+          </div>
+        </div>
+      </div>
         </div>
 
         <div className="space-y-4">
@@ -2002,6 +2073,18 @@ INSTRUCTIONS (ENGLISH):
         onShowToast={onShowToast}
         language={language}
         t={t}
+      />
+
+      {/* MODAL: Archivio Cartelle & File App */}
+      <AppFoldersModal
+        isOpen={isFoldersModalOpen}
+        onClose={() => {
+          setIsFoldersModalOpen(false);
+          setSavedFilesCount(getSavedAppFiles().length);
+        }}
+        onShowToast={onShowToast}
+        onRestoreJson={onImportJson}
+        language={language}
       />
 
     </div>

@@ -203,7 +203,7 @@ export default defineConfig(() => {
               res.setHeader('Service-Worker-Allowed', '/');
             } else if (req.url && req.url.startsWith('/workbox-') && req.url.endsWith('.js')) {
               res.setHeader('Content-Type', 'application/javascript');
-            } else if (req.url === '/myfinance_complete.html' || req.url === '/download-index-html' || req.url === '/myfinance_standalone.html') {
+              } else if (req.url === '/myfinance_complete.html' || req.url === '/download-index-html' || req.url === '/myfinance_standalone.html') {
               const filePath = fs.existsSync(path.resolve('public', 'myfinance_standalone.html'))
                 ? path.resolve('public', 'myfinance_standalone.html')
                 : path.resolve('public', 'myfinance_complete.html');
@@ -216,6 +216,15 @@ export default defineConfig(() => {
             }
             next();
           });
+        },
+      },
+      {
+        name: 'prune-unused-dist-assets',
+        closeBundle() {
+          const unusedAiStudioDir = path.resolve('dist', 'assets', 'aistudio');
+          if (fs.existsSync(unusedAiStudioDir)) {
+            fs.rmSync(unusedAiStudioDir, { recursive: true, force: true });
+          }
         },
       },
     ],

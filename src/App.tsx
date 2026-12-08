@@ -94,6 +94,8 @@ import {
   requestDeviceStoragePersistence,
   getDeviceStorageStats,
   exportFileToDevice,
+  initializeAppFolders,
+  isCapacitorNative,
 } from './utils/deviceStorage';
 import { Capacitor } from '@capacitor/core';
 import { App as CapacitorApp } from '@capacitor/app';
@@ -588,8 +590,9 @@ export default function App() {
     };
   }, []);
 
-  // Initialize native smartphone persistent storage and IndexedDB backup hydration
+  // Initialize native smartphone persistent storage, dedicated app folders, and IndexedDB backup hydration
   useEffect(() => {
+    initializeAppFolders().catch(() => {});
     requestDeviceStoragePersistence().then(() => {
       getDeviceStorageStats().then(setStorageStats);
     });
@@ -2530,11 +2533,23 @@ export default function App() {
       const backupData = getBackupData();
       const jsonStr = JSON.stringify(backupData, null, 2);
       const fileName = `myfinance_backup_${getTodayIsoDate()}.json`;
-      const ok = exportFileToDevice(jsonStr, fileName, 'application/json;charset=utf-8');
+      const ok = exportFileToDevice(jsonStr, fileName, 'application/json;charset=utf-8', {
+        folder: 'backups',
+      });
       if (!ok) {
         throw new Error('Export failed');
       }
-      showToast(t.backupDownloadedToast);
+      if (isCapacitorNative()) {
+        showToast(
+          language === 'de'
+            ? `Backup gespeichert: Dokumente/MyFinance_Pro/Backups/${fileName}`
+            : language === 'en'
+              ? `Backup saved: Documents/MyFinance_Pro/Backups/${fileName}`
+              : `Backup salvato in Documenti/MyFinance_Pro/Backups/${fileName}`
+        );
+      } else {
+        showToast(t.backupDownloadedToast);
+      }
     } catch (err) {
       console.error(err);
       showToast(
@@ -2583,16 +2598,24 @@ export default function App() {
       });
 
       const fileName = `myfinance_movimenti_${getTodayIsoDate()}.csv`;
-      const ok = exportFileToDevice(csv, fileName, 'text/csv;charset=utf-8;');
+      const ok = exportFileToDevice(csv, fileName, 'text/csv;charset=utf-8;', {
+        folder: 'csv',
+      });
       if (!ok) {
         throw new Error('CSV export failed');
       }
       showToast(
-        language === 'de'
-          ? 'CSV-Datei erfolgreich exportiert!'
-          : language === 'en'
-            ? 'CSV transactions exported!'
-            : 'Movimenti CSV esportati!'
+        isCapacitorNative()
+          ? language === 'de'
+            ? `CSV gespeichert: Dokumente/MyFinance_Pro/Esportazioni_CSV/${fileName}`
+            : language === 'en'
+              ? `CSV saved: Documents/MyFinance_Pro/Esportazioni_CSV/${fileName}`
+              : `CSV salvato in Documenti/MyFinance_Pro/Esportazioni_CSV/${fileName}`
+          : language === 'de'
+            ? 'CSV-Datei erfolgreich exportiert!'
+            : language === 'en'
+              ? 'CSV transactions exported!'
+              : 'Movimenti CSV esportati!'
       );
     } catch (err) {
       console.error(err);

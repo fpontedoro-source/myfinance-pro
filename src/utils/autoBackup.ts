@@ -6,7 +6,13 @@
  */
 
 import { Language } from './translations';
-import { exportFileToDevice, isCapacitorNative, saveToIndexedDB, loadFromIndexedDB } from './deviceStorage';
+import {
+  exportFileToDevice,
+  initializeAppFolders,
+  isCapacitorNative,
+  saveToIndexedDB,
+  loadFromIndexedDB,
+} from './deviceStorage';
 import { getTodayIsoDate } from './recurringScheduler';
 
 export type AutoBackupDestinationType =
@@ -75,10 +81,10 @@ export const PROVIDER_PRESETS: Record<
     desc: 'Salvataggio nella cartella sincronizzata Google Drive o tramite app mobile Google Drive.',
   },
   device: {
-    label: 'Dispositivo (Memoria Locale)',
-    defaultPath: 'Download/MyFinance_Backups',
+    label: 'Dispositivo (Cartelle App)',
+    defaultPath: 'Documenti/MyFinance_Pro/Backups',
     icon: 'device',
-    desc: 'Salvataggio diretto nella memoria interna del dispositivo (cartella Download o Documenti).',
+    desc: 'Salvataggio diretto nella cartella dedicata MyFinance_Pro/Backups creata sul telefono.',
   },
   custom: {
     label: 'Percorso Personalizzato',
@@ -204,6 +210,7 @@ export async function pickDirectoryHandle(): Promise<{
     const handle = await windowWithPicker.showDirectoryPicker({ mode: 'readwrite' });
     if (handle) {
       await saveToIndexedDB(DIR_HANDLE_IDB_KEY, handle);
+      await initializeAppFolders();
       return { handle, name: handle.name };
     }
     return null;
@@ -256,7 +263,9 @@ export async function writeToFileSystemDirectory(
   content: string
 ): Promise<boolean> {
   try {
-    const fileHandle = await dirHandle.getFileHandle(fileName, { create: true });
+    const appDir = await dirHandle.getDirectoryHandle('MyFinance_Pro', { create: true });
+    const backupsDir = await appDir.getDirectoryHandle('Backups', { create: true });
+    const fileHandle = await backupsDir.getFileHandle(fileName, { create: true });
     const writable = await (fileHandle as unknown as { createWritable: () => Promise<{ write: (data: string) => Promise<void>; close: () => Promise<void> }> }).createWritable();
     await writable.write(content);
     await writable.close();
@@ -276,7 +285,12 @@ export async function shareBackupFile(
   title: string = 'MyFinance Pro Backup'
 ): Promise<boolean> {
   if (isCapacitorNative()) {
-    return exportFileToDevice(jsonContent, fileName, 'application/json', { silent: false });
+    return exportFileToDevice(jsonContent, fileName, 'application/json', {
+      silent: false,
+      folder: 'backups',
+      shareAfterSave: true,
+      title,
+    });
   }
   if (typeof navigator === 'undefined' || !navigator.share) {
     return false;
@@ -374,14 +388,19 @@ export async function executeAutoBackup(
     }
   }
 
-  // 3. Fallback / standard method: Direct device download / auto-download
+  // 3. Fallback / standard method: Direct device folder & archive write
   if (!success) {
     try {
-      // Trigger browser download or quiet internal backup in Capacitor native
-      exportFileToDevice(jsonContent, fileName, 'application/json', { silent: !isManualTrigger });
+      // Save directly into MyFinance_Pro/Backups (without unsolicited download when silent)
+      exportFileToDevice(jsonContent, fileName, 'application/json', {
+        silent: !isManualTrigger,
+        folder: 'backups',
+      });
       success = true;
-      methodUsed = 'download su dispositivo';
-      message = `Backup salvato sul dispositivo (Destinazione indicata: ${destinationDesc})!`;
+      methodUsed = isCapacitorNative() ? 'cartella Documenti/MyFinance_Pro/Backups' : 'download / archivio app';
+      message = isCapacitorNative()
+        ? `Backup salvato nella cartella Documenti/MyFinance_Pro/Backups/${fileName}!`
+        : `Backup salvato sul dispositivo (Destinazione: ${destinationDesc})!`;
     } catch (err) {
       console.error('Download fallito:', err);
       success = false;
