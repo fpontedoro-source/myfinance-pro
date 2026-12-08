@@ -259,3 +259,35 @@
   }
 }
 
+@media screen {
+  #myfinance-print-sheet {
+    display: none !important;
+  }
+}
+
+@media print {
+  html.myfinance-printing-document,
+  html.myfinance-printing-document body {
+    background: #ffffff !important;
+    color: #0f172a !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    height: auto !important;
+    min-height: 0 !important;
+    overflow: visible !important;
+    color-scheme: light !important;
+  }
+
+  html.myfinance-printing-document #root {
+    display: none !important;
+  }
+
+  html.myfinance-printing-document #myfinance-print-sheet {
+    display: block !important;
+    background: #ffffff !important;
+    color: #0f172a !important;
+    width: 100% !important;
+    margin: 0 !important;
+    padding: 0 !important;
+  }
+}

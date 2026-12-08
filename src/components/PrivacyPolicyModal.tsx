@@ -81,9 +81,8 @@ export const PrivacyPolicyModal: React.FC<PrivacyPolicyModalProps> = ({
     }
   };
 
-  const handlePrintPolicy = () => {
-    if (isCapacitorNative()) {
-      const doc = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4' });
+  const savePrivacyPolicyPdfFallback = () => {
+    const doc = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4' });
       const pageWidth = 210;
       const margin = 14;
       const contentWidth = pageWidth - margin * 2;
@@ -166,16 +165,17 @@ export const PrivacyPolicyModal: React.FC<PrivacyPolicyModalProps> = ({
         : isEn
           ? 'MyFinance_Pro_Privacy_Policy.pdf'
           : 'MyFinance_Pro_Privacy_Policy.pdf';
-      savePdfDocument(doc, pdfName, { folder: 'documents' });
-      onShowToast?.(
-        isDe
-          ? `PDF exportiert: ${pdfName}`
-          : isEn
-            ? `Privacy PDF exported: ${pdfName}`
-            : `Privacy Policy PDF salvata: ${pdfName}`
-      );
-      return;
-    }
+    savePdfDocument(doc, pdfName, { folder: 'documents' });
+    onShowToast?.(
+      isDe
+        ? `Direktdruck nicht verfügbar – PDF gespeichert: ${pdfName}`
+        : isEn
+          ? `Direct print unavailable – Privacy PDF saved: ${pdfName}`
+          : `Stampa diretta non disponibile: Privacy Policy PDF salvata (${pdfName})`
+    );
+  };
+
+  const handlePrintPolicy = () => {
 
     const title = isDe
       ? 'Datenschutzerklärung — MyFinance Pro'
@@ -311,6 +311,7 @@ export const PrivacyPolicyModal: React.FC<PrivacyPolicyModalProps> = ({
       subtitle: 'Privacy Policy · Google Play Store & GDPR Compliance',
       contentHtml: sectionsHtml,
       language: viewLang,
+      onFallback: savePrivacyPolicyPdfFallback,
     });
   };
 
