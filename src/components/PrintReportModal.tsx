@@ -92,9 +92,11 @@ export const PrintReportModal: React.FC<PrintReportModalProps> = ({
   const [dateTo, setDateTo] = useState<string>('');
   const [isProcessing, setIsProcessing] = useState(false);
   const [copiedSuccess, setCopiedSuccess] = useState(false);
+  const [screenPrintBlocked, setScreenPrintBlocked] = useState(false);
 
   React.useEffect(() => {
     if (!isOpen) return;
+    setScreenPrintBlocked(false);
     setSelectedAccountId(initialAccount || 'ALL');
     if (initialPeriod === 'CUSTOM' || initialStartDate || initialEndDate) {
       setSelectedPeriod('CUSTOM');
@@ -718,21 +720,43 @@ export const PrintReportModal: React.FC<PrintReportModalProps> = ({
     }
   };
 
-  // Stampa diretta browser per schermata corrente
+  // Stampa diretta schermata corrente (sincrona su browser per mantenere user-gesture, differita solo su bridge Android)
   const handlePrintCurrentScreen = () => {
-    onClose();
-    setTimeout(() => {
-      const ok = triggerDirectWindowPrint();
-      if (!ok) {
-        onShowToast(
-          language === 'de'
-            ? 'Der Browser hat das Drucken eingeschränkt: Nutzen Sie das Druckzentrum, um das PDF herunterzuladen.'
-            : language === 'en'
-            ? 'Browser restricted printing: Use Print Center to download PDF.'
-            : 'Il browser ha limitato la stampa: usa il Centro Stampa per scaricare il PDF.'
-        );
-      }
-    }, 150);
+    setScreenPrintBlocked(false);
+    const hasNativeAndroidPrint =
+      typeof window !== 'undefined' && Boolean(window.MyFinanceAndroidPrint?.printCurrentPage);
+
+    if (hasNativeAndroidPrint) {
+      onClose();
+      setTimeout(() => {
+        const ok = triggerDirectWindowPrint();
+        if (!ok) {
+          onShowToast(
+            language === 'de'
+              ? 'Direktdruck nicht verfügbar: Nutzen Sie den PDF-Download im Druckzentrum.'
+              : language === 'en'
+              ? 'Direct print unavailable: Use Print Center to download PDF.'
+              : 'Stampa diretta non disponibile: usa il Centro Stampa per scaricare il PDF.'
+          );
+        }
+      }, 160);
+      return;
+    }
+
+    const ok = triggerDirectWindowPrint();
+    if (ok) {
+      onClose();
+      return;
+    }
+
+    setScreenPrintBlocked(true);
+    onShowToast(
+      language === 'de'
+        ? 'Der Browser hat das Drucken eingeschränkt: Nutzen Sie unten „PDF-Übersicht herunterladen“.'
+        : language === 'en'
+        ? 'Browser restricted printing: Use "Download Summary PDF" below.'
+        : 'Il browser ha limitato la stampa diretta: usa "Scarica PDF Riepilogo" qui sotto.'
+    );
   };
 
   // Copia negli appunti
@@ -1295,13 +1319,44 @@ export const PrintReportModal: React.FC<PrintReportModalProps> = ({
                 </div>
               </div>
 
-              <button
-                onClick={handlePrintCurrentScreen}
-                className="w-full mt-2 py-3 bg-gradient-to-r from-amber-600 to-orange-600 hover:from-amber-500 hover:to-orange-500 text-white font-bold rounded-2xl shadow-lg flex items-center justify-center gap-2 text-xs transition active:scale-95"
-              >
-                <Printer className="w-4 h-4" />
-                <span>{t?.printCurrentScreenBtn || 'Avvia Stampa Schermata Attuale'}</span>
-              </button>
+              {screenPrintBlocked && (
+                <div className="p-3 rounded-xl bg-amber-500/10 border border-amber-500/30 text-amber-200 flex items-start gap-2 text-[11px] leading-relaxed">
+                  <AlertCircle className="w-4 h-4 text-amber-400 flex-shrink-0 mt-0.5" />
+                  <span>
+                    {language === 'de'
+                      ? 'Die direkte Druckfunktion wird in dieser WebView-/Vorschau-Umgebung blockiert. Nutzen Sie unten den Button „PDF-Übersicht herunterladen (A4)“ oder drucken Sie direkt über den Browser.'
+                      : language === 'en'
+                        ? 'Direct printing is blocked by this WebView/preview sandbox. Use "Download Summary PDF (A4)" below or open the app directly in your browser.'
+                        : 'La stampa diretta della schermata è bloccata in questa WebView/anteprima. Usa il tasto "Scarica PDF Riepilogo (A4)" qui sotto oppure apri l’app nel browser.'}
+                  </span>
+                </div>
+              )}
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 pt-1">
+                <button
+                  type="button"
+                  onClick={handlePrintCurrentScreen}
+                  className="w-full py-3 bg-gradient-to-r from-amber-600 to-orange-600 hover:from-amber-500 hover:to-orange-500 text-white font-bold rounded-2xl shadow-lg flex items-center justify-center gap-2 text-xs transition active:scale-95"
+                >
+                  <Printer className="w-4 h-4" />
+                  <span>{t?.printCurrentScreenBtn || 'Avvia Stampa Schermata Attuale'}</span>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => handleDownloadMonthlyPdf(false)}
+                  className="w-full py-3 bg-slate-800 hover:bg-slate-750 text-amber-300 border border-slate-700/80 font-bold rounded-2xl shadow-md flex items-center justify-center gap-2 text-xs transition active:scale-95"
+                >
+                  <FileDown className="w-4 h-4" />
+                  <span>
+                    {language === 'de'
+                      ? 'PDF-Übersicht herunterladen (A4)'
+                      : language === 'en'
+                        ? 'Download Summary PDF (A4)'
+                        : 'Scarica PDF Riepilogo (A4)'}
+                  </span>
+                </button>
+              </div>
             </div>
           )}
         </div>

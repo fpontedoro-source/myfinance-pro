@@ -2977,7 +2977,7 @@ export default function App() {
             <div className="grid grid-cols-1 md:grid-cols-12 gap-4 md:gap-5 items-start">
               <div className="md:col-span-5 space-y-4">
             {/* Quick Mobile Actions Bar */}
-            <section className="grid grid-cols-3 gap-2">
+            <section className="grid grid-cols-3 gap-2 no-print">
               <button
                 type="button"
                 onClick={() => {

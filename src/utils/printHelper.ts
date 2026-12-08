@@ -348,7 +348,7 @@ function fallbackToPopup(
 
 /**
  * Tentativo sicuro di triggerare la stampa diretta della finestra corrente,
- * gestendo l'eccezione iFrame se presente.
+ * gestendo l'eccezione iFrame o il blocco silenzioso nei browser/WebView.
  */
 export function triggerDirectWindowPrint(): boolean {
   const androidPrint = typeof window !== 'undefined' ? window.MyFinanceAndroidPrint : undefined;
@@ -363,12 +363,34 @@ export function triggerDirectWindowPrint(): boolean {
   if (isCapacitorNative()) {
     return false;
   }
+  if (typeof window === 'undefined' || typeof window.print !== 'function') {
+    return false;
+  }
+
+  let printStarted = false;
+  const handleBeforePrint = () => {
+    printStarted = true;
+  };
+
   try {
+    window.addEventListener('beforeprint', handleBeforePrint, { once: true });
     window.focus();
     window.print();
-    return true;
   } catch (err) {
+    window.removeEventListener('beforeprint', handleBeforePrint);
     console.warn('Direct window.print() failed or blocked by iframe sandbox:', err);
     return false;
   }
+
+  window.removeEventListener('beforeprint', handleBeforePrint);
+
+  const isEmbedded = window.self !== window.top;
+  const isAndroidStockWebView =
+    typeof navigator !== 'undefined' && /;\s*wv\)/i.test(navigator.userAgent);
+
+  if (!printStarted && (isEmbedded || isAndroidStockWebView)) {
+    return false;
+  }
+
+  return true;
 }

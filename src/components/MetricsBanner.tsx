@@ -99,7 +99,7 @@ export const MetricsBanner: React.FC<MetricsBannerProps> = ({
         <button
           type="button"
           onClick={onOpenDebtsCredits}
-          className="w-full text-left mt-1.5 mb-2 p-2.5 rounded-2xl bg-slate-950/60 border border-slate-800/80 hover:border-indigo-500/40 transition no-print"
+          className="w-full text-left mt-1.5 mb-2 p-2.5 rounded-2xl bg-slate-950/60 border border-slate-800/80 hover:border-indigo-500/40 transition print-card"
         >
           <div className="grid grid-cols-3 gap-1.5 text-[10px]">
             <div className="min-w-0">
