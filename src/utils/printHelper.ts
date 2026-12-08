@@ -66,7 +66,31 @@ function cleanupPrintSheet(): void {
 
 function buildScopedSheetCss(): string {
   return `
+    @media screen {
+      #${PRINT_SHEET_ID} {
+        display: none !important;
+      }
+    }
     @media print {
+      html.${PRINTING_DOC_CLASS},
+      html.${PRINTING_DOC_CLASS} body {
+        background: #ffffff !important;
+        color: #0f172a !important;
+        margin: 0 !important;
+        padding: 0 !important;
+        height: auto !important;
+        min-height: 0 !important;
+        overflow: visible !important;
+        color-scheme: light !important;
+      }
+      html.${PRINTING_DOC_CLASS} #root {
+        display: none !important;
+      }
+      html.${PRINTING_DOC_CLASS} #${PRINT_SHEET_ID} {
+        display: block !important;
+        width: 100% !important;
+        margin: 0 !important;
+      }
       #myfinance-print-sheet * {
         box-sizing: border-box;
         -webkit-print-color-adjust: exact !important;
@@ -604,11 +628,9 @@ export function printHtmlDocument({
         window.removeEventListener('beforeprint', onBeforePrint);
 
         const isEmbedded = window.self !== window.top;
-        const isAndroidStockWebView =
-          typeof navigator !== 'undefined' && /;\s*wv\)/i.test(navigator.userAgent);
 
-        if (printStarted || (!isEmbedded && !isAndroidStockWebView)) {
-          // Keep print sheet hidden on screen until afterprint (mobile spoolers render async after window.print returns)
+        if (printStarted || !isEmbedded) {
+          // Keep print sheet hidden on screen until afterprint (mobile WebViews/spoolers handle print asynchronously)
           cleanupTimer = setTimeout(() => {
             window.removeEventListener('afterprint', onAfterPrint);
             cleanupPrintSheet();
@@ -617,7 +639,7 @@ export function printHtmlDocument({
           return;
         }
 
-        // Sandboxed iframe or stock WebView ignored window.print() -> clean up and try non-sandboxed tab
+        // Sandboxed parent iframe blocked window.print() -> clean up and try non-sandboxed tab
         window.removeEventListener('afterprint', onAfterPrint);
         cleanupPrintSheet();
       } catch (err) {
@@ -695,10 +717,8 @@ export function triggerDirectWindowPrint(): boolean {
   window.removeEventListener('beforeprint', handleBeforePrint);
 
   const isEmbedded = window.self !== window.top;
-  const isAndroidStockWebView =
-    typeof navigator !== 'undefined' && /;\s*wv\)/i.test(navigator.userAgent);
 
-  if (!printStarted && (isEmbedded || isAndroidStockWebView)) {
+  if (!printStarted && isEmbedded) {
     return false;
   }
 
