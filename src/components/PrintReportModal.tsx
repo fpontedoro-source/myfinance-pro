@@ -31,6 +31,7 @@ import {
   generateAccountsBalancePdf,
 } from '../utils/pdfGenerator';
 import {
+  isAndroidWebViewEnvironment,
   printHtmlDocument,
   triggerDirectWindowPrint,
 } from '../utils/printHelper';
@@ -743,20 +744,56 @@ export const PrintReportModal: React.FC<PrintReportModalProps> = ({
       return;
     }
 
+    let activityDetected = false;
+    const markDetected = () => {
+      activityDetected = true;
+    };
+    window.addEventListener('beforeprint', markDetected, { once: true });
+    window.addEventListener('blur', markDetected, { once: true });
+    document.addEventListener('visibilitychange', markDetected, { once: true });
+
     const ok = triggerDirectWindowPrint();
-    if (ok) {
-      onClose();
+
+    if (!ok) {
+      window.removeEventListener('beforeprint', markDetected);
+      window.removeEventListener('blur', markDetected);
+      document.removeEventListener('visibilitychange', markDetected);
+      setScreenPrintBlocked(true);
+      onShowToast(
+        language === 'de'
+          ? 'Der Browser hat das Drucken eingeschränkt: Nutzen Sie unten „PDF-Übersicht herunterladen“.'
+          : language === 'en'
+          ? 'Browser restricted printing: Use "Download Summary PDF" below.'
+          : 'Il browser ha limitato la stampa diretta: usa "Scarica PDF Riepilogo" qui sotto.'
+      );
       return;
     }
 
-    setScreenPrintBlocked(true);
-    onShowToast(
-      language === 'de'
-        ? 'Der Browser hat das Drucken eingeschränkt: Nutzen Sie unten „PDF-Übersicht herunterladen“.'
-        : language === 'en'
-        ? 'Browser restricted printing: Use "Download Summary PDF" below.'
-        : 'Il browser ha limitato la stampa diretta: usa "Scarica PDF Riepilogo" qui sotto.'
-    );
+    if (isAndroidWebViewEnvironment() && !activityDetected) {
+      setTimeout(() => {
+        window.removeEventListener('beforeprint', markDetected);
+        window.removeEventListener('blur', markDetected);
+        document.removeEventListener('visibilitychange', markDetected);
+        if (activityDetected) {
+          onClose();
+        } else {
+          setScreenPrintBlocked(true);
+          onShowToast(
+            language === 'de'
+              ? 'Direktdruck in dieser WebView nicht unterstützt: Nutzen Sie unten „PDF-Übersicht herunterladen“.'
+              : language === 'en'
+              ? 'Direct print unsupported in this WebView: Use "Download Summary PDF" below.'
+              : 'Stampa diretta non supportata da questa WebView: usa "Scarica PDF Riepilogo" qui sotto.'
+          );
+        }
+      }, 480);
+      return;
+    }
+
+    window.removeEventListener('beforeprint', markDetected);
+    window.removeEventListener('blur', markDetected);
+    document.removeEventListener('visibilitychange', markDetected);
+    setTimeout(() => onClose(), 200);
   };
 
   // Copia negli appunti

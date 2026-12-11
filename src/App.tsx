@@ -73,6 +73,7 @@ import { ApkModal } from './components/ApkModal';
 import { Toast } from './components/Toast';
 import { ConfirmActionModal, ActionDetail } from './components/ConfirmActionModal';
 import { PrintReportModal } from './components/PrintReportModal';
+import { PrintPreviewModal } from './components/PrintPreviewModal';
 import { CsvImportModal } from './components/CsvImportModal';
 import { FxRatesModal } from './components/FxRatesModal';
 import { RulesModal } from './components/RulesModal';
@@ -97,9 +98,8 @@ import {
   initializeAppFolders,
   isCapacitorNative,
 } from './utils/deviceStorage';
-import { Capacitor } from '@capacitor/core';
+import { Capacitor, SystemBars, SystemBarsStyle } from '@capacitor/core';
 import { App as CapacitorApp } from '@capacitor/app';
-import { StatusBar, Style } from '@capacitor/status-bar';
 import { checkAndRunDailyBackup } from './utils/autoBackup';
 import { LockScreen } from './components/LockScreen';
 import { SecuritySettingsModal } from './components/SecuritySettingsModal';
@@ -566,9 +566,7 @@ export default function App() {
   useEffect(() => {
     if (!Capacitor.isNativePlatform()) return;
 
-    StatusBar.setStyle({ style: Style.Dark }).catch(() => {});
-    StatusBar.setBackgroundColor({ color: '#020617' }).catch(() => {});
-    StatusBar.setOverlaysWebView({ overlay: false }).catch(() => {});
+    SystemBars.setStyle({ style: SystemBarsStyle.Dark }).catch(() => {});
 
     refreshNativeNotificationPermission()
       .then((status) => setBrowserNotifStatus(status as BrowserNotifPermissionState))
@@ -3788,6 +3786,8 @@ export default function App() {
         language={language}
         t={t}
       />
+
+      <PrintPreviewModal language={language} onShowToast={showToast} />
 
       <CsvImportModal
         isOpen={isCsvImportModalOpen}

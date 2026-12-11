@@ -1,7 +1,9 @@
 /**
  * Utility per la stampa diretta compatibile con Browser Desktop/Mobile, PWA, standalone HTML e APK Android.
- * Usa il bridge nativo Android PrintManager su Capacitor oppure stampa sincrona su documento dedicato (#myfinance-print-sheet)
- * per preservare la user-gesture su Chrome/Safari/Edge mobile e desktop ed evitare download indesiderati al posto della stampa.
+ * - Su Capacitor APK nativo invoca direttamente Android PrintManager (MyFinanceAndroidPrint / AndroidPrintPlugin).
+ * - Su Browser/PWA/standalone monta il foglio A4 (#myfinance-print-sheet) e chiama window.print() sincronicamente.
+ * - Se l'anteprima iframe o una WebView Android senza PrintManager ignora window.print(), apre una scheda dedicata
+ *   o l'Anteprima di Stampa A4 in-app invece di scaricare file silenziosamente.
  */
 
 import { Capacitor } from '@capacitor/core';
@@ -32,6 +34,16 @@ export interface PrintDocumentOptions {
   onFallback?: (reason: string) => void;
 }
 
+export interface PrintPreviewEventDetail {
+  title: string;
+  fullHtml: string;
+  bodyFragmentHtml: string;
+  language: 'it' | 'de' | 'en';
+  onDownloadPdf?: (reason: string) => void;
+}
+
+export const PRINT_EVENT_NAME = 'myfinance:open-print-preview';
+
 const PRINT_SHEET_ID = 'myfinance-print-sheet';
 const PRINT_STYLE_ID = 'myfinance-print-sheet-style';
 const PRINTING_DOC_CLASS = 'myfinance-printing-document';
@@ -45,6 +57,11 @@ function getCapacitorAndroidPrintPlugin(): CapacitorAndroidPrintPlugin | undefin
   } catch {
     return undefined;
   }
+}
+
+export function isAndroidWebViewEnvironment(): boolean {
+  if (typeof navigator === 'undefined') return false;
+  return /;\s*wv\)/i.test(navigator.userAgent);
 }
 
 function cleanupPrintSheet(): void {
@@ -477,7 +494,68 @@ function buildStandaloneFullHtml(
 </html>`;
 }
 
-function tryOpenPrintableTab(
+export function exportPrintableHtmlFallback(fullHtml: string): void {
+  const filename = `myfinance_report_${getTodayIsoDate()}.html`;
+  exportFileToDevice(fullHtml, filename, 'text/html;charset=utf-8', { folder: 'reports' });
+}
+
+export function printBodyFragmentDirectly(bodyFragmentHtml: string): boolean {
+  if (typeof window === 'undefined' || typeof document === 'undefined' || typeof window.print !== 'function') {
+    return false;
+  }
+
+  cleanupPrintSheet();
+
+  let printTriggered = false;
+  const onBeforePrint = () => {
+    printTriggered = true;
+  };
+  const onAfterPrint = () => {
+    window.removeEventListener('beforeprint', onBeforePrint);
+    cleanupPrintSheet();
+  };
+
+  try {
+    const styleEl = document.createElement('style');
+    styleEl.id = PRINT_STYLE_ID;
+    styleEl.textContent = buildScopedSheetCss();
+    document.head.appendChild(styleEl);
+
+    const sheetEl = document.createElement('div');
+    sheetEl.id = PRINT_SHEET_ID;
+    sheetEl.innerHTML = bodyFragmentHtml;
+    document.body.appendChild(sheetEl);
+
+    document.documentElement.classList.add(PRINTING_DOC_CLASS);
+
+    window.addEventListener('beforeprint', onBeforePrint, { once: true });
+    window.addEventListener('afterprint', onAfterPrint, { once: true });
+
+    window.print();
+    window.removeEventListener('beforeprint', onBeforePrint);
+
+    const isEmbedded = window.self !== window.top;
+    if (!printTriggered && isEmbedded) {
+      window.removeEventListener('afterprint', onAfterPrint);
+      cleanupPrintSheet();
+      return false;
+    }
+
+    cleanupTimer = setTimeout(() => {
+      window.removeEventListener('afterprint', onAfterPrint);
+      cleanupPrintSheet();
+    }, 120000);
+    return true;
+  } catch (err) {
+    window.removeEventListener('beforeprint', onBeforePrint);
+    window.removeEventListener('afterprint', onAfterPrint);
+    cleanupPrintSheet();
+    console.warn('Direct window.print() failed:', err);
+    return false;
+  }
+}
+
+export function tryOpenPrintableWindow(
   title: string,
   bodyFragmentHtml: string,
   language: 'it' | 'de' | 'en'
@@ -485,8 +563,24 @@ function tryOpenPrintableTab(
   if (typeof window === 'undefined' || typeof window.open !== 'function') {
     return false;
   }
+  const htmlWithToolbar = buildStandaloneFullHtml(title, bodyFragmentHtml, language, true);
+
+  // 1. Try blank window + document.write first (works in Chrome popups & avoids blob origin restrictions)
   try {
-    const htmlWithToolbar = buildStandaloneFullHtml(title, bodyFragmentHtml, language, true);
+    const popup = window.open('', '_blank');
+    if (popup && popup.document) {
+      popup.document.open();
+      popup.document.write(htmlWithToolbar);
+      popup.document.close();
+      popup.focus();
+      return true;
+    }
+  } catch (err) {
+    console.warn('Blank window print fallback blocked:', err);
+  }
+
+  // 2. Fallback to Blob URL tab
+  try {
     const blob = new Blob([htmlWithToolbar], { type: 'text/html;charset=utf-8' });
     const blobUrl = URL.createObjectURL(blob);
     const popup = window.open(blobUrl, '_blank');
@@ -503,16 +597,19 @@ function tryOpenPrintableTab(
     URL.revokeObjectURL(blobUrl);
     return false;
   } catch (err) {
-    console.warn('Printable tab fallback blocked:', err);
+    console.warn('Blob printable tab fallback blocked:', err);
     return false;
   }
 }
 
+function openInAppPrintPreview(detail: PrintPreviewEventDetail): boolean {
+  if (typeof window === 'undefined') return false;
+  window.dispatchEvent(new CustomEvent<PrintPreviewEventDetail>(PRINT_EVENT_NAME, { detail }));
+  return true;
+}
+
 /**
  * Avvia la stampa diretta di un documento HTML formattato A4.
- * - Su Android APK Capacitor apre direttamente la finestra di stampa di sistema (PrintManager).
- * - Su Browser Desktop/Mobile/PWA/standalone monta un foglio dedicato (#myfinance-print-sheet) ed esegue window.print()
- *   sincronicamente dentro il click per non perdere la user-gesture ed evitare download automatici indesiderati.
  */
 export function printHtmlDocument({
   title,
@@ -561,7 +658,7 @@ export function printHtmlDocument({
   const fullHtml = buildStandaloneFullHtml(title, bodyFragmentHtml, language, false);
 
   return new Promise((resolve) => {
-    // 1. Native Android PrintManager bridge (synchronous JavascriptInterface)
+    // 1. Native Android PrintManager bridge (Capacitor JavascriptInterface)
     const androidPrint = typeof window !== 'undefined' ? window.MyFinanceAndroidPrint : undefined;
     if (androidPrint?.printHtml) {
       try {
@@ -573,35 +670,47 @@ export function printHtmlDocument({
       }
     }
 
-    // 2. Capacitor AndroidPrint Plugin fallback (async Capacitor bridge)
+    // 2. Capacitor AndroidPrint Plugin fallback
     const capPrintPlugin = getCapacitorAndroidPrintPlugin();
     if (isCapacitorNative() && capPrintPlugin?.printHtml) {
       capPrintPlugin
         .printHtml({ html: fullHtml, jobName: title || 'MyFinance Pro' })
         .then(() => resolve({ success: true, method: 'capacitor_print_plugin' }))
         .catch(() => {
-          onFallback?.('capacitor_plugin_failed');
-          resolve({ success: false, method: 'fallback' });
+          openInAppPrintPreview({
+            title,
+            fullHtml,
+            bodyFragmentHtml,
+            language,
+            onDownloadPdf: onFallback,
+          });
+          resolve({ success: false, method: 'preview' });
         });
       return;
     }
 
     if (isCapacitorNative()) {
-      onFallback?.('capacitor_no_print_bridge');
-      resolve({ success: false, method: 'fallback' });
+      openInAppPrintPreview({
+        title,
+        fullHtml,
+        bodyFragmentHtml,
+        language,
+        onDownloadPdf: onFallback,
+      });
+      resolve({ success: false, method: 'preview' });
       return;
     }
 
-    // 3. Synchronous same-document print sheet via window.print() (Desktop & Mobile browsers, PWA, standalone HTML)
+    // 3. Browser / PWA / standalone HTML / Android WebView APK
     if (typeof window !== 'undefined' && typeof document !== 'undefined' && typeof window.print === 'function') {
       cleanupPrintSheet();
 
-      let printStarted = false;
-      const onBeforePrint = () => {
-        printStarted = true;
+      let activityDetected = false;
+      const markDetected = () => {
+        activityDetected = true;
       };
       const onAfterPrint = () => {
-        window.removeEventListener('beforeprint', onBeforePrint);
+        activityDetected = true;
         cleanupPrintSheet();
       };
 
@@ -613,24 +722,59 @@ export function printHtmlDocument({
 
         const sheetEl = document.createElement('div');
         sheetEl.id = PRINT_SHEET_ID;
-        sheetEl.setAttribute('aria-hidden', 'true');
         sheetEl.innerHTML = bodyFragmentHtml;
         document.body.appendChild(sheetEl);
 
         document.documentElement.classList.add(PRINTING_DOC_CLASS);
 
-        window.addEventListener('beforeprint', onBeforePrint, { once: true });
+        window.addEventListener('beforeprint', markDetected, { once: true });
+        window.addEventListener('blur', markDetected, { once: true });
+        document.addEventListener('visibilitychange', markDetected, { once: true });
         window.addEventListener('afterprint', onAfterPrint, { once: true });
 
-        window.focus();
         window.print();
 
-        window.removeEventListener('beforeprint', onBeforePrint);
-
         const isEmbedded = window.self !== window.top;
+        const isWebView = isAndroidWebViewEnvironment();
 
-        if (printStarted || !isEmbedded) {
-          // Keep print sheet hidden on screen until afterprint (mobile WebViews/spoolers handle print asynchronously)
+        if (isEmbedded && !activityDetected) {
+          // Embedded preview iframe blocked window.print()
+          window.removeEventListener('beforeprint', markDetected);
+          window.removeEventListener('blur', markDetected);
+          document.removeEventListener('visibilitychange', markDetected);
+          window.removeEventListener('afterprint', onAfterPrint);
+          cleanupPrintSheet();
+        } else if (isWebView && !activityDetected) {
+          // In an Android WebView APK (myfinance_app.html), wait briefly to check whether native PrintManager opened
+          setTimeout(() => {
+            window.removeEventListener('beforeprint', markDetected);
+            window.removeEventListener('blur', markDetected);
+            document.removeEventListener('visibilitychange', markDetected);
+            if (activityDetected) {
+              cleanupTimer = setTimeout(() => {
+                window.removeEventListener('afterprint', onAfterPrint);
+                cleanupPrintSheet();
+              }, 120000);
+              resolve({ success: true, method: 'window_print' });
+            } else {
+              // Standard Android WebView ignored window.print() silently -> show In-App Print Preview instead of silent no-op
+              window.removeEventListener('afterprint', onAfterPrint);
+              cleanupPrintSheet();
+              openInAppPrintPreview({
+                title,
+                fullHtml,
+                bodyFragmentHtml,
+                language,
+                onDownloadPdf: onFallback,
+              });
+              resolve({ success: false, method: 'preview' });
+            }
+          }, 480);
+          return;
+        } else {
+          window.removeEventListener('beforeprint', markDetected);
+          window.removeEventListener('blur', markDetected);
+          document.removeEventListener('visibilitychange', markDetected);
           cleanupTimer = setTimeout(() => {
             window.removeEventListener('afterprint', onAfterPrint);
             cleanupPrintSheet();
@@ -638,40 +782,36 @@ export function printHtmlDocument({
           resolve({ success: true, method: 'window_print' });
           return;
         }
-
-        // Sandboxed parent iframe blocked window.print() -> clean up and try non-sandboxed tab
-        window.removeEventListener('afterprint', onAfterPrint);
-        cleanupPrintSheet();
       } catch (err) {
-        window.removeEventListener('beforeprint', onBeforePrint);
+        window.removeEventListener('beforeprint', markDetected);
+        window.removeEventListener('blur', markDetected);
+        document.removeEventListener('visibilitychange', markDetected);
         window.removeEventListener('afterprint', onAfterPrint);
         cleanupPrintSheet();
         console.warn('Synchronous window.print() blocked:', err);
       }
     }
 
-    // 4. Non-sandboxed printable tab fallback (for embedded preview iframes with allow-popups)
-    if (tryOpenPrintableTab(title, bodyFragmentHtml, language)) {
+    // 4. Printable browser tab fallback (for embedded iframe previews that allow popups)
+    if (tryOpenPrintableWindow(title, bodyFragmentHtml, language)) {
       resolve({ success: true, method: 'popup_window' });
       return;
     }
 
-    // 5. Final fallback when all print dialogs are blocked by WebView/sandbox
-    if (onFallback) {
-      onFallback('print_blocked');
-      resolve({ success: false, method: 'fallback' });
-      return;
-    }
-
-    const filename = `myfinance_report_${getTodayIsoDate()}.html`;
-    exportFileToDevice(fullHtml, filename, 'text/html;charset=utf-8', { folder: 'reports' });
-    resolve({ success: false, method: 'download' });
+    // 5. In-App Print Preview fallback (user sees the A4 report immediately instead of unrequested download)
+    openInAppPrintPreview({
+      title,
+      fullHtml,
+      bodyFragmentHtml,
+      language,
+      onDownloadPdf: onFallback,
+    });
+    resolve({ success: false, method: 'preview' });
   });
 }
 
 /**
- * Avvia la stampa diretta della schermata corrente (Tab "Schermata"),
- * usando il bridge nativo Android se presente oppure window.print() sincrono.
+ * Avvia la stampa diretta della schermata corrente (Tab "Schermata").
  */
 export function triggerDirectWindowPrint(): boolean {
   cleanupPrintSheet();
@@ -706,7 +846,6 @@ export function triggerDirectWindowPrint(): boolean {
 
   try {
     window.addEventListener('beforeprint', handleBeforePrint, { once: true });
-    window.focus();
     window.print();
   } catch (err) {
     window.removeEventListener('beforeprint', handleBeforePrint);
@@ -717,7 +856,6 @@ export function triggerDirectWindowPrint(): boolean {
   window.removeEventListener('beforeprint', handleBeforePrint);
 
   const isEmbedded = window.self !== window.top;
-
   if (!printStarted && isEmbedded) {
     return false;
   }

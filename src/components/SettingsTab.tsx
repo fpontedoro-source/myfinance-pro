@@ -248,7 +248,10 @@ export const SettingsTab: React.FC<SettingsTabProps> = ({
     try {
       const clone = document.documentElement.cloneNode(true) as HTMLElement;
       clone.style.fontSize = '';
-      clone.querySelector('#myfinance-print-mount')?.remove();
+      clone.classList.remove('myfinance-printing-document');
+      clone.querySelector('#myfinance-print-sheet')?.remove();
+      clone.querySelector('#myfinance-print-sheet-style')?.remove();
+      clone.querySelector('#myfinance-print-preview-modal')?.remove();
       clone.querySelector('body')?.classList.remove('myfinance-printing-sheet');
       // Ripristina l'interno di #root con la schermata di caricamento iniziale pulita
       const root = clone.querySelector('#root');

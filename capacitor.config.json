@@ -8,12 +8,10 @@
   },
   "plugins": {
     "SystemBars": {
-      "style": "DARK"
-    },
-    "StatusBar": {
+      "insetsHandling": "css",
+      "initialViewportFitValueHint": "cover",
       "style": "DARK",
-      "backgroundColor": "#020617",
-      "overlaysWebView": false
+      "hidden": false
     },
     "LocalNotifications": {
       "iconColor": "#4f46e5"
