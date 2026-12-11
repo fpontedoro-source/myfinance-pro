@@ -1671,10 +1671,10 @@ export function buildAppIntroPdfDocument(language: Language = 'it'): {
   );
   drawParagraph(
     isDe
-      ? '- Isolierter Speicher, Auto-Backup & Datenschutz: Die Play-Store-App (Capacitor) trennt Daten von Chrome. Nutzen Sie Passwort/PIN + Offline-OTP, Export/Restore (.JSON/.CSV) mit wählbarem Zielordner und vollständige DSGVO-Transparenz (keine KI, kein Tracking).'
+      ? '- Isolierter Speicher, App-Ordner & Nativer Druck: Die Play-Store-App (Android 16) trennt Daten von Chrome und ordnet Exporte automatisch unter Documents/MyFinance_Pro/. Nutzen Sie Passwort/PIN + Offline-OTP, nativen A4-Druck bzw. Druckvorschau und volle DSGVO-Transparenz (keine KI, kein Tracking).'
       : isEn
-        ? '- Isolated Storage, Auto-Backup & Privacy: The Play Store app (Capacitor) keeps data isolated from Chrome. Protect access with Password/PIN + offline OTP, choose your Daily Auto-Backup target, and enjoy full GDPR transparency (zero AI, zero tracking).'
-        : '- Memoria Isolata, Auto-Backup & Privacy: l\'app Play Store (Capacitor) separa i dati da Chrome. Usa Password/PIN + OTP offline, scegli la destinazione dell\'Auto-Backup giornaliero e verifica l\'informativa GDPR (zero AI, zero tracciamento).'
+        ? '- Isolated Storage, App Folders & Native Print: The Play Store app (Android 16) isolates data from Chrome and organizes exports under Documents/MyFinance_Pro/. Use Password/PIN + offline OTP, native A4 printing/preview, and full GDPR transparency (zero AI, zero tracking).'
+        : '- Memoria Isolata, Cartelle Dedicate & Stampa Nativa: l\'app Play Store (Android 16) separa i dati da Chrome e organizza i file in Documents/MyFinance_Pro/. Usa Password/PIN + OTP offline, stampa A4 nativa/anteprima e informativa GDPR aggiornata (zero AI, zero tracciamento).'
   );
   cursorY += 3;
 

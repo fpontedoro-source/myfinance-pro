@@ -262,7 +262,7 @@
         </div>
         <div class="meta-card">
           <div class="meta-label">Ultimo Aggiornamento</div>
-          <div class="meta-value">4 Dicembre 2026</div>
+          <div class="meta-value">11 Dicembre 2026</div>
         </div>
       </div>
 
@@ -275,10 +275,11 @@
       </section>
 
       <section class="section">
-        <h2>2. Dati Salvati Localmente sul Dispositivo (Isolati da Chrome)</h2>
+        <h2>2. Dati Salvati Localmente &amp; Cartelle Dedicate sul Telefono</h2>
         <p>
           MyFinance Pro non richiede la creazione di un account su server remoti e non dispone di un database cloud proprietario per raccogliere le tue finanze.
           Tutte le informazioni inserite dall'utente vengono salvate esclusivamente nella memoria privata del dispositivo (<span class="highlight">LocalStorage</span>, <span class="highlight">IndexedDB</span> e sandbox nativa Android <span class="highlight">Directory.Data</span>), completamente separate da Google Chrome: cancellare cronologia o cookie del browser non cancella i dati dell'app Android.
+          Inoltre, su Android, i documenti esportati vengono organizzati automaticamente nelle sottocartelle dedicate <span class="highlight">Documents/MyFinance_Pro/</span> (<span class="highlight">Backups</span>, <span class="highlight">Estratti_Conto</span>, <span class="highlight">Report_PDF</span>, <span class="highlight">Esportazioni_CSV</span>, <span class="highlight">Documenti</span>):
         </p>
         <ul>
           <li>Conti bancari, carte, contanti e relativi saldi iniziali/correnti multi-valuta;</li>
@@ -289,21 +290,21 @@
       </section>
 
       <section class="section">
-        <h2>3. Funzionalità Online Opzionali (Solo su Richiesta dell'Utente)</h2>
+        <h2>3. Funzionalità Online Opzionali &amp; Stampa Locale A4</h2>
         <p>
           L'app funziona interamente offline. Alcune funzioni avanzate utilizzano connessioni internet HTTPS <span class="highlight">solo quando attivate volontariamente</span> dall'utente:
         </p>
         <ul>
           <li><span class="highlight">Aggiornamento Tassi di Cambio:</span> richiesta anonima di sola lettura alle API pubbliche di cambio (BCE / Frankfurter ed ExchangeRate-API) per ottenere i tassi aggiornati tra valute, senza invio di dati personali o importi dei conti. In assenza di rete vengono mantenuti i tassi salvati localmente.</li>
-          <li><span class="highlight">Invio Estratto Conto / Auto-Backup / Recupero Password:</span> avviene tramite l'app email predefinita del dispositivo (<code style="color:#93c5fd">mailto:</code>), codice OTP generato localmente, condivisione di sistema verso cartelle scelte dall'utente oppure eventuale webhook configurato liberamente dall'utente.</li>
+          <li><span class="highlight">Invio Estratto Conto, Auto-Backup &amp; Stampa Nativa:</span> avviene tramite l'app email predefinita del dispositivo (<code style="color:#93c5fd">mailto:</code>), codice OTP generato localmente, salvataggio diretto nelle cartelle app dedicate sul telefono, eventuale webhook configurato dall'utente o servizio di stampa Android locale (<span class="highlight">PrintManager</span> / Anteprima A4 in-app senza caricamento su server).</li>
         </ul>
       </section>
 
       <section class="section">
-        <h2>4. Permessi del Dispositivo</h2>
+        <h2>4. Permessi del Dispositivo (Conformità Google Play)</h2>
         <ul>
-          <li><span class="highlight">Archiviazione File &amp; Condivisione:</span> richiesta solo quando scegli di importare estratti conto CSV/Excel o salvare/ripristinare un backup manuale (.JSON/.CSV/.PDF) tramite Opzioni.</li>
-          <li><span class="highlight">Notifiche Locali:</span> usate facoltativamente per ricordarti movimenti in scadenza o promemoria giornalieri configurati da te. Nessun permesso per fotocamera, posizione GPS, contatti o lettore di impronte.</li>
+          <li><span class="highlight">Archiviazione File nelle Cartelle App:</span> utilizzata solo quando scegli di importare estratti conto CSV/Excel o salvare/ripristinare backup ed esportazioni (.JSON/.CSV/.PDF) nelle cartelle <span class="highlight">MyFinance_Pro</span>.</li>
+          <li><span class="highlight">Notifiche Locali:</span> usate facoltativamente per ricordarti movimenti in scadenza o promemoria giornalieri configurati da te. Nessun permesso per fotocamera, posizione GPS, contatti, registro chiamate, SMS o lettore di impronte.</li>
         </ul>
       </section>
 
@@ -346,7 +347,7 @@
         </div>
         <div class="meta-card">
           <div class="meta-label">Last Updated</div>
-          <div class="meta-value">December 4, 2026</div>
+          <div class="meta-value">December 11, 2026</div>
         </div>
       </div>
 
@@ -359,10 +360,11 @@
       </section>
 
       <section class="section">
-        <h2>2. Data Stored Locally on Your Device (Isolated from Chrome)</h2>
+        <h2>2. Data Stored Locally &amp; Dedicated App Folders</h2>
         <p>
           MyFinance Pro does not require a cloud account and does not maintain any proprietary remote database of your financial data.
-          All information you enter is saved strictly inside your device's private storage (<span class="highlight">LocalStorage</span>, <span class="highlight">IndexedDB</span>, and the native Android sandbox <span class="highlight">Directory.Data</span>), completely isolated from Google Chrome: clearing Chrome browsing history or cookies never deletes your Android app records:
+          All information you enter is saved strictly inside your device's private storage (<span class="highlight">LocalStorage</span>, <span class="highlight">IndexedDB</span>, and the native Android sandbox <span class="highlight">Directory.Data</span>), completely isolated from Google Chrome: clearing Chrome browsing history or cookies never deletes your Android app records.
+          On Android, exports and backups are automatically organized inside dedicated subfolders under <span class="highlight">Documents/MyFinance_Pro/</span> (<span class="highlight">Backups</span>, <span class="highlight">Estratti_Conto</span>, <span class="highlight">Report_PDF</span>, <span class="highlight">Esportazioni_CSV</span>, <span class="highlight">Documenti</span>):
         </p>
         <ul>
           <li>Multi-currency accounts, balances, income/expense transactions, transfers, categories, tags, budgets, goals, and debts/installments/credits;</li>
@@ -373,21 +375,21 @@
       </section>
 
       <section class="section">
-        <h2>3. Optional Online Features (User-Initiated Only)</h2>
+        <h2>3. Optional Online Features &amp; Local Printing</h2>
         <p>
           The app works completely offline. Internet requests occur via encrypted HTTPS <span class="highlight">only when explicitly triggered</span> by you:
         </p>
         <ul>
           <li><span class="highlight">Exchange Rates Refresh:</span> anonymous read-only lookup of public reference FX rates (ECB / Frankfurter &amp; ExchangeRate-API) without transmitting personal or account data. When offline, your saved local rates remain preserved.</li>
-          <li><span class="highlight">Monthly Statement Email / Auto-Backup / Password Recovery:</span> uses your device's native email client (<code style="color:#93c5fd">mailto:</code>), local offline OTP recovery, system share dialog to user-chosen folders, or an optional webhook explicitly configured by you.</li>
+          <li><span class="highlight">Monthly Statement Email, Auto-Backup &amp; Native Print:</span> uses your device's native email client (<code style="color:#93c5fd">mailto:</code>), local offline OTP recovery, dedicated phone app folders, a webhook explicitly configured by you, or local Android <span class="highlight">PrintManager</span> / in-app A4 Print Preview with zero server upload.</li>
         </ul>
       </section>
 
       <section class="section">
-        <h2>4. Device Permissions</h2>
+        <h2>4. Device Permissions (Google Play Compliant)</h2>
         <ul>
-          <li><span class="highlight">File Storage &amp; Share:</span> accessed only when you import CSV/Excel statements or export/restore backups (.JSON, .CSV, .PDF) inside Options.</li>
-          <li><span class="highlight">Local Notifications:</span> optionally used for recurring due-date alerts and daily reminders. Zero camera, GPS location, contacts, or biometric permissions are requested.</li>
+          <li><span class="highlight">App Folder Storage:</span> accessed only when you import CSV/Excel statements or export/restore backups and reports (.JSON, .CSV, .PDF) inside <span class="highlight">MyFinance_Pro</span>.</li>
+          <li><span class="highlight">Local Notifications:</span> optionally used for recurring due-date alerts and daily reminders. Zero camera, GPS location, contacts, call log, SMS, or biometric permissions are requested.</li>
         </ul>
       </section>
 
@@ -430,7 +432,7 @@
         </div>
         <div class="meta-card">
           <div class="meta-label">Letzte Aktualisierung</div>
-          <div class="meta-value">4. Dezember 2026</div>
+          <div class="meta-value">11. Dezember 2026</div>
         </div>
       </div>
 
@@ -443,9 +445,10 @@
       </section>
 
       <section class="section">
-        <h2>2. Lokal auf dem Gerät gespeicherte Daten (Isoliert von Chrome)</h2>
+        <h2>2. Lokal auf dem Gerät gespeicherte Daten &amp; Eigene App-Ordner</h2>
         <p>
-          Es existiert keine Cloud-Datenbank des Entwicklers. Ihre Daten verbleiben im privaten Gerätespeicher (<span class="highlight">LocalStorage</span>, <span class="highlight">IndexedDB</span> sowie der nativen Android-App-Sandbox <span class="highlight">Directory.Data</span>), völlig getrennt von Google Chrome: Das Löschen des Chrome-Verlaufs oder der Browser-Cookies löscht Ihre App-Daten nicht:
+          Es existiert keine Cloud-Datenbank des Entwicklers. Ihre Daten verbleiben im privaten Gerätespeicher (<span class="highlight">LocalStorage</span>, <span class="highlight">IndexedDB</span> sowie der nativen Android-App-Sandbox <span class="highlight">Directory.Data</span>), völlig getrennt von Google Chrome: Das Löschen des Chrome-Verlaufs oder der Browser-Cookies löscht Ihre App-Daten nicht.
+          Exporte, Backups und PDFs organisiert Android automatisch in eigenen Unterordnern unter <span class="highlight">Documents/MyFinance_Pro/</span> (<span class="highlight">Backups</span>, <span class="highlight">Estratti_Conto</span>, <span class="highlight">Report_PDF</span>, <span class="highlight">Esportazioni_CSV</span>, <span class="highlight">Documenti</span>):
         </p>
         <ul>
           <li>Multi-Währungskonten, Salden, Einnahmen, Ausgaben, Umbuchungen, Kategorien, Tags, Budgets, Sparziele sowie Schulden/Raten/Forderungen;</li>
@@ -456,18 +459,18 @@
       </section>
 
       <section class="section">
-        <h2>3. Optionale Online-Funktionen (nur auf Nutzeraktion)</h2>
+        <h2>3. Optionale Online-Funktionen &amp; Lokaler A4-Druck</h2>
         <ul>
           <li><span class="highlight">Wechselkurs-Abruf:</span> anonymer Leseabruf öffentlicher Referenzkurse (EZB / Frankfurter &amp; ExchangeRate-API) ohne Übermittlung persönlicher Daten. Offline bleiben Ihre lokalen Kurse unverändert erhalten.</li>
-          <li><span class="highlight">E-Mail-Auszug / Auto-Backup / Passwort-Wiederherstellung:</span> über die lokale E-Mail-App (<code style="color:#93c5fd">mailto:</code>), lokalen OTP-Code, System-Teilen-Dialog in selbst gewählte Backup-Ordner oder einen selbst konfigurierten Webhook.</li>
+          <li><span class="highlight">E-Mail-Auszug, Auto-Backup &amp; Nativer Druck:</span> über die lokale E-Mail-App (<code style="color:#93c5fd">mailto:</code>), lokalen OTP-Code, die eigenen App-Ordner, einen selbst konfigurierten Webhook oder den lokalen Android-Druckdienst (<span class="highlight">PrintManager</span> / In-App-Vorschau ohne Server-Upload).</li>
         </ul>
       </section>
 
       <section class="section">
-        <h2>4. Geräteberechtigungen</h2>
+        <h2>4. Geräteberechtigungen (Google Play Konformität)</h2>
         <ul>
-          <li><span class="highlight">Dateizugriff &amp; Teilen:</span> wird ausschließlich genutzt, wenn Sie CSV/Excel-Auszüge importieren oder Backups (.JSON, .CSV, .PDF) in den Optionen exportieren/wiederherstellen.</li>
-          <li><span class="highlight">Lokale Benachrichtigungen:</span> optional für Fälligkeitswarnungen und tägliche Erinnerungen. Kein Zugriff auf Kamera, Standort, Kontakte oder Biometrie.</li>
+          <li><span class="highlight">App-Ordner-Zugriff:</span> wird ausschließlich genutzt, wenn Sie CSV/Excel-Auszüge importieren oder Backups und Berichte (.JSON, .CSV, .PDF) unter <span class="highlight">MyFinance_Pro</span> speichern/wiederherstellen.</li>
+          <li><span class="highlight">Lokale Benachrichtigungen:</span> optional für Fälligkeitswarnungen und tägliche Erinnerungen. Kein Zugriff auf Kamera, Standort/GPS, Kontakte, Anrufliste, SMS oder Biometrie.</li>
         </ul>
       </section>
 

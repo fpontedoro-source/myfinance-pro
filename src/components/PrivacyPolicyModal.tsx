@@ -110,10 +110,10 @@ export const PrivacyPolicyModal: React.FC<PrivacyPolicyModalProps> = ({
       doc.setTextColor(71, 85, 105);
       doc.text(
         isDe
-          ? 'Entwickler: Federico Pontedoro (fpontedoro@gmail.com) | Stand: 04.12.2026'
+          ? 'Entwickler: Federico Pontedoro (fpontedoro@gmail.com) | Stand: 11.12.2026'
           : isEn
-            ? 'Developer: Federico Pontedoro (fpontedoro@gmail.com) | Updated: Dec 4, 2026'
-            : 'Titolare: Federico Pontedoro (fpontedoro@gmail.com) | Aggiornato: 04/12/2026',
+            ? 'Developer: Federico Pontedoro (fpontedoro@gmail.com) | Updated: Dec 11, 2026'
+            : 'Titolare: Federico Pontedoro (fpontedoro@gmail.com) | Aggiornato: 11/12/2026',
         margin + 7,
         y + 18
       );
@@ -122,26 +122,26 @@ export const PrivacyPolicyModal: React.FC<PrivacyPolicyModalProps> = ({
       const pdfBlocks = isDe
         ? [
             ['1. Verantwortlicher & Kontakt', 'MyFinance Pro (Smartphone, Tablet & Web) wird von Federico Pontedoro entwickelt. Kontakt: fpontedoro@gmail.com.'],
-            ['2. 100% Lokale Speicherung (Isoliert von Chrome)', 'Alle Konten, Buchungen, Budgets, Ziele, Dauerbuchungen, Schulden/Forderungen, CSV/Excel-Importe (100% lokal im Speicher verarbeitet), Anzeige-Einstellungen (Sprache, Zoom 70-150%) sowie Ihr optionales Profil bleiben lokal auf Ihrem Geraet (LocalStorage, IndexedDB und private Android Sandbox Directory.Data) - voellig getrennt vom Chrome-Verlauf. Passwort-Hash (SHA-256 mit Salt) und lokaler OTP-Reset; keine biometrischen Daten.'],
-            ['3. Optionale Online-Funktionen (Nur auf Klick)', 'Wechselkurse: Anonymer Leseabruf oeffentlicher Kurse (EZB / Frankfurter & ExchangeRate-API) ohne personenbezogene Daten. E-Mail/Reset nutzt Ihre lokale E-Mail-App (mailto:) oder einen selbst konfigurierten Webhook. Taegliche Auto-Backups werden lokal oder in Ihren manuell gewaehlten Zielordner exportiert.'],
-            ['4. Geraeteberechtigungen', 'Dateizugriff nur beim Import/Export (.JSON, .CSV, .XLSX, .PDF) und optionale lokale Benachrichtigungen. Keine Kamera-, Standort-, Kontakt- oder Biometrie-Zugriffe.'],
+            ['2. 100% Lokale Speicherung & Eigene App-Ordner', 'Alle Konten, Buchungen, Budgets, Ziele, Dauerbuchungen, Schulden/Forderungen, CSV/Excel-Importe (100% lokal verarbeitet), Anzeige-Einstellungen (Sprache, Zoom 70-150%) und Profil bleiben lokal (LocalStorage, IndexedDB, Android Directory.Data) - getrennt von Chrome. Backups, Auszuege und PDFs werden auf Android direkt in eigene Unterordner unter Documents/MyFinance_Pro/ (Backups, Estratti_Conto, Report_PDF, Esportazioni_CSV, Documenti) gespeichert. Passwort-Hash (SHA-256 mit Salt) & lokaler OTP-Reset; keine Biometrie.'],
+            ['3. Optionale Online-Funktionen & Nativer Druck', 'Wechselkurse: anonymer Leseabruf oeffentlicher Kurse (EZB / Frankfurter & ExchangeRate-API) ohne personenbezogene Daten. E-Mail/Reset nutzt Ihre lokale E-Mail-App (mailto:) oder einen selbst konfigurierten Webhook. Der A4-Druck erfolgt lokal ueber Android PrintManager bzw. die In-App-Druckvorschau ohne Server-Upload.'],
+            ['4. Geraeteberechtigungen (Play Store Konform)', 'Dateizugriff nur beim Import/Export (.JSON, .CSV, .XLSX, .PDF) in den eigenen App-Ordnern sowie optionale lokale Benachrichtigungen. Keine Kamera-, Standort-/GPS-, Kontakt-, Anruflisten-, SMS- oder Biometrie-Zugriffe.'],
             ['5. Keine Werbung, kein Tracking, keine KI & Finanzhinweis', 'Keine Werbung, keine Tracker, keine KI-Profilbildung, kein Datenverkauf. Reines persoenliches Budget-Werkzeug ohne Kreditvergabe oder Anlageberatung.'],
             ['6. Ihre 6 DSGVO-Rechte (Art. 15-21)', 'Auskunft, Berichtigung, Loeschung, Einschraenkung, Datenuebertragbarkeit (.JSON/.CSV/.PDF) und Widerspruch (fpontedoro@gmail.com).'],
           ]
         : isEn
           ? [
               ['1. Developer & Contact', 'MyFinance Pro (Smartphone, Tablet & Web) is developed by Federico Pontedoro. Contact: fpontedoro@gmail.com.'],
-              ['2. 100% Local Storage (Isolated from Chrome)', 'All accounts, transactions, budgets, goals, schedules, debts/credits, CSV/Excel bank imports (parsed 100% locally in-memory), UI preferences (language, zoom 70-150%), and optional local profile remain exclusively on your device (LocalStorage, IndexedDB, and private Capacitor Android sandbox Directory.Data), completely separate from Chrome browsing history. Unlock password uses a salted SHA-256 hash with local OTP reset; no biometric/fingerprint data is collected.'],
-              ['3. Optional Online Features (User-Initiated Only)', 'FX Rates: Anonymous read-only lookup of public rates (ECB / Frankfurter & ExchangeRate-API) with zero personal data transmitted. Email/Recovery uses your local email client (mailto:) or an optional user-configured webhook. Auto-backups export strictly locally or to a user-selected share target.'],
-              ['4. Device Permissions', 'File storage access is used only when importing/exporting (.JSON, .CSV, .XLSX, .PDF) alongside optional local notifications. No camera, GPS, contacts, or biometric permissions are requested.'],
+              ['2. 100% Local Storage & Dedicated Phone Folders', 'All accounts, transactions, budgets, goals, schedules, debts/credits, CSV/Excel imports (parsed 100% locally in-memory), UI preferences (language, zoom 70-150%), and optional profile stay on your device (LocalStorage, IndexedDB, Android sandbox Directory.Data), isolated from Chrome. Backups, statements, and PDFs save into organized Documents/MyFinance_Pro/ subfolders (Backups, Estratti_Conto, Report_PDF, Esportazioni_CSV, Documenti). Unlock password uses salted SHA-256 + local OTP reset; zero biometrics.'],
+              ['3. Optional Online Features & Local Printing', 'FX Rates: anonymous read-only lookup of public rates (ECB / Frankfurter & ExchangeRate-API) with zero personal data. Email/Recovery uses your local email client (mailto:) or user-configured webhook. A4 printing runs locally via Android PrintManager or in-app Print Preview with zero server upload.'],
+              ['4. Device Permissions (Play Store Compliant)', 'Storage access is used only for your explicit imports/exports (.JSON, .CSV, .XLSX, .PDF) inside dedicated app folders alongside optional local notifications. Zero camera, GPS/location, contacts, call log, SMS, or biometric permissions.'],
               ['5. No Ads, No Tracking, No AI & Finance Disclosure', 'Zero ads, zero tracking SDKs, zero AI profiling, zero data selling. Purely a personal budgeting utility with no loans or regulated financial advice.'],
               ['6. Your 6 GDPR Rights (Art. 15-21)', 'Right of access, rectification, erasure, restriction, portability (.JSON/.CSV/.PDF), and objection (fpontedoro@gmail.com).'],
             ]
           : [
               ['1. Titolare & Contatti', 'MyFinance Pro (Smartphone, Tablet e Web) e sviluppata da Federico Pontedoro. Contatto privacy: fpontedoro@gmail.com.'],
-              ['2. Archiviazione 100% Locale (Isolata da Chrome)', 'Conti, movimenti, categorie, budget, obiettivi, scadenze, debiti/crediti, importazioni CSV/Excel (elaborate al 100% in locale sul dispositivo), preferenze schermo (lingua, zoom 70-150%) e profilo restano esclusivamente sul dispositivo (LocalStorage, IndexedDB e memoria privata nativa Android Directory.Data), separati da Google Chrome: cancellare la cronologia del browser non elimina i dati dell\'app. Password salvata come hash SHA-256 con salt casuale e recupero OTP locale (nessun dato biometrico).'],
-              ['3. Servizi Online Facoltativi (Solo su Tua Azione)', 'Tassi di Cambio: richiesta anonima di sola lettura alle API pubbliche (BCE / Frankfurter e ExchangeRate-API) senza dati personali. Email/Estratto conto usa la tua app email (mailto:) o un webhook configurato dall\'utente. I backup automatici salvano in locale o verso la destinazione da te scelta.'],
-              ['4. Permessi Dispositivo', 'Accesso ai file solo quando scegli di importare/esportare (.JSON, .CSV, .XLSX, .PDF) e notifiche locali facoltative. Nessun accesso a fotocamera, posizione GPS, contatti o impronta digitale.'],
+              ['2. Archiviazione 100% Locale & Cartelle Dedicate', 'Conti, movimenti, categorie, budget, obiettivi, scadenze, debiti/crediti, importazioni CSV/Excel (elaborate al 100% in locale), preferenze schermo (lingua, zoom 70-150%) e profilo restano sul dispositivo (LocalStorage, IndexedDB, sandbox Android Directory.Data), separati da Chrome. Backup, estratti conto e PDF vengono salvati su Android nelle cartelle dedicate Documents/MyFinance_Pro/ (Backups, Estratti_Conto, Report_PDF, Esportazioni_CSV, Documenti). Password salvata come hash SHA-256 con salt e recupero OTP locale (nessun dato biometrico).'],
+              ['3. Servizi Online Facoltativi & Stampa Locale', 'Tassi di Cambio: richiesta anonima di sola lettura alle API pubbliche (BCE / Frankfurter e ExchangeRate-API) senza dati personali. Email/Estratto conto usa la tua app email (mailto:) o un webhook configurato dall\'utente. La stampa A4 avviene localmente tramite Android PrintManager o Anteprima in-app senza invio a server esterni.'],
+              ['4. Permessi Dispositivo (Conformita Play Store)', 'Accesso ai file solo per import/export volontari (.JSON, .CSV, .XLSX, .PDF) nelle cartelle app e notifiche locali facoltative. Nessun accesso a fotocamera, posizione GPS, contatti, registro chiamate, SMS o impronta digitale.'],
               ['5. Zero Pubblicita, Tracker, AI e Nota Finanziaria', 'Nessun banner pubblicitario, nessun tracker, nessuna profilazione AI, nessuna vendita dati. Strumento personale di gestione budget: non eroga prestiti ne consulenza finanziaria.'],
               ['6. I 6 Diritti GDPR (Art. 15-21)', 'Accesso, rettifica, cancellazione/oblio, limitazione, portabilita (.JSON/.CSV/.PDF) e opposizione (fpontedoro@gmail.com).'],
             ];
@@ -186,26 +186,26 @@ export const PrivacyPolicyModal: React.FC<PrivacyPolicyModalProps> = ({
     const sectionsHtml = isDe
       ? `
         <div class="policy-meta">
-          <strong>Verantwortlicher / Entwickler:</strong> Federico Pontedoro (<a href="mailto:fpontedoro@gmail.com">fpontedoro@gmail.com</a>) · <strong>Stand:</strong> 04.12.2026
+          <strong>Verantwortlicher / Entwickler:</strong> Federico Pontedoro (<a href="mailto:fpontedoro@gmail.com">fpontedoro@gmail.com</a>) · <strong>Stand:</strong> 11.12.2026
         </div>
         <div class="policy-section">
           <h2>1. Verantwortlicher &amp; Kontakt</h2>
           <p>MyFinance Pro (optimiert für Smartphone, Tablet &amp; Web) wird von Federico Pontedoro entwickelt. Für Datenschutzfragen wenden Sie sich jederzeit an <a href="mailto:fpontedoro@gmail.com">fpontedoro@gmail.com</a>.</p>
         </div>
         <div class="policy-section">
-          <h2>2. 100% Lokale Datenspeicherung (Isoliert von Chrome)</h2>
-          <p>Alle Konten, Buchungen, Kategorien, Budgets, Sparziele, Dauerbuchungen, Schulden/Forderungen, Anzeige-Einstellungen (Sprache, Seiten-Zoom 70%–150%) sowie Ihr optionales lokales Profil werden ausschließlich lokal im Gerätespeicher (LocalStorage, IndexedDB und in der nativen Android-App zusätzlich geschützt in der internen App-Sandbox) gespeichert — vollständig getrennt vom Chrome-Verlauf. Bankauszüge (.CSV / .XLSX) werden zu 100% lokal verarbeitet, ohne Server-Upload. Ihr Passwort wird nur als gesalzener SHA-256-Hash abgelegt; der optionale OTP-Reset erfolgt rein lokal ohne biometrische/Fingerabdruck-Daten.</p>
+          <h2>2. 100% Lokale Datenspeicherung &amp; Eigene App-Ordner</h2>
+          <p>Alle Konten, Buchungen, Kategorien, Budgets, Sparziele, Dauerbuchungen, Schulden/Forderungen, Anzeige-Einstellungen (Sprache, Seiten-Zoom 70%–150%) sowie Ihr optionales lokales Profil werden ausschließlich lokal im Gerätespeicher (LocalStorage, IndexedDB und private Android-Sandbox Directory.Data) gespeichert — vollständig getrennt vom Chrome-Verlauf. Exporte, Backups und PDF-Dokumente werden auf Android automatisch in dedizierte Unterordner unter <strong>Documents/MyFinance_Pro/</strong> (Backups, Estratti_Conto, Report_PDF, Esportazioni_CSV, Documenti) abgelegt. Bankauszüge (.CSV / .XLSX) werden zu 100% lokal verarbeitet, ohne Server-Upload. Ihr Passwort wird nur als gesalzener SHA-256-Hash abgelegt; der optionale OTP-Reset erfolgt rein lokal ohne biometrische/Fingerabdruck-Daten.</p>
         </div>
         <div class="policy-section">
-          <h2>3. Optionale Online-Funktionen (Nur auf Klick)</h2>
+          <h2>3. Optionale Online-Funktionen &amp; Lokaler A4-Druck</h2>
           <ul>
             <li><strong>Wechselkurse:</strong> Anonyme Leseabfrage öffentlicher Referenzkurse (EZB / Frankfurter &amp; ExchangeRate-API) ohne personenbezogene Daten.</li>
-            <li><strong>E-Mail / Auto-Backup:</strong> Nutzt Ihre lokale E-Mail-App (mailto:), einen selbst hinterlegten Webhook oder den nativen System-Teilen-Dialog für manuell gewählte Backup-Ordner.</li>
+            <li><strong>E-Mail, Auto-Backup &amp; Nativer Druck:</strong> Nutzt Ihre lokale E-Mail-App (mailto:), einen selbst hinterlegten Webhook oder den nativen Android-Druckdienst (PrintManager) bzw. die In-App-Druckvorschau ohne Server-Upload.</li>
           </ul>
         </div>
         <div class="policy-section">
-          <h2>4. Geräteberechtigungen</h2>
-          <p>Dateizugriff und lokale Benachrichtigungen werden ausschließlich genutzt, wenn Sie CSV/Excel/JSON/PDF importieren/exportieren oder Zahlungserinnerungen aktivieren. Keine Kamera-, Standort-, Kontakt- oder Biometrie-Berechtigungen.</p>
+          <h2>4. Geräteberechtigungen (Google Play Konformität)</h2>
+          <p>Dateizugriff und lokale Benachrichtigungen werden ausschließlich genutzt, wenn Sie CSV/Excel/JSON/PDF importieren/exportieren (in die dedizierten App-Ordner) oder Zahlungserinnerungen aktivieren. Keine Kamera-, Standort-/GPS-, Kontakt-, Anruflisten-, SMS- oder Biometrie-Berechtigungen.</p>
         </div>
         <div class="policy-section">
           <h2>5. Keine Werbung, kein Tracking, keine KI &amp; Finanzhinweis</h2>
@@ -227,29 +227,29 @@ export const PrivacyPolicyModal: React.FC<PrivacyPolicyModalProps> = ({
       : isEn
         ? `
         <div class="policy-meta">
-          <strong>Developer / Data Controller:</strong> Federico Pontedoro (<a href="mailto:fpontedoro@gmail.com">fpontedoro@gmail.com</a>) · <strong>Updated:</strong> Dec 4, 2026
+          <strong>Developer / Data Controller:</strong> Federico Pontedoro (<a href="mailto:fpontedoro@gmail.com">fpontedoro@gmail.com</a>) · <strong>Updated:</strong> Dec 11, 2026
         </div>
         <div class="policy-section">
           <h2>1. Developer &amp; Contact</h2>
           <p>MyFinance Pro (adaptive for Smartphone, Tablet &amp; Web) is developed by Federico Pontedoro. For any privacy inquiry, contact <a href="mailto:fpontedoro@gmail.com">fpontedoro@gmail.com</a>.</p>
         </div>
         <div class="policy-section">
-          <h2>2. 100% Local Device Storage (Isolated from Chrome)</h2>
-          <p>All accounts, transactions, categories, budgets, goals, recurring schedules, debts/credits, display preferences (language, page zoom 70%–150%), and your optional local profile stay exclusively inside your device storage (LocalStorage, IndexedDB, and the private Android app sandbox in the native Play Store app), completely isolated from Chrome browsing history. CSV/Excel bank statement files are parsed 100% locally in-memory without any server upload. Your unlock password is stored solely as a salted SHA-256 hash with local OTP recovery (zero biometric or fingerprint data is collected).</p>
+          <h2>2. 100% Local Device Storage &amp; Dedicated App Folders</h2>
+          <p>All accounts, transactions, categories, budgets, goals, recurring schedules, debts/credits, display preferences (language, page zoom 70%–150%), and your optional local profile stay exclusively inside your device storage (LocalStorage, IndexedDB, and the private Android app sandbox Directory.Data), completely isolated from Chrome browsing history. On Android, backups, statements, and PDFs save cleanly inside dedicated <strong>Documents/MyFinance_Pro/</strong> subfolders (Backups, Estratti_Conto, Report_PDF, Esportazioni_CSV, Documenti). CSV/Excel bank statement files are parsed 100% locally in-memory without any server upload. Your unlock password is stored solely as a salted SHA-256 hash with local OTP recovery (zero biometric or fingerprint data is collected).</p>
         </div>
         <div class="policy-section">
-          <h2>3. Optional Online Features (User-Initiated Only)</h2>
+          <h2>3. Optional Online Features &amp; Local Printing</h2>
           <ul>
             <li><strong>FX Rates:</strong> Anonymous read-only lookup of public ECB / Frankfurter &amp; ExchangeRate-API exchange rates with zero personal data transmitted.</li>
-            <li><strong>Email / Auto-Backup:</strong> Uses your local device email app (mailto:), a user-configured webhook, or the system share sheet to save backups only where you choose.</li>
+            <li><strong>Email, Auto-Backup &amp; Native Print:</strong> Uses your local device email app (mailto:), a user-configured webhook, local storage into your dedicated app folders, or native Android PrintManager / in-app A4 Print Preview with zero server upload.</li>
           </ul>
         </div>
         <div class="policy-section">
-          <h2>4. Device Permissions</h2>
-          <p>File picker/share and local notifications are accessed only when you choose to import/export CSV, Excel, JSON, or PDF files or enable reminders. No camera, GPS location, contacts, or biometric permissions are used.</p>
+          <h2>4. Device Permissions (Play Store Compliant)</h2>
+          <p>File storage and local notifications are accessed only when you choose to import/export CSV, Excel, JSON, or PDF files (into dedicated app folders) or enable reminders. Zero camera, GPS location, contacts, call log, SMS, or biometric permissions are used.</p>
         </div>
         <div class="policy-section">
-          <h2>5. No Ads, No Tracking, No AI &amp; Finance Disclosure</h2>
+          <h2>5. No Ads, No Tracking, No AI &amp; Financial Disclaimer</h2>
           <p>No advertisements, no third-party tracking SDKs, no AI data collection, and no data selling. MyFinance Pro is purely a personal expense tracker and does not provide loans or regulated financial advice.</p>
         </div>
         <div class="policy-section">
@@ -267,26 +267,26 @@ export const PrivacyPolicyModal: React.FC<PrivacyPolicyModalProps> = ({
       `
         : `
         <div class="policy-meta">
-          <strong>Titolare / Sviluppatore:</strong> Federico Pontedoro (<a href="mailto:fpontedoro@gmail.com">fpontedoro@gmail.com</a>) · <strong>Aggiornato:</strong> 04/12/2026
+          <strong>Titolare / Sviluppatore:</strong> Federico Pontedoro (<a href="mailto:fpontedoro@gmail.com">fpontedoro@gmail.com</a>) · <strong>Aggiornato:</strong> 11/12/2026
         </div>
         <div class="policy-section">
           <h2>1. Titolare &amp; Contatti</h2>
           <p>Sviluppatore e Titolare del trattamento: Federico Pontedoro (MyFinance Pro per Smartphone, Tablet e Web). Per qualsiasi richiesta sulla privacy scrivi a <a href="mailto:fpontedoro@gmail.com">fpontedoro@gmail.com</a>.</p>
         </div>
         <div class="policy-section">
-          <h2>2. Archiviazione 100% Locale sul Dispositivo (Isolata da Chrome)</h2>
-          <p>Tutti i conti, movimenti, categorie, budget, obiettivi, scadenze, debiti/crediti, preferenze visive (lingua, zoom 70%–150%) e il profilo locale (Nome, Cognome, Email) restano esclusivamente nella memoria privata del tuo dispositivo (LocalStorage, IndexedDB e sandbox interna nativa Android, separata da Google Chrome: cancellare la cronologia di Chrome non elimina i dati dell'app). I file bancari CSV/Excel vengono letti al 100% in locale senza invio a server esterni. La password è salvata solo come hash crittografico SHA-256 con salt casuale e codice di recupero OTP locale; nessun dato biometrico o impronta digitale viene raccolto.</p>
+          <h2>2. Archiviazione 100% Locale &amp; Cartelle Dedicate sul Telefono</h2>
+          <p>Tutti i conti, movimenti, categorie, budget, obiettivi, scadenze, debiti/crediti, preferenze visive (lingua, zoom 70%–150%) e il profilo locale (Nome, Cognome, Email) restano esclusivamente nella memoria privata del tuo dispositivo (LocalStorage, IndexedDB e sandbox interna nativa Android Directory.Data, separata da Google Chrome: cancellare la cronologia di Chrome non elimina i dati dell'app). Su Android backup, estratti conto, PDF ed export CSV vengono organizzati automaticamente nelle sottocartelle dedicate <strong>Documents/MyFinance_Pro/</strong> (Backups, Estratti_Conto, Report_PDF, Esportazioni_CSV, Documenti). I file bancari CSV/Excel vengono letti al 100% in locale senza invio a server esterni. La password è salvata solo come hash crittografico SHA-256 con salt casuale e recupero OTP locale; nessun dato biometrico o impronta digitale viene raccolto.</p>
         </div>
         <div class="policy-section">
-          <h2>3. Servizi Online Facoltativi (Solo su Tua Azione)</h2>
+          <h2>3. Servizi Online Facoltativi &amp; Stampa Locale</h2>
           <ul>
             <li><strong>Tassi di Cambio:</strong> Chiamata anonima di sola lettura alle API pubbliche BCE / Frankfurter ed ExchangeRate-API (nessun dato personale inviato).</li>
-            <li><strong>Email &amp; Backup Automatico:</strong> Utilizza l'app email del dispositivo (mailto:), eventuale webhook configurato dall'utente oppure la condivisione di sistema verso una cartella scelta manualmente.</li>
+            <li><strong>Email, Auto-Backup &amp; Stampa Nativa:</strong> Utilizza l'app email del dispositivo (mailto:), eventuale webhook configurato dall'utente, le cartelle dedicate sul telefono oppure il servizio locale Android PrintManager e l'Anteprima A4 in-app senza alcun caricamento su server.</li>
           </ul>
         </div>
         <div class="policy-section">
-          <h2>4. Permessi Dispositivo</h2>
-          <p>Accesso ai file e notifiche locali sono richiesti solo quando scegli di importare/esportare CSV, Excel, JSON o PDF oppure attivare i promemoria. Nessun accesso a fotocamera, posizione GPS, contatti o lettore impronte.</p>
+          <h2>4. Permessi Dispositivo (Conformità Play Store)</h2>
+          <p>Accesso ai file e notifiche locali sono richiesti solo quando scegli di importare/esportare CSV, Excel, JSON o PDF nelle cartelle app dedicate oppure attivare i promemoria. Nessun accesso a fotocamera, posizione GPS, contatti, registro chiamate, SMS o lettore impronte.</p>
         </div>
         <div class="policy-section">
           <h2>5. Zero Pubblicità, Tracker, AI e Nota Finanziaria</h2>
@@ -450,10 +450,10 @@ export const PrivacyPolicyModal: React.FC<PrivacyPolicyModalProps> = ({
             </div>
             <p className="text-[11px] text-slate-300 leading-relaxed">
               {isDe
-                ? 'Entwickler: Federico Pontedoro · E-Mail: fpontedoro@gmail.com · Stand: 04.12.2026 (Smartphone, Tablet & Web).'
+                ? 'Entwickler: Federico Pontedoro · E-Mail: fpontedoro@gmail.com · Stand: 11.12.2026 (Smartphone, Tablet & Web).'
                 : isEn
-                  ? 'Developer: Federico Pontedoro · Email: fpontedoro@gmail.com · Updated: Dec 4, 2026 (Smartphone, Tablet & Web).'
-                  : 'Sviluppatore e Titolare: Federico Pontedoro · Email: fpontedoro@gmail.com · Aggiornato: 04/12/2026 (Smartphone, Tablet & Web).'}
+                  ? 'Developer: Federico Pontedoro · Email: fpontedoro@gmail.com · Updated: Dec 11, 2026 (Smartphone, Tablet & Web).'
+                  : 'Sviluppatore e Titolare: Federico Pontedoro · Email: fpontedoro@gmail.com · Aggiornato: 11/12/2026 (Smartphone, Tablet & Web).'}
             </p>
           </div>
 
@@ -463,18 +463,18 @@ export const PrivacyPolicyModal: React.FC<PrivacyPolicyModalProps> = ({
               <Database className="w-3.5 h-3.5 text-emerald-400" />
               <span>
                 {isDe
-                  ? '2. 100% Lokale Speicherung (Isoliert von Chrome)'
+                  ? '2. 100% Lokale Speicherung & Eigene App-Ordner'
                   : isEn
-                    ? '2. 100% Local Device Storage (Isolated from Chrome)'
-                    : '2. Archiviazione 100% Locale (Isolata da Chrome)'}
+                    ? '2. 100% Local Storage & Dedicated App Folders'
+                    : '2. Archiviazione 100% Locale & Cartelle Dedicate'}
               </span>
             </div>
             <p className="text-[11px] text-slate-300 leading-relaxed">
               {isDe
-                ? 'Konten, Buchungen, Kategorien, Budgets, Sparziele, Dauerbuchungen, Schulden/Forderungen, CSV/Excel-Importe (100% lokal im Speicher verarbeitet), Anzeige-Einstellungen (Sprache, Zoom 70–150%) und Ihr optionales Profil bleiben ausschließlich in LocalStorage, IndexedDB und der nativen Android-Sandbox (Directory.Data) – völlig getrennt vom Chrome-Verlauf. Passwort-Hash (SHA-256 mit Salt) & lokaler OTP-Reset; keine biometrischen Daten.'
+                ? 'Konten, Buchungen, Kategorien, Budgets, Sparziele, Dauerbuchungen, Schulden/Forderungen, CSV/Excel-Importe (100% lokal im Speicher verarbeitet), Anzeige-Einstellungen (Sprache, Zoom 70–150%) und Ihr optionales Profil bleiben ausschließlich in LocalStorage, IndexedDB und der nativen Android-Sandbox (Directory.Data) – völlig getrennt vom Chrome-Verlauf. Exporte und Backups speichert die Android-App direkt in eigene Unterordner unter Documents/MyFinance_Pro/ (Backups, Estratti_Conto, Report_PDF, Esportazioni_CSV, Documenti). Passwort-Hash (SHA-256 mit Salt) & lokaler OTP-Reset; keine biometrischen Daten.'
                 : isEn
-                  ? 'All accounts, transactions, categories, budgets, goals, recurring schedules, debts/credits, CSV/Excel imports (parsed 100% locally in-memory), UI preferences (language, zoom 70–150%), and your optional local profile stay exclusively inside your device storage (LocalStorage, IndexedDB, and the private native Android Directory.Data sandbox), isolated from Chrome browsing history. Unlock password uses a salted SHA-256 hash with local OTP recovery; no biometric data collected.'
-                  : 'Tutti i conti, movimenti, categorie, budget, obiettivi, scadenze, debiti/crediti, importazioni CSV/Excel (elaborate al 100% in locale), preferenze visive (lingua, zoom 70–150%) e il profilo locale restano esclusivamente nella memoria privata del tuo dispositivo (LocalStorage, IndexedDB e sandbox interna Android Directory.Data), completamente isolata da Chrome. La password è salvata come hash SHA-256 con salt casuale e recupero OTP locale; nessun dato biometrico o impronta digitale viene richiesto.'}
+                  ? 'All accounts, transactions, categories, budgets, goals, recurring schedules, debts/credits, CSV/Excel imports (parsed 100% locally in-memory), UI preferences (language, zoom 70–150%), and your optional local profile stay exclusively inside your device storage (LocalStorage, IndexedDB, and the private native Android Directory.Data sandbox), isolated from Chrome browsing history. On Android, backups, statements, and PDFs save automatically into dedicated Documents/MyFinance_Pro/ subfolders (Backups, Estratti_Conto, Report_PDF, Esportazioni_CSV, Documenti). Unlock password uses a salted SHA-256 hash with local OTP recovery; no biometric data collected.'
+                  : 'Tutti i conti, movimenti, categorie, budget, obiettivi, scadenze, debiti/crediti, importazioni CSV/Excel (elaborate al 100% in locale), preferenze visive (lingua, zoom 70–150%) e il profilo locale restano esclusivamente nella memoria privata del tuo dispositivo (LocalStorage, IndexedDB e sandbox interna Android Directory.Data), completamente isolata da Chrome. Su Android backup, estratti conto, PDF ed export CSV vengono salvati nelle cartelle dedicate Documents/MyFinance_Pro/ (Backups, Estratti_Conto, Report_PDF, Esportazioni_CSV, Documenti). Password salvata come hash SHA-256 con salt e recupero OTP locale; nessun dato biometrico richiesto.'}
             </p>
           </div>
 
@@ -484,10 +484,10 @@ export const PrivacyPolicyModal: React.FC<PrivacyPolicyModalProps> = ({
               <Lock className="w-3.5 h-3.5 text-indigo-400" />
               <span>
                 {isDe
-                  ? '3. Optionale Online-Funktionen (Nur auf Klick)'
+                  ? '3. Optionale Online-Funktionen & Lokaler Druck'
                   : isEn
-                    ? '3. Optional Online Features (User-Initiated Only)'
-                    : '3. Servizi Online Facoltativi (Solo su Tua Azione)'}
+                    ? '3. Optional Online Features & Local Printing'
+                    : '3. Servizi Online Facoltativi & Stampa Locale'}
               </span>
             </div>
             <ul className="text-[11px] text-slate-300 space-y-1 list-disc list-inside leading-relaxed">
@@ -503,13 +503,13 @@ export const PrivacyPolicyModal: React.FC<PrivacyPolicyModalProps> = ({
               </li>
               <li>
                 <strong className="text-white">
-                  {isDe ? 'E-Mail / Auto-Backup:' : isEn ? 'Email / Auto-Backup:' : 'Email & Backup Automatico:'}
+                  {isDe ? 'E-Mail, Auto-Backup & Druck:' : isEn ? 'Email, Auto-Backup & Print:' : 'Email, Auto-Backup & Stampa:'}
                 </strong>{' '}
                 {isDe
-                  ? 'Nutzt Ihre lokale E-Mail-App (mailto:), lokalen OTP-Code, einen selbst hinterlegten Webhook oder den nativen Teilen-Dialog für von Ihnen gewählte Backup-Ziele.'
+                  ? 'Nutzt Ihre lokale E-Mail-App (mailto:), lokalen OTP-Code, einen selbst hinterlegten Webhook, Ihre App-Ordner oder den lokalen Android-Druckdienst (PrintManager / A4-Vorschau).'
                   : isEn
-                    ? 'Uses your local device email app (mailto:), local offline OTP recovery, a user-configured webhook, or the system share sheet for user-selected backup folders.'
-                    : 'Utilizza l\'app email del dispositivo (mailto:), codice OTP locale, eventuale webhook configurato dall\'utente o il salvataggio manuale nella cartella scelta.'}
+                    ? 'Uses your local device email app (mailto:), local offline OTP recovery, a user-configured webhook, dedicated app folders, or native Android PrintManager / in-app A4 preview.'
+                    : 'Utilizza l\'app email del dispositivo (mailto:), codice OTP locale, eventuale webhook configurato dall\'utente, cartelle dedicate sul telefono e stampa locale Android PrintManager / Anteprima A4.'}
               </li>
             </ul>
           </div>
@@ -520,18 +520,18 @@ export const PrivacyPolicyModal: React.FC<PrivacyPolicyModalProps> = ({
               <Smartphone className="w-3.5 h-3.5 text-amber-400" />
               <span>
                 {isDe
-                  ? '4. Geräteberechtigungen'
+                  ? '4. Geräteberechtigungen (Play Store Konform)'
                   : isEn
-                    ? '4. Device Permissions'
-                    : '4. Permessi Dispositivo'}
+                    ? '4. Device Permissions (Play Store Compliant)'
+                    : '4. Permessi Dispositivo (Conformità Play Store)'}
               </span>
             </div>
             <p className="text-[11px] text-slate-300 leading-relaxed">
               {isDe
-                ? 'Dateizugriff und lokale Benachrichtigungen werden ausschließlich verwendet, wenn Sie CSV/Excel/JSON/PDF importieren/exportieren oder Erinnerungen aktivieren. Keine Kamera-, Standort-, Kontakt- oder Biometrie-Zugriffe.'
+                ? 'Dateizugriff und lokale Benachrichtigungen werden ausschließlich verwendet, wenn Sie CSV/Excel/JSON/PDF in Ihre App-Ordner importieren/exportieren oder Erinnerungen aktivieren. Keine Kamera-, Standort-/GPS-, Kontakt-, Anruflisten-, SMS- oder Biometrie-Zugriffe.'
                 : isEn
-                  ? 'File picker/share and local notifications are accessed only when you choose to import/export CSV/Excel/JSON/PDF backups or enable reminders. No camera, GPS, contacts, or biometric permissions.'
-                  : 'Accesso ai file e notifiche locali sono richiesti solo quando scegli di importare/esportare CSV, Excel, JSON o PDF oppure attivare i promemoria. Nessun accesso a fotocamera, posizione, contatti o impronta.'}
+                  ? 'File storage and local notifications are accessed only when you choose to import/export CSV/Excel/JSON/PDF backups into your app folders or enable reminders. Zero camera, GPS location, contacts, call log, SMS, or biometric permissions.'
+                  : 'Accesso ai file e notifiche locali sono richiesti solo quando scegli di importare/esportare CSV, Excel, JSON o PDF nelle cartelle app dedicate oppure attivare i promemoria. Nessun accesso a fotocamera, posizione GPS, contatti, registro chiamate, SMS o impronta.'}
             </p>
           </div>
 
