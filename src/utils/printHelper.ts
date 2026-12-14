@@ -59,6 +59,37 @@ function getCapacitorAndroidPrintPlugin(): CapacitorAndroidPrintPlugin | undefin
   }
 }
 
+export function hasNativeAndroidPrintBridge(): boolean {
+  if (typeof window === 'undefined') return false;
+  if (window.MyFinanceAndroidPrint?.printCurrentPage || window.MyFinanceAndroidPrint?.printHtml) {
+    return true;
+  }
+  const capPrintPlugin = getCapacitorAndroidPrintPlugin();
+  return isCapacitorNative() && Boolean(capPrintPlugin?.printCurrentPage || capPrintPlugin?.printHtml);
+}
+
+export async function tryNativeAndroidPrintHtml(fullHtml: string, title: string): Promise<boolean> {
+  const capPrintPlugin = getCapacitorAndroidPrintPlugin();
+  if (isCapacitorNative() && capPrintPlugin?.printHtml) {
+    try {
+      await capPrintPlugin.printHtml({ html: fullHtml, jobName: title || 'MyFinance Pro' });
+      return true;
+    } catch {
+      // Fallback to JavascriptInterface
+    }
+  }
+  const androidPrint = typeof window !== 'undefined' ? window.MyFinanceAndroidPrint : undefined;
+  if (androidPrint?.printHtml) {
+    try {
+      androidPrint.printHtml(fullHtml, title || 'MyFinance Pro');
+      return true;
+    } catch {
+      return false;
+    }
+  }
+  return false;
+}
+
 export function isAndroidWebViewEnvironment(): boolean {
   if (typeof navigator === 'undefined') return false;
   return /;\s*wv\)/i.test(navigator.userAgent);
@@ -658,25 +689,23 @@ export function printHtmlDocument({
   const fullHtml = buildStandaloneFullHtml(title, bodyFragmentHtml, language, false);
 
   return new Promise((resolve) => {
-    // 1. Native Android PrintManager bridge (Capacitor JavascriptInterface)
-    const androidPrint = typeof window !== 'undefined' ? window.MyFinanceAndroidPrint : undefined;
-    if (androidPrint?.printHtml) {
-      try {
-        androidPrint.printHtml(fullHtml, title || 'MyFinance Pro');
-        resolve({ success: true, method: 'android_print_manager' });
-        return;
-      } catch (nativePrintErr) {
-        console.warn('Android PrintManager error:', nativePrintErr);
-      }
-    }
-
-    // 2. Capacitor AndroidPrint Plugin fallback
+    // 1. Capacitor AndroidPrint Plugin (async with confirmation from PrintManager)
     const capPrintPlugin = getCapacitorAndroidPrintPlugin();
     if (isCapacitorNative() && capPrintPlugin?.printHtml) {
       capPrintPlugin
         .printHtml({ html: fullHtml, jobName: title || 'MyFinance Pro' })
         .then(() => resolve({ success: true, method: 'capacitor_print_plugin' }))
         .catch(() => {
+          const androidPrint = typeof window !== 'undefined' ? window.MyFinanceAndroidPrint : undefined;
+          if (androidPrint?.printHtml) {
+            try {
+              androidPrint.printHtml(fullHtml, title || 'MyFinance Pro');
+              resolve({ success: true, method: 'android_print_manager' });
+              return;
+            } catch {
+              // Fall through to in-app preview
+            }
+          }
           openInAppPrintPreview({
             title,
             fullHtml,
@@ -687,6 +716,18 @@ export function printHtmlDocument({
           resolve({ success: false, method: 'preview' });
         });
       return;
+    }
+
+    // 2. Native Android PrintManager bridge (JavascriptInterface)
+    const androidPrint = typeof window !== 'undefined' ? window.MyFinanceAndroidPrint : undefined;
+    if (androidPrint?.printHtml) {
+      try {
+        androidPrint.printHtml(fullHtml, title || 'MyFinance Pro');
+        resolve({ success: true, method: 'android_print_manager' });
+        return;
+      } catch (nativePrintErr) {
+        console.warn('Android PrintManager error:', nativePrintErr);
+      }
     }
 
     if (isCapacitorNative()) {
@@ -816,6 +857,12 @@ export function printHtmlDocument({
 export function triggerDirectWindowPrint(): boolean {
   cleanupPrintSheet();
 
+  const capPrintPlugin = getCapacitorAndroidPrintPlugin();
+  if (isCapacitorNative() && capPrintPlugin?.printCurrentPage) {
+    void capPrintPlugin.printCurrentPage({ jobName: 'MyFinance Pro' }).catch(() => {});
+    return true;
+  }
+
   const androidPrint = typeof window !== 'undefined' ? window.MyFinanceAndroidPrint : undefined;
   if (androidPrint?.printCurrentPage) {
     try {
@@ -824,12 +871,6 @@ export function triggerDirectWindowPrint(): boolean {
     } catch (err) {
       console.warn('Android PrintManager current page failed:', err);
     }
-  }
-
-  const capPrintPlugin = getCapacitorAndroidPrintPlugin();
-  if (isCapacitorNative() && capPrintPlugin?.printCurrentPage) {
-    void capPrintPlugin.printCurrentPage({ jobName: 'MyFinance Pro' }).catch(() => {});
-    return true;
   }
 
   if (isCapacitorNative()) {

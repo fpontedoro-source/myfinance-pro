@@ -16,7 +16,13 @@ import {
   AlertCircle
 } from 'lucide-react';
 import { Account, FxSettings, Goal, PeriodFilter, Transaction } from '../types/finance';
-import { formatCurrency, formatDateEuropean, getAccountDisplayName } from '../utils/formatters';
+import {
+  formatCurrency,
+  formatDateEuropean,
+  getAccountDisplayName,
+  isDateInPeriod,
+  normalizeIsoDate,
+} from '../utils/formatters';
 import { formatLocalIsoDate, getTodayIsoDate } from '../utils/recurringScheduler';
 import { MyFinanceIcon } from './MyFinanceIcon';
 import {
@@ -31,6 +37,7 @@ import {
   generateAccountsBalancePdf,
 } from '../utils/pdfGenerator';
 import {
+  hasNativeAndroidPrintBridge,
   isAndroidWebViewEnvironment,
   printHtmlDocument,
   triggerDirectWindowPrint,
@@ -53,6 +60,10 @@ interface PrintReportModalProps {
   initialPeriod?: PeriodFilter;
   initialStartDate?: string;
   initialEndDate?: string;
+  initialType?: string;
+  initialCategory?: string;
+  initialTag?: string;
+  initialSearchQuery?: string;
   onShowToast: (message: string) => void;
   language: Language;
   t: Translations;
@@ -82,15 +93,23 @@ export const PrintReportModal: React.FC<PrintReportModalProps> = ({
   initialPeriod = 'ALL',
   initialStartDate = '',
   initialEndDate = '',
+  initialType = 'ALL',
+  initialCategory = 'ALL',
+  initialTag = 'ALL',
+  initialSearchQuery = '',
   onShowToast,
   language,
   t,
 }) => {
   const [activeTab, setActiveTab] = useState<PrintTab>('statement');
   const [selectedAccountId, setSelectedAccountId] = useState<string>('ALL');
-  const [selectedPeriod, setSelectedPeriod] = useState<string>('ALL');
+  const [selectedPeriod, setSelectedPeriod] = useState<PeriodFilter>('ALL');
   const [dateFrom, setDateFrom] = useState<string>('');
   const [dateTo, setDateTo] = useState<string>('');
+  const [selectedType, setSelectedType] = useState<string>('ALL');
+  const [selectedCategory, setSelectedCategory] = useState<string>('ALL');
+  const [selectedTag, setSelectedTag] = useState<string>('ALL');
+  const [searchFilter, setSearchFilter] = useState<string>('');
   const [isProcessing, setIsProcessing] = useState(false);
   const [copiedSuccess, setCopiedSuccess] = useState(false);
   const [screenPrintBlocked, setScreenPrintBlocked] = useState(false);
@@ -99,76 +118,92 @@ export const PrintReportModal: React.FC<PrintReportModalProps> = ({
     if (!isOpen) return;
     setScreenPrintBlocked(false);
     setSelectedAccountId(initialAccount || 'ALL');
+    setSelectedType(initialType || 'ALL');
+    setSelectedCategory(initialCategory || 'ALL');
+    setSelectedTag(initialTag || 'ALL');
+    setSearchFilter(initialSearchQuery || '');
     if (initialPeriod === 'CUSTOM' || initialStartDate || initialEndDate) {
       setSelectedPeriod('CUSTOM');
-      setDateFrom(initialStartDate || '');
-      setDateTo(initialEndDate || '');
-    } else if (initialPeriod === 'MONTH') {
-      setSelectedPeriod('CURRENT_MONTH');
-      setDateFrom('');
-      setDateTo('');
-    } else if (initialPeriod === 'LAST_MONTH') {
-      setSelectedPeriod('LAST_MONTH');
-      setDateFrom('');
-      setDateTo('');
-    } else if (initialPeriod === 'YEAR') {
-      setSelectedPeriod('CURRENT_YEAR');
-      setDateFrom('');
-      setDateTo('');
+      setDateFrom(normalizeIsoDate(initialStartDate));
+      setDateTo(normalizeIsoDate(initialEndDate));
     } else {
-      setSelectedPeriod('ALL');
+      setSelectedPeriod(initialPeriod || 'ALL');
       setDateFrom('');
       setDateTo('');
     }
-  }, [isOpen, initialAccount, initialPeriod, initialStartDate, initialEndDate]);
+  }, [
+    isOpen,
+    initialAccount,
+    initialPeriod,
+    initialStartDate,
+    initialEndDate,
+    initialType,
+    initialCategory,
+    initialTag,
+    initialSearchQuery,
+  ]);
 
   // Calcolo transazioni filtrate per l'estratto conto
   const filteredTransactions = useMemo(() => {
-    return transactions.filter((tx) => {
-      // Filtro conto
-      if (selectedAccountId !== 'ALL') {
-        const matchesAccount =
-          tx.account === selectedAccountId ||
-          tx.fromAccount === selectedAccountId ||
-          tx.toAccount === selectedAccountId;
-        if (!matchesAccount) return false;
+    const selectedAccObj = accounts.find(
+      (a) => a.id === selectedAccountId || a.name === selectedAccountId
+    );
+    const matchAccValue = (val?: string) => {
+      if (!val) return false;
+      if (selectedAccObj) {
+        return val === selectedAccObj.id || val === selectedAccObj.name;
       }
+      return val === selectedAccountId;
+    };
+    const q = searchFilter.trim().toLowerCase();
+    const qTag = q.startsWith('#') ? q.slice(1) : q;
 
-      // Filtro periodo
-      if (selectedPeriod === 'CUSTOM') {
-        let from = dateFrom?.trim() || '';
-        let to = dateTo?.trim() || '';
-        if (from && to && from > to) [from, to] = [to, from];
-        if (from && tx.date < from) return false;
-        if (to && tx.date > to) return false;
+    return transactions
+      .filter((tx) => {
+        if (selectedAccountId !== 'ALL') {
+          const matchesAccount =
+            matchAccValue(tx.account) ||
+            matchAccValue(tx.fromAccount) ||
+            matchAccValue(tx.toAccount);
+          if (!matchesAccount) return false;
+        }
+
+        if (selectedType !== 'ALL' && tx.type !== selectedType) return false;
+        if (selectedCategory !== 'ALL' && tx.category !== selectedCategory) return false;
+        if (selectedTag !== 'ALL' && !(tx.tags || []).includes(selectedTag)) return false;
+
+        if (!isDateInPeriod(tx.date, selectedPeriod, dateFrom, dateTo)) return false;
+
+        if (q !== '') {
+          const matchQuery =
+            (tx.description && tx.description.toLowerCase().includes(q)) ||
+            (tx.notes && tx.notes.toLowerCase().includes(q)) ||
+            (tx.category && tx.category.toLowerCase().includes(q)) ||
+            (tx.account && tx.account.toLowerCase().includes(q)) ||
+            (tx.tags && tx.tags.some((tg) => tg.toLowerCase().includes(qTag))) ||
+            (tx.amount && tx.amount.toString().includes(q));
+          if (!matchQuery) return false;
+        }
+
         return true;
-      }
-
-      if (selectedPeriod === 'ALL') return true;
-
-      const now = new Date();
-      const txDate = new Date(tx.date + 'T00:00:00');
-      if (isNaN(txDate.getTime())) return false;
-
-      if (selectedPeriod === 'CURRENT_MONTH') {
-        return (
-          txDate.getFullYear() === now.getFullYear() &&
-          txDate.getMonth() === now.getMonth()
-        );
-      }
-      if (selectedPeriod === 'LAST_MONTH') {
-        const lastMonth = new Date(now.getFullYear(), now.getMonth() - 1, 1);
-        return (
-          txDate.getFullYear() === lastMonth.getFullYear() &&
-          txDate.getMonth() === lastMonth.getMonth()
-        );
-      }
-      if (selectedPeriod === 'CURRENT_YEAR') {
-        return txDate.getFullYear() === now.getFullYear();
-      }
-      return true;
-    });
-  }, [transactions, selectedAccountId, selectedPeriod, dateFrom, dateTo]);
+      })
+      .sort((a, b) => {
+        const da = normalizeIsoDate(a.date);
+        const db = normalizeIsoDate(b.date);
+        return db.localeCompare(da);
+      });
+  }, [
+    transactions,
+    accounts,
+    selectedAccountId,
+    selectedType,
+    selectedCategory,
+    selectedTag,
+    searchFilter,
+    selectedPeriod,
+    dateFrom,
+    dateTo,
+  ]);
 
   const summaryCurrency = useMemo(() => {
     if (selectedAccountId !== 'ALL') {
@@ -275,12 +310,26 @@ export const PrintReportModal: React.FC<PrintReportModalProps> = ({
   };
 
   const getPeriodLabel = () => {
-    if (selectedPeriod === 'CURRENT_MONTH') return t?.currentMonthOption || 'Mese corrente';
-    if (selectedPeriod === 'LAST_MONTH') return t?.lastMonthOption || 'Mese scorso';
-    if (selectedPeriod === 'CURRENT_YEAR') return t?.currentYearOption || 'Anno corrente';
+    if (selectedPeriod === 'TODAY') return t?.periodToday || 'Oggi';
+    if (selectedPeriod === 'YESTERDAY') return t?.periodYesterday || 'Ieri';
+    if (selectedPeriod === 'CURRENT_WEEK') return t?.periodCurrentWeek || 'Settimana corrente';
+    if (selectedPeriod === 'LAST_WEEK') return t?.periodLastWeek || 'Settimana scorsa';
+    if (selectedPeriod === 'MONTH') return t?.currentMonthOption || t?.periodMonth || 'Mese corrente';
+    if (selectedPeriod === 'LAST_MONTH') return t?.lastMonthOption || t?.periodLastMonth || 'Mese scorso';
+    if (selectedPeriod === 'YEAR') return t?.currentYearOption || t?.periodYear || 'Anno corrente';
+    if (selectedPeriod === 'LAST_YEAR') return t?.periodLastYear || 'Anno scorso';
+    if (selectedPeriod === 'Q1' || selectedPeriod === 'Q2' || selectedPeriod === 'Q3' || selectedPeriod === 'Q4') {
+      return selectedPeriod;
+    }
     if (selectedPeriod === 'CUSTOM') {
-      const fromStr = dateFrom ? formatDateEuropean(dateFrom) : '';
-      const toStr = dateTo ? formatDateEuropean(dateTo) : '';
+      const normalizedFrom = normalizeIsoDate(dateFrom);
+      const normalizedTo = normalizeIsoDate(dateTo);
+      const [orderedFrom, orderedTo] =
+        normalizedFrom && normalizedTo && normalizedFrom > normalizedTo
+          ? [normalizedTo, normalizedFrom]
+          : [normalizedFrom, normalizedTo];
+      const fromStr = orderedFrom ? formatDateEuropean(orderedFrom) : '';
+      const toStr = orderedTo ? formatDateEuropean(orderedTo) : '';
       if (fromStr && toStr) {
         return `${t?.dateFromLabel || 'Dal'} ${fromStr} ${t?.dateToLabel || 'al'} ${toStr}`;
       } else if (fromStr) {
@@ -420,6 +469,7 @@ export const PrintReportModal: React.FC<PrintReportModalProps> = ({
         accounts,
         accountLabel: getAccountLabel(),
         periodLabel: getPeriodLabel(),
+        searchLabel: searchFilter.trim() || undefined,
         language,
         fxSettings,
         summaryCurrency,
@@ -724,8 +774,7 @@ export const PrintReportModal: React.FC<PrintReportModalProps> = ({
   // Stampa diretta schermata corrente (sincrona su browser per mantenere user-gesture, differita solo su bridge Android)
   const handlePrintCurrentScreen = () => {
     setScreenPrintBlocked(false);
-    const hasNativeAndroidPrint =
-      typeof window !== 'undefined' && Boolean(window.MyFinanceAndroidPrint?.printCurrentPage);
+    const hasNativeAndroidPrint = hasNativeAndroidPrintBridge();
 
     if (hasNativeAndroidPrint) {
       onClose();
@@ -740,7 +789,7 @@ export const PrintReportModal: React.FC<PrintReportModalProps> = ({
               : 'Stampa diretta non disponibile: usa il Centro Stampa per scaricare il PDF.'
           );
         }
-      }, 160);
+      }, 260);
       return;
     }
 
@@ -929,7 +978,7 @@ export const PrintReportModal: React.FC<PrintReportModalProps> = ({
                   <select
                     value={selectedPeriod}
                     onChange={(e) => {
-                      const next = e.target.value;
+                      const next = e.target.value as PeriodFilter;
                       setSelectedPeriod(next);
                       if (next !== 'CUSTOM') {
                         setDateFrom('');
@@ -940,11 +989,48 @@ export const PrintReportModal: React.FC<PrintReportModalProps> = ({
                   >
                     <option value="ALL">{t?.allTransactionsOption || 'Tutti i movimenti'}</option>
                     <option value="CUSTOM">{t?.periodCustom || 'Intervallo date'}</option>
-                    <option value="CURRENT_MONTH">{t?.currentMonthOption || 'Mese corrente'}</option>
+                    <option value="TODAY">{t?.periodToday || 'Oggi'}</option>
+                    <option value="YESTERDAY">{t?.periodYesterday || 'Ieri'}</option>
+                    <option value="CURRENT_WEEK">{t?.periodCurrentWeek || 'Settimana corrente'}</option>
+                    <option value="LAST_WEEK">{t?.periodLastWeek || 'Settimana scorsa'}</option>
+                    <option value="MONTH">{t?.currentMonthOption || 'Mese corrente'}</option>
                     <option value="LAST_MONTH">{t?.lastMonthOption || 'Mese scorso'}</option>
-                    <option value="CURRENT_YEAR">{t?.currentYearOption || 'Anno corrente'}</option>
+                    <option value="YEAR">{t?.currentYearOption || 'Anno corrente'}</option>
+                    <option value="LAST_YEAR">{t?.periodLastYear || 'Anno scorso'}</option>
+                    <option value="Q1">Q1</option>
+                    <option value="Q2">Q2</option>
+                    <option value="Q3">Q3</option>
+                    <option value="Q4">Q4</option>
                   </select>
                 </div>
+
+                {(selectedType !== 'ALL' || selectedCategory !== 'ALL' || selectedTag !== 'ALL' || searchFilter.trim() !== '') && (
+                  <div className="sm:col-span-2 flex items-center justify-between gap-2 bg-indigo-950/40 border border-indigo-500/30 rounded-xl px-3 py-2 text-[11px] text-indigo-200">
+                    <span className="truncate">
+                      {[
+                        selectedType !== 'ALL' ? selectedType : '',
+                        selectedCategory !== 'ALL' ? getCategoryDisplayName(selectedCategory, language) : '',
+                        selectedTag !== 'ALL' ? `#${selectedTag}` : '',
+                        searchFilter.trim() ? `"${searchFilter.trim()}"` : '',
+                      ]
+                        .filter(Boolean)
+                        .join(' • ')}
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setSelectedType('ALL');
+                        setSelectedCategory('ALL');
+                        setSelectedTag('ALL');
+                        setSearchFilter('');
+                      }}
+                      className="text-[10px] text-rose-300 hover:text-rose-200 bg-rose-500/15 border border-rose-500/30 px-2 py-0.5 rounded-lg flex items-center gap-1 flex-shrink-0 transition"
+                    >
+                      <X className="w-3 h-3" />
+                      <span>{t?.resetFiltersBtn || 'Azzera filtri'}</span>
+                    </button>
+                  </div>
+                )}
 
                 {selectedPeriod === 'CUSTOM' && (
                   <div className="sm:col-span-2 bg-slate-900/90 p-3 rounded-xl border border-slate-800 space-y-2.5">
@@ -981,9 +1067,8 @@ export const PrintReportModal: React.FC<PrintReportModalProps> = ({
                         <input
                           type="date"
                           value={dateFrom}
-                          max={dateTo || undefined}
                           onChange={(e) => setDateFrom(e.target.value)}
-                          className="w-full min-w-0 h-10 bg-slate-950 border border-slate-700/80 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-cyan-500 [color-scheme:dark]"
+                          className="w-full min-w-0 max-w-full h-10 bg-slate-950 border border-slate-700/80 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-cyan-500 [color-scheme:dark]"
                         />
                       </div>
                       <div className="min-w-0">
@@ -998,9 +1083,8 @@ export const PrintReportModal: React.FC<PrintReportModalProps> = ({
                         <input
                           type="date"
                           value={dateTo}
-                          min={dateFrom || undefined}
                           onChange={(e) => setDateTo(e.target.value)}
-                          className="w-full min-w-0 h-10 bg-slate-950 border border-slate-700/80 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-cyan-500 [color-scheme:dark]"
+                          className="w-full min-w-0 max-w-full h-10 bg-slate-950 border border-slate-700/80 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-cyan-500 [color-scheme:dark]"
                         />
                       </div>
                     </div>
@@ -1357,15 +1441,34 @@ export const PrintReportModal: React.FC<PrintReportModalProps> = ({
               </div>
 
               {screenPrintBlocked && (
-                <div className="p-3 rounded-xl bg-amber-500/10 border border-amber-500/30 text-amber-200 flex items-start gap-2 text-[11px] leading-relaxed">
-                  <AlertCircle className="w-4 h-4 text-amber-400 flex-shrink-0 mt-0.5" />
-                  <span>
-                    {language === 'de'
-                      ? 'Die direkte Druckfunktion wird in dieser WebView-/Vorschau-Umgebung blockiert. Nutzen Sie unten den Button „PDF-Übersicht herunterladen (A4)“ oder drucken Sie direkt über den Browser.'
-                      : language === 'en'
-                        ? 'Direct printing is blocked by this WebView/preview sandbox. Use "Download Summary PDF (A4)" below or open the app directly in your browser.'
-                        : 'La stampa diretta della schermata è bloccata in questa WebView/anteprima. Usa il tasto "Scarica PDF Riepilogo (A4)" qui sotto oppure apri l’app nel browser.'}
-                  </span>
+                <div className="p-3 rounded-xl bg-amber-500/10 border border-amber-500/30 text-amber-200 space-y-2 text-[11px] leading-relaxed">
+                  <div className="flex items-start gap-2">
+                    <AlertCircle className="w-4 h-4 text-amber-400 flex-shrink-0 mt-0.5" />
+                    <span>
+                      {language === 'de'
+                        ? 'Der direkte Seitendruck wurde von dieser Umgebung blockiert. Öffnen Sie stattdessen die A4-Druckvorschau für Ihre gefilterten Buchungen oder laden Sie das PDF herunter.'
+                        : language === 'en'
+                          ? 'Direct screen printing was restricted by this environment. Open the A4 Print Preview for your filtered transactions or download the Summary PDF below.'
+                          : 'La stampa diretta della schermata è bloccata in questa vista. Puoi aprire l’Anteprima A4 dei movimenti filtrati oppure scaricare il PDF Riepilogo.'}
+                    </span>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setActiveTab('statement');
+                      void handlePrintStatement();
+                    }}
+                    className="w-full py-2 px-3 rounded-xl bg-cyan-600/25 hover:bg-cyan-600/35 border border-cyan-500/40 text-cyan-200 font-bold text-[11px] flex items-center justify-center gap-1.5 transition"
+                  >
+                    <FileText className="w-3.5 h-3.5" />
+                    <span>
+                      {language === 'de'
+                        ? 'Gefilterte A4-Druckvorschau öffnen'
+                        : language === 'en'
+                          ? 'Open Filtered A4 Print Preview'
+                          : 'Apri Anteprima A4 Movimenti Filtrati'}
+                    </span>
+                  </button>
                 </div>
               )}
 

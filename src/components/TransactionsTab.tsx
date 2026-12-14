@@ -254,12 +254,11 @@ export const TransactionsTab: React.FC<TransactionsTabProps> = ({
             <input
               type="date"
               value={startDate}
-              max={endDate || undefined}
               onChange={(e) => {
                 if (onStartDateChange) onStartDateChange(e.target.value);
                 onPeriodChange('CUSTOM');
               }}
-              className="w-full min-w-0 h-10 bg-slate-950 border border-slate-800 focus:border-indigo-500 text-xs text-white rounded-xl px-3 py-2 focus:outline-none transition [color-scheme:dark]"
+              className="w-full min-w-0 max-w-full h-10 bg-slate-950 border border-slate-800 focus:border-indigo-500 text-xs text-white rounded-xl px-3 py-2 focus:outline-none transition [color-scheme:dark]"
             />
           </div>
 
@@ -276,12 +275,11 @@ export const TransactionsTab: React.FC<TransactionsTabProps> = ({
             <input
               type="date"
               value={endDate}
-              min={startDate || undefined}
               onChange={(e) => {
                 if (onEndDateChange) onEndDateChange(e.target.value);
                 onPeriodChange('CUSTOM');
               }}
-              className="w-full min-w-0 h-10 bg-slate-950 border border-slate-800 focus:border-indigo-500 text-xs text-white rounded-xl px-3 py-2 focus:outline-none transition [color-scheme:dark]"
+              className="w-full min-w-0 max-w-full h-10 bg-slate-950 border border-slate-800 focus:border-indigo-500 text-xs text-white rounded-xl px-3 py-2 focus:outline-none transition [color-scheme:dark]"
             />
           </div>
         </div>

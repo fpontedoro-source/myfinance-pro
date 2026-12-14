@@ -152,26 +152,39 @@ export function getAccountDisplayName(
   return match ? match.name : accIdOrName;
 }
 
+export function normalizeIsoDate(dateStr?: string): string {
+  if (!dateStr) return '';
+  const trimmed = String(dateStr).trim();
+  const isoMatch = trimmed.match(/^(\d{4}-\d{2}-\d{2})/);
+  if (isoMatch) return isoMatch[1];
+  const euMatch = trimmed.match(/^(\d{2})[./](\d{2})[./](\d{4})/);
+  if (euMatch) return `${euMatch[3]}-${euMatch[2]}-${euMatch[1]}`;
+  return trimmed;
+}
+
 export function isDateInPeriod(
   dateStr: string,
   period: PeriodFilter,
   customStartDate?: string,
   customEndDate?: string
 ): boolean {
+  const normalizedDate = normalizeIsoDate(dateStr);
   // If period is CUSTOM or custom dates are specified
   if (period === 'CUSTOM' || customStartDate || customEndDate) {
-    let from = customStartDate?.trim() || '';
-    let to = customEndDate?.trim() || '';
+    let from = normalizeIsoDate(customStartDate);
+    let to = normalizeIsoDate(customEndDate);
     if (from && to && from > to) {
       [from, to] = [to, from];
     }
-    if (from && dateStr < from) return false;
-    if (to && dateStr > to) return false;
+    if (from && (!normalizedDate || normalizedDate < from)) return false;
+    if (to && (!normalizedDate || normalizedDate > to)) return false;
     if (period === 'CUSTOM') return true;
   }
 
   if (period === 'ALL') return true;
-  const txDate = new Date(dateStr + 'T00:00:00');
+  if (!normalizedDate) return false;
+  const txDate = new Date(normalizedDate + 'T00:00:00');
+  if (isNaN(txDate.getTime())) return false;
   const now = new Date();
 
   const todayStart = new Date(now.getFullYear(), now.getMonth(), now.getDate());
@@ -276,8 +289,9 @@ export function isDateInPeriod(
  * Formats a date string 'YYYY-MM-DD' into European format 'DD.MM.YYYY' (e.g. 15.10.2026)
  */
 export function formatDateEuropean(dateStr: string): string {
-  if (!dateStr) return '';
-  const parts = dateStr.split('-');
+  const normalized = normalizeIsoDate(dateStr);
+  if (!normalized) return '';
+  const parts = normalized.split('-');
   if (parts.length === 3) {
     return `${parts[2]}.${parts[1]}.${parts[0]}`;
   }

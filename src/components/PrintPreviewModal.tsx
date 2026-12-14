@@ -6,6 +6,7 @@ import {
   PrintPreviewEventDetail,
   exportPrintableHtmlFallback,
   printBodyFragmentDirectly,
+  tryNativeAndroidPrintHtml,
   tryOpenPrintableWindow,
 } from '../utils/printHelper';
 
@@ -38,19 +39,20 @@ export const PrintPreviewModal: React.FC<PrintPreviewModalProps> = ({
   const isDe = activeLang === 'de';
   const isEn = activeLang === 'en';
 
-  const handleRetryDirectPrint = () => {
-    // 1. Try iframe.contentWindow.print() first (some WebViews allow printing a visible iframe)
-    try {
-      const win = iframeRef.current?.contentWindow;
-      if (win && typeof win.print === 'function') {
-        win.focus();
-        win.print();
-      }
-    } catch {
-      // Ignore and also attempt main-window print sheet
+  const handleRetryDirectPrint = async () => {
+    const nativeStarted = await tryNativeAndroidPrintHtml(payload.fullHtml, payload.title);
+    if (nativeStarted) {
+      onShowToast?.(
+        isDe
+          ? 'Druckdialog geöffnet.'
+          : isEn
+            ? 'Print dialog opened.'
+            : 'Finestra di stampa inviata al dispositivo.'
+      );
+      return;
     }
 
-    // 2. Also invoke main-window #myfinance-print-sheet synchronously
+    // Invoke main-window #myfinance-print-sheet synchronously (single print invocation)
     const started = printBodyFragmentDirectly(payload.bodyFragmentHtml);
     if (started) {
       onShowToast?.(
@@ -59,6 +61,22 @@ export const PrintPreviewModal: React.FC<PrintPreviewModalProps> = ({
           : isEn
             ? 'Print dialog opened.'
             : 'Finestra di stampa inviata al dispositivo.'
+      );
+      return;
+    }
+
+    const tabOpened = tryOpenPrintableWindow(
+      payload.title,
+      payload.bodyFragmentHtml,
+      activeLang
+    );
+    if (!tabOpened) {
+      onShowToast?.(
+        isDe
+          ? 'Direktdruck blockiert: Nutzen Sie „PDF (A4) laden“.'
+          : isEn
+            ? 'Direct printing blocked: Use "Download PDF (A4)".'
+            : 'Stampa diretta bloccata qui: usa "Scarica PDF (A4)".'
       );
     }
   };

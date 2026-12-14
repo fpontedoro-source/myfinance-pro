@@ -3782,6 +3782,10 @@ export default function App() {
         initialPeriod={selectedPeriod}
         initialStartDate={startDate}
         initialEndDate={endDate}
+        initialType={selectedType}
+        initialCategory={selectedCategory}
+        initialTag={selectedTag}
+        initialSearchQuery={searchQuery}
         onShowToast={showToast}
         language={language}
         t={t}

@@ -501,7 +501,10 @@ export function generateTransactionsStatementPdf({
 
   transactions.forEach((tx) => {
     const rawAmt = Number(tx.amount) || 0;
-    const txCurr = getAccountCurrencyCode(tx.account, accounts);
+    const txCurr = getAccountCurrencyCode(
+      tx.type === 'TRANSFER' ? tx.fromAccount || tx.account : tx.account,
+      accounts
+    );
     const amt = convertCurrencyAmount(rawAmt, txCurr, targetCurrency, fxSettings.rates);
     if (tx.type === 'INCOME') totalIncome += amt;
     else if (tx.type === 'EXPENSE') totalExpense += amt;
