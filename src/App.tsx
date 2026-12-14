@@ -518,11 +518,25 @@ export default function App() {
   };
 
   // Initialize Capacitor native Android UI (status bar, notification permissions, hardware back button)
-  const nativeBackHandlerRef = useRef<() => void>(() => {});
-  nativeBackHandlerRef.current = () => {
+  const nativeBackHandlerRef = useRef<(allowTabOrMinimize?: boolean) => void>(() => {});
+  nativeBackHandlerRef.current = (allowTabOrMinimize = true) => {
+    const topBackEvent = new CustomEvent('myfinance-top-back', { cancelable: true });
+    if (!window.dispatchEvent(topBackEvent)) {
+      return;
+    }
+    if (isPrivacyModalOpen) {
+      setIsPrivacyModalOpen(false);
+      return;
+    }
     if (confirmModal.isOpen) {
       setConfirmModal((prev) => ({ ...prev, isOpen: false }));
-    } else if (isTxModalOpen) {
+      return;
+    }
+    const nestedBackEvent = new CustomEvent('myfinance-native-back', { cancelable: true });
+    if (!window.dispatchEvent(nestedBackEvent)) {
+      return;
+    }
+    if (isTxModalOpen) {
       setIsTxModalOpen(false);
     } else if (isTransferModalOpen) {
       setIsTransferModalOpen(false);
@@ -546,8 +560,6 @@ export default function App() {
       setIsSecurityModalOpen(false);
     } else if (isMonthlyStatementModalOpen) {
       setIsMonthlyStatementModalOpen(false);
-    } else if (isPrivacyModalOpen) {
-      setIsPrivacyModalOpen(false);
     } else if (isFxModalOpen) {
       setIsFxModalOpen(false);
     } else if (isRulesModalOpen) {
@@ -556,12 +568,22 @@ export default function App() {
       setIsShortcutsModalOpen(false);
     } else if (isDebtCreditModalOpen) {
       setIsDebtCreditModalOpen(false);
-    } else if (currentTab !== 'home') {
+    } else if (allowTabOrMinimize && currentTab !== 'home') {
       setCurrentTab('home');
-    } else {
+    } else if (allowTabOrMinimize) {
       CapacitorApp.minimizeApp().catch(() => {});
     }
   };
+
+  useEffect(() => {
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        nativeBackHandlerRef.current(false);
+      }
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, []);
 
   useEffect(() => {
     if (!Capacitor.isNativePlatform()) return;
@@ -574,7 +596,7 @@ export default function App() {
 
     let backListenerHandle: { remove: () => Promise<void> } | null = null;
     CapacitorApp.addListener('backButton', () => {
-      nativeBackHandlerRef.current();
+      nativeBackHandlerRef.current(true);
     })
       .then((handle) => {
         backListenerHandle = handle;

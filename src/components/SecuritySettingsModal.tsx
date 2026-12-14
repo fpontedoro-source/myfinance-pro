@@ -315,7 +315,12 @@ export const SecuritySettingsModal: React.FC<SecuritySettingsModalProps> = ({
   };
 
   return (
-    <div className="fixed inset-0 bg-slate-950/85 backdrop-blur-md z-50 flex items-end sm:items-center justify-center p-0 sm:p-4 animate-slide-up">
+    <div
+      className="fixed inset-0 bg-slate-950/85 backdrop-blur-md z-50 flex items-end sm:items-center justify-center p-0 sm:p-4 animate-slide-up"
+      onClick={(e) => {
+        if (e.target === e.currentTarget) onClose();
+      }}
+    >
       <div className="bg-slate-900 border-t sm:border border-slate-800 rounded-t-3xl sm:rounded-3xl max-w-lg w-full p-5 shadow-2xl relative max-h-[92vh] flex flex-col">
         {/* Close button */}
         <button
@@ -368,6 +373,7 @@ export const SecuritySettingsModal: React.FC<SecuritySettingsModalProps> = ({
           {!registered && (
             <form
               onSubmit={handleRegisterSubmit}
+              noValidate
               className="space-y-3 p-4 rounded-2xl bg-slate-950 border border-indigo-500/30"
             >
               <div className="flex items-center justify-between">
@@ -536,7 +542,7 @@ export const SecuritySettingsModal: React.FC<SecuritySettingsModalProps> = ({
                   </button>
                 </div>
               ) : (
-                <form onSubmit={handleSaveProfileEdit} className="space-y-2.5">
+                <form onSubmit={handleSaveProfileEdit} noValidate className="space-y-2.5">
                   <div className="grid grid-cols-2 gap-2">
                     <div>
                       <label className="block text-[10px] text-slate-400 mb-1">
@@ -676,7 +682,7 @@ export const SecuritySettingsModal: React.FC<SecuritySettingsModalProps> = ({
 
           {/* Change Password Form */}
           {isChangingPassword ? (
-            <form onSubmit={handleSavePassword} className="space-y-3 p-3.5 rounded-2xl bg-slate-950 border border-indigo-500/30">
+            <form onSubmit={handleSavePassword} noValidate className="space-y-3 p-3.5 rounded-2xl bg-slate-950 border border-indigo-500/30">
               <div className="flex items-center justify-between">
                 <span className="font-bold text-xs text-white flex items-center gap-1.5">
                   <KeyRound className="w-4 h-4 text-indigo-400" />
@@ -804,6 +810,7 @@ export const SecuritySettingsModal: React.FC<SecuritySettingsModalProps> = ({
                 {/* Recovery Email Quick Card */}
                 <form
                   onSubmit={handleSaveRecoveryEmailOnly}
+                  noValidate
                   className="p-3 rounded-2xl bg-slate-950/60 border border-slate-800 space-y-2"
                 >
                   <div className="flex items-center justify-between">

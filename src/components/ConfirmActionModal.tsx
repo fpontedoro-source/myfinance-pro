@@ -80,7 +80,12 @@ export const ConfirmActionModal: React.FC<ConfirmActionModalProps> = ({
   };
 
   return (
-    <div className="fixed inset-0 bg-slate-950/85 backdrop-blur-sm z-50 flex items-end sm:items-center justify-center p-0 sm:p-4 no-print animate-fade-in">
+    <div
+      className="fixed inset-0 bg-slate-950/85 backdrop-blur-sm z-50 flex items-end sm:items-center justify-center p-0 sm:p-4 no-print animate-fade-in"
+      onClick={(e) => {
+        if (e.target === e.currentTarget) onClose();
+      }}
+    >
       <div
         className="bg-slate-900 border border-slate-700/80 rounded-t-3xl sm:rounded-3xl max-w-md w-full p-6 shadow-2xl relative animate-slide-up"
         role="dialog"
@@ -88,6 +93,7 @@ export const ConfirmActionModal: React.FC<ConfirmActionModalProps> = ({
         aria-labelledby="confirm-dialog-title"
       >
         <button
+          type="button"
           onClick={onClose}
           className="absolute top-4 right-4 text-slate-400 hover:text-white p-2 rounded-xl hover:bg-slate-800 transition"
           aria-label={isDe ? 'Hinweis schließen' : isEn ? 'Close dialog' : 'Chiudi avviso'}

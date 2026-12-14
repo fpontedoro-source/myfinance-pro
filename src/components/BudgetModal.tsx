@@ -65,10 +65,17 @@ export const BudgetModal: React.FC<BudgetModalProps> = ({
     language === 'de' ? 'Budget speichern' : language === 'en' ? 'Save Budgets' : 'Salva Budget';
 
   return (
-    <div className="fixed inset-0 bg-slate-950/80 backdrop-blur-sm z-50 flex items-end sm:items-center justify-center no-print">
-      <div className="bg-slate-900 border-t sm:border border-slate-700 rounded-t-3xl sm:rounded-3xl max-w-md w-full p-5 shadow-2xl relative animate-slide-up max-h-[85vh] flex flex-col">
+    <div
+      onClick={(e) => {
+        if (e.target === e.currentTarget) onClose();
+      }}
+      className="fixed inset-0 bg-slate-950/80 backdrop-blur-sm z-50 flex items-end sm:items-center justify-center no-print"
+    >
+      <div className="bg-slate-900 border-t sm:border border-slate-700 rounded-t-3xl sm:rounded-3xl max-w-md w-full p-5 shadow-2xl relative animate-slide-up max-h-[85dvh] flex flex-col">
         <button
+          type="button"
           onClick={onClose}
+          aria-label="Chiudi"
           className="absolute top-4 right-4 text-slate-400 hover:text-white p-2 rounded-xl transition"
         >
           <X className="w-5 h-5" />
@@ -81,7 +88,7 @@ export const BudgetModal: React.FC<BudgetModalProps> = ({
           {modalDesc}
         </p>
 
-        <form onSubmit={handleSubmit} className="flex-1 flex flex-col overflow-hidden">
+        <form onSubmit={handleSubmit} noValidate className="flex-1 flex flex-col overflow-hidden">
           <div className="flex-1 overflow-y-auto space-y-2.5 pr-1 no-scrollbar">
             {categories.map((cat) => {
               const currentVal = budgetMap[cat] !== undefined ? budgetMap[cat] : '';

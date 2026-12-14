@@ -84,11 +84,15 @@ export const TransactionModal: React.FC<TransactionModalProps> = ({
       setTags(editingTransaction.tags || []);
       setDate(editingTransaction.date);
     } else {
+      const defaultExpenseCat =
+        categories.find((c) => !/stipendio|reddito|salary|income|gehalt|einkommen/i.test(c)) ||
+        categories[0] ||
+        '';
       setManualCategoryPicked(false);
       setType('EXPENSE');
       setAmount('');
       setAccount(accounts[0]?.id || '');
-      setCategory(categories[0] || '');
+      setCategory(defaultExpenseCat);
       setDescription('');
       setNotes('');
       setTags([]);
@@ -165,12 +169,19 @@ export const TransactionModal: React.FC<TransactionModalProps> = ({
   };
 
   return (
-    <div className="fixed inset-0 bg-slate-950/80 backdrop-blur-sm z-50 flex items-end sm:items-center justify-center no-print">
-      <div className="bg-slate-900 border-t sm:border border-slate-700 rounded-t-3xl sm:rounded-3xl max-w-md w-full p-5 shadow-2xl relative animate-slide-up max-h-[90vh] overflow-y-auto">
+    <div
+      onClick={(e) => {
+        if (e.target === e.currentTarget) onClose();
+      }}
+      className="fixed inset-0 bg-slate-950/80 backdrop-blur-sm z-50 flex items-end sm:items-center justify-center no-print"
+    >
+      <div className="bg-slate-900 border-t sm:border border-slate-700 rounded-t-3xl sm:rounded-3xl max-w-md w-full p-5 shadow-2xl relative animate-slide-up max-h-[88dvh] overflow-y-auto">
         <div className="w-12 h-1 bg-slate-700 rounded-full mx-auto mb-4 sm:hidden" />
 
         <button
+          type="button"
           onClick={onClose}
+          aria-label={t?.close || 'Chiudi'}
           className="absolute top-4 right-4 text-slate-400 hover:text-white min-h-[40px] min-w-[40px] flex items-center justify-center rounded-xl transition"
         >
           <X className="w-5 h-5" />
@@ -193,7 +204,7 @@ export const TransactionModal: React.FC<TransactionModalProps> = ({
           </span>
         </h3>
 
-        <form onSubmit={handleSubmit} className="space-y-3.5">
+        <form onSubmit={handleSubmit} noValidate className="space-y-3.5">
           {formError && (
             <div className="p-2.5 rounded-xl bg-rose-500/10 border border-rose-500/30 text-rose-300 text-xs flex items-center gap-2">
               <AlertTriangle className="w-4 h-4 flex-shrink-0" />
@@ -204,7 +215,16 @@ export const TransactionModal: React.FC<TransactionModalProps> = ({
           <div className="grid grid-cols-2 gap-2 p-1 bg-slate-950 rounded-xl border border-slate-800">
             <button
               type="button"
-              onClick={() => setType('EXPENSE')}
+              onClick={() => {
+                setType('EXPENSE');
+                if (!manualCategoryPicked) {
+                  const defaultExpenseCat =
+                    categories.find((c) => !/stipendio|reddito|salary|income|gehalt|einkommen/i.test(c)) ||
+                    categories[0] ||
+                    '';
+                  setCategory(defaultExpenseCat);
+                }
+              }}
               className={`py-2.5 text-xs font-semibold rounded-lg transition-all shadow ${
                 type === 'EXPENSE'
                   ? 'bg-rose-600 text-white'
@@ -215,7 +235,16 @@ export const TransactionModal: React.FC<TransactionModalProps> = ({
             </button>
             <button
               type="button"
-              onClick={() => setType('INCOME')}
+              onClick={() => {
+                setType('INCOME');
+                if (!manualCategoryPicked) {
+                  const defaultIncomeCat =
+                    categories.find((c) => /stipendio|reddito|salary|income|gehalt|einkommen/i.test(c)) ||
+                    categories[0] ||
+                    '';
+                  setCategory(defaultIncomeCat);
+                }
+              }}
               className={`py-2.5 text-xs font-semibold rounded-lg transition-all shadow ${
                 type === 'INCOME'
                   ? 'bg-emerald-600 text-white'
@@ -244,14 +273,14 @@ export const TransactionModal: React.FC<TransactionModalProps> = ({
                   </div>
                   <div className="relative">
                     <input
-                      type="number"
-                      step="0.01"
-                      min="0.01"
+                      type="text"
+                      inputMode="decimal"
                       value={amount}
-                      onChange={(e) => setAmount(e.target.value)}
-                      required
+                      onChange={(e) => {
+                        setAmount(e.target.value);
+                        if (formError) setFormError(null);
+                      }}
                       placeholder="0.00"
-                      autoFocus
                       className="w-full bg-slate-800/80 border border-slate-700 text-white rounded-xl pl-4 pr-12 py-3 font-bold text-xl focus:outline-none focus:border-indigo-500"
                     />
                     <div className="absolute right-4 top-1/2 -translate-y-1/2 text-slate-400 font-bold text-base pointer-events-none">
@@ -348,7 +377,6 @@ export const TransactionModal: React.FC<TransactionModalProps> = ({
               type="text"
               value={description}
               onChange={(e) => setDescription(e.target.value)}
-              required
               placeholder={
                 language === 'de'
                   ? 'z.B. Supermarkteinkauf, Gehalt, Abonnement...'

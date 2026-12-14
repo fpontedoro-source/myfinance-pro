@@ -412,7 +412,12 @@ export const MonthlyStatementModal: React.FC<MonthlyStatementModalProps> = ({
   };
 
   return (
-    <div className="fixed inset-0 bg-slate-950/85 backdrop-blur-md z-50 flex items-end sm:items-center justify-center p-0 sm:p-4 animate-slide-up">
+    <div
+      className="fixed inset-0 bg-slate-950/85 backdrop-blur-md z-50 flex items-end sm:items-center justify-center p-0 sm:p-4 animate-slide-up"
+      onClick={(e) => {
+        if (e.target === e.currentTarget) onClose();
+      }}
+    >
       <div className="bg-slate-900 border-t sm:border border-slate-800 rounded-t-3xl sm:rounded-3xl max-w-lg w-full p-5 shadow-2xl relative max-h-[92vh] flex flex-col">
         {/* Close */}
         <button
@@ -667,7 +672,7 @@ export const MonthlyStatementModal: React.FC<MonthlyStatementModalProps> = ({
           )}
 
           {activeTab === 'config' && (
-            <form onSubmit={handleSaveConfig} className="space-y-3">
+            <form onSubmit={handleSaveConfig} noValidate className="space-y-3">
               {/* Auto Toggle */}
               <div className="p-3.5 rounded-2xl bg-slate-950 border border-slate-800 flex items-center justify-between gap-3">
                 <div className="flex items-center gap-2.5">

@@ -199,7 +199,12 @@ export const CsvImportModal: React.FC<CsvImportModalProps> = ({
   const currencyCode = getCurrencyCode(selectedAccount?.currency);
 
   return (
-    <div className="fixed inset-0 bg-slate-950/85 backdrop-blur-md z-50 flex items-end sm:items-center justify-center no-print p-0 sm:p-4">
+    <div
+      className="fixed inset-0 bg-slate-950/85 backdrop-blur-md z-50 flex items-end sm:items-center justify-center no-print p-0 sm:p-4"
+      onClick={(e) => {
+        if (e.target === e.currentTarget) onClose();
+      }}
+    >
       <div className="bg-slate-900 border-t sm:border border-slate-800 rounded-t-3xl sm:rounded-3xl max-w-lg w-full p-5 shadow-2xl relative animate-slide-up max-h-[92vh] flex flex-col">
         <div className="w-12 h-1 bg-slate-700 rounded-full mx-auto mb-3 sm:hidden" />
 

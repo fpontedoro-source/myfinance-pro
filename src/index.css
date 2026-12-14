@@ -92,19 +92,27 @@
 }
 
 .pb-safe {
-  padding-bottom: max(env(safe-area-inset-bottom, var(--safe-area-inset-bottom, 0px)), 12px);
+  padding-bottom: max(env(safe-area-inset-bottom, 0px), var(--safe-area-inset-bottom, 0px), 12px);
 }
 
 .pt-safe {
-  padding-top: max(env(safe-area-inset-top, var(--safe-area-inset-top, 0px)), 10px);
+  padding-top: max(env(safe-area-inset-top, 0px), var(--safe-area-inset-top, 0px), 10px);
 }
 
 .fab-safe-bottom {
-  bottom: calc(5.75rem + env(safe-area-inset-bottom, var(--safe-area-inset-bottom, 0px)));
+  bottom: calc(5.75rem + max(env(safe-area-inset-bottom, 0px), var(--safe-area-inset-bottom, 0px)));
 }
 
 .main-safe-bottom {
-  padding-bottom: max(9rem, calc(8.5rem + env(safe-area-inset-bottom, var(--safe-area-inset-bottom, 0px))));
+  padding-bottom: max(9rem, calc(8.5rem + max(env(safe-area-inset-bottom, 0px), var(--safe-area-inset-bottom, 0px))));
+}
+
+/* Safe padding & max-height for all mobile bottom-sheet modals */
+@media (max-width: 639px) {
+  div.fixed.inset-0 > div[class*="rounded-t-3xl"] {
+    padding-bottom: max(1.25rem, env(safe-area-inset-bottom, 0px), var(--safe-area-inset-bottom, 0px));
+    max-height: min(88dvh, calc(100dvh - 1.5rem));
+  }
 }
 
 /* Ottimizzazione smartphone in orientamento orizzontale 16:9 (altezza ridotta) */

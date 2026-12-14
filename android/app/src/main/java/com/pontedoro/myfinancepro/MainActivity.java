@@ -9,7 +9,10 @@ import android.webkit.WebSettings;
 import android.webkit.WebView;
 import androidx.activity.EdgeToEdge;
 import androidx.activity.SystemBarStyle;
+import androidx.core.graphics.Insets;
+import androidx.core.view.ViewCompat;
 import androidx.core.view.WindowCompat;
+import androidx.core.view.WindowInsetsCompat;
 import androidx.core.view.WindowInsetsControllerCompat;
 import com.getcapacitor.BridgeActivity;
 
@@ -34,6 +37,7 @@ public class MainActivity extends BridgeActivity {
         // Register native print plugin before super.onCreate() so it loads prior to WebView URL load
         registerPlugin(AndroidPrintPlugin.class);
         super.onCreate(savedInstanceState);
+        setupSafeAreaInsets();
         applyWebViewDefaults();
     }
 
@@ -41,6 +45,10 @@ public class MainActivity extends BridgeActivity {
     public void onResume() {
         super.onResume();
         applyWebViewDefaults();
+        View contentRoot = findViewById(android.R.id.content);
+        if (contentRoot != null) {
+            ViewCompat.requestApplyInsets(contentRoot);
+        }
     }
 
     @Override
@@ -49,6 +57,24 @@ public class MainActivity extends BridgeActivity {
         if (hasFocus) {
             applyWebViewDefaults();
         }
+    }
+
+    private void setupSafeAreaInsets() {
+        final View contentRoot = findViewById(android.R.id.content);
+        if (contentRoot == null) {
+            return;
+        }
+        ViewCompat.setOnApplyWindowInsetsListener(contentRoot, (v, windowInsets) -> {
+            Insets sysBars = windowInsets.getInsets(
+                WindowInsetsCompat.Type.systemBars() | WindowInsetsCompat.Type.displayCutout()
+            );
+            Insets ime = windowInsets.getInsets(WindowInsetsCompat.Type.ime());
+            boolean imeVisible = windowInsets.isVisible(WindowInsetsCompat.Type.ime());
+            int bottomInset = imeVisible ? Math.max(sysBars.bottom, ime.bottom) : sysBars.bottom;
+            v.setPadding(sysBars.left, sysBars.top, sysBars.right, bottomInset);
+            return WindowInsetsCompat.CONSUMED;
+        });
+        ViewCompat.requestApplyInsets(contentRoot);
     }
 
     private void applyWebViewDefaults() {

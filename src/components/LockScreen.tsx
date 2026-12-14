@@ -98,6 +98,17 @@ export const LockScreen: React.FC<LockScreenProps> = ({
     }
   }, [registered]);
 
+  useEffect(() => {
+    const onNativeBack = (event: Event) => {
+      if (showRecoveryModal) {
+        event.preventDefault();
+        setShowRecoveryModal(false);
+      }
+    };
+    window.addEventListener('myfinance-native-back', onNativeBack);
+    return () => window.removeEventListener('myfinance-native-back', onNativeBack);
+  }, [showRecoveryModal]);
+
   const triggerShake = () => {
     setShake(true);
     setTimeout(() => setShake(false), 500);
@@ -385,6 +396,7 @@ export const LockScreen: React.FC<LockScreenProps> = ({
 
             <form
               onSubmit={handleRegisterSubmit}
+              noValidate
               className={`w-full bg-slate-900/90 border border-slate-800 rounded-3xl p-4 shadow-2xl mt-4 space-y-2.5 transition-transform ${
                 shake ? 'animate-shake' : ''
               }`}
@@ -589,6 +601,7 @@ export const LockScreen: React.FC<LockScreenProps> = ({
 
             <form
               onSubmit={handlePasswordSubmit}
+              noValidate
               className={`w-full bg-slate-900/80 border border-slate-800/90 rounded-3xl p-4 shadow-xl transition-transform mt-4 ${
                 shake ? 'animate-shake' : ''
               }`}
@@ -750,8 +763,18 @@ export const LockScreen: React.FC<LockScreenProps> = ({
 
       {/* Modal Recupero Password tramite Email / OTP */}
       {showRecoveryModal && (
-        <div className="fixed inset-0 z-[10000] bg-black/85 backdrop-blur-md overflow-y-auto p-4">
-          <div className="min-h-full w-full flex items-center justify-center py-2">
+        <div
+          className="fixed inset-0 z-[10000] bg-black/85 backdrop-blur-md overflow-y-auto p-4"
+          onClick={(e) => {
+            if (e.target === e.currentTarget) setShowRecoveryModal(false);
+          }}
+        >
+          <div
+            className="min-h-full w-full flex items-center justify-center py-2"
+            onClick={(e) => {
+              if (e.target === e.currentTarget) setShowRecoveryModal(false);
+            }}
+          >
           <div className="bg-slate-900 border border-slate-800 rounded-3xl max-w-sm w-full p-5 shadow-2xl space-y-4 animate-scale-up">
             <div className="flex items-center justify-between pb-2 border-b border-slate-800">
               <div className="flex items-center gap-2">
@@ -805,7 +828,7 @@ export const LockScreen: React.FC<LockScreenProps> = ({
             )}
 
             {recoveryStep === 'REQUEST' ? (
-              <form onSubmit={handleRequestRecoveryEmail} className="space-y-3">
+              <form onSubmit={handleRequestRecoveryEmail} noValidate className="space-y-3">
                 <p className="text-xs text-slate-300 leading-relaxed">
                   {isDe
                     ? 'Geben Sie Ihre registrierte E-Mail-Adresse ein. Ein 6-stelliger OTP-Sicherheitscode wird sofort erstellt.'
@@ -859,7 +882,7 @@ export const LockScreen: React.FC<LockScreenProps> = ({
                 </div>
               </form>
             ) : (
-              <form onSubmit={handleResetPasswordSubmit} className="space-y-3">
+              <form onSubmit={handleResetPasswordSubmit} noValidate className="space-y-3">
                 {sentOtpCode && (
                   <div className="p-3.5 rounded-2xl bg-indigo-500/15 border border-indigo-500/30 text-center space-y-2">
                     <span className="text-[11px] text-slate-300 block font-medium">

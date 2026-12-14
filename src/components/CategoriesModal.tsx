@@ -168,7 +168,12 @@ export const CategoriesModal: React.FC<CategoriesModalProps> = ({
   const selectedColorObj = getCategoryColorDetails(selectedColor);
 
   return (
-    <div className="fixed inset-0 bg-slate-950/80 backdrop-blur-sm z-50 flex items-end sm:items-center justify-center no-print">
+    <div
+      className="fixed inset-0 bg-slate-950/80 backdrop-blur-sm z-50 flex items-end sm:items-center justify-center no-print"
+      onClick={(e) => {
+        if (e.target === e.currentTarget) onClose();
+      }}
+    >
       <div className="bg-slate-900 border-t sm:border border-slate-700 rounded-t-3xl sm:rounded-3xl max-w-md w-full p-5 shadow-2xl relative animate-slide-up max-h-[92vh] flex flex-col">
         {/* Header */}
         <div className="flex items-center justify-between pb-3 border-b border-slate-800">
@@ -206,6 +211,7 @@ export const CategoriesModal: React.FC<CategoriesModalProps> = ({
           {/* Form Inserimento / Modifica Categoria */}
           <form
             onSubmit={handleSubmit}
+            noValidate
             className={`space-y-3.5 bg-slate-950 p-3.5 rounded-2xl border transition ${
               editingOldName
                 ? 'border-purple-500/70 ring-1 ring-purple-500/30'

@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import {
   Target,
   Trophy,
@@ -95,6 +95,17 @@ export const BudgetsGoalsTab: React.FC<BudgetsGoalsTabProps> = ({
   const [depositGoal, setDepositGoal] = useState<Goal | null>(null);
   const [depositAmount, setDepositAmount] = useState<string>('50');
   const [depositError, setDepositError] = useState<string | null>(null);
+
+  useEffect(() => {
+    const onNativeBack = (event: Event) => {
+      if (depositGoal) {
+        event.preventDefault();
+        setDepositGoal(null);
+      }
+    };
+    window.addEventListener('myfinance-native-back', onNativeBack);
+    return () => window.removeEventListener('myfinance-native-back', onNativeBack);
+  }, [depositGoal]);
 
   const openDepositModal = (goal: Goal) => {
     setDepositGoal(goal);
@@ -495,7 +506,12 @@ export const BudgetsGoalsTab: React.FC<BudgetsGoalsTabProps> = ({
 
       {/* IN-APP DEPOSIT MODAL (No native browser prompt() — APK/WebView safe) */}
       {depositGoal && (
-        <div className="fixed inset-0 bg-slate-950/85 backdrop-blur-sm z-50 flex items-end sm:items-center justify-center p-0 sm:p-4 no-print">
+        <div
+          className="fixed inset-0 bg-slate-950/85 backdrop-blur-sm z-50 flex items-end sm:items-center justify-center p-0 sm:p-4 no-print"
+          onClick={(e) => {
+            if (e.target === e.currentTarget) setDepositGoal(null);
+          }}
+        >
           <div className="bg-slate-900 border-t sm:border border-slate-700 rounded-t-3xl sm:rounded-3xl max-w-sm w-full p-5 shadow-2xl relative animate-slide-up">
             <button
               type="button"
@@ -519,7 +535,7 @@ export const BudgetsGoalsTab: React.FC<BudgetsGoalsTabProps> = ({
               {depositGoal.title} ({formatCurrency(depositGoal.current, true, baseCurrency)} / {formatCurrency(depositGoal.target, true, baseCurrency)})
             </p>
 
-            <form onSubmit={handleConfirmDeposit} className="space-y-3">
+            <form onSubmit={handleConfirmDeposit} noValidate className="space-y-3">
               <div className="flex gap-1.5">
                 {[20, 50, 100, 250].map((preset) => (
                   <button
@@ -549,15 +565,13 @@ export const BudgetsGoalsTab: React.FC<BudgetsGoalsTabProps> = ({
                       : 'Importo da aggiungere'}
                 </label>
                 <input
-                  type="number"
-                  step="0.01"
-                  min="0.01"
+                  type="text"
+                  inputMode="decimal"
                   value={depositAmount}
                   onChange={(e) => {
                     setDepositAmount(e.target.value);
                     if (depositError) setDepositError(null);
                   }}
-                  autoFocus
                   className="w-full bg-slate-950 border border-slate-700 text-white rounded-xl px-3.5 py-2.5 text-base font-bold focus:outline-none focus:border-emerald-500"
                 />
               </div>

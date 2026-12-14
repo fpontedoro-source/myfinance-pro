@@ -33,6 +33,17 @@ export const PrintPreviewModal: React.FC<PrintPreviewModalProps> = ({
     return () => window.removeEventListener(PRINT_EVENT_NAME, handler);
   }, []);
 
+  useEffect(() => {
+    const onTopBack = (event: Event) => {
+      if (payload) {
+        event.preventDefault();
+        setPayload(null);
+      }
+    };
+    window.addEventListener('myfinance-top-back', onTopBack);
+    return () => window.removeEventListener('myfinance-top-back', onTopBack);
+  }, [payload]);
+
   if (!payload) return null;
 
   const activeLang = payload.language || language;
@@ -118,6 +129,9 @@ export const PrintPreviewModal: React.FC<PrintPreviewModalProps> = ({
     <div
       id="myfinance-print-preview-modal"
       className="fixed inset-0 bg-slate-950/90 backdrop-blur-sm z-[10060] flex items-center justify-center p-2 sm:p-4 no-print animate-fade-in"
+      onClick={(e) => {
+        if (e.target === e.currentTarget) setPayload(null);
+      }}
     >
       <div className="bg-slate-900 border border-slate-700/80 rounded-3xl w-full max-w-3xl h-[92vh] flex flex-col shadow-2xl overflow-hidden text-slate-100">
         {/* Header */}

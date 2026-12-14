@@ -170,7 +170,12 @@ export const QuickShortcutsModal: React.FC<QuickShortcutsModalProps> = ({
   };
 
   return (
-    <div className="fixed inset-0 bg-slate-950/85 backdrop-blur-md z-50 flex items-end sm:items-center justify-center p-0 sm:p-4 animate-slide-up">
+    <div
+      className="fixed inset-0 bg-slate-950/85 backdrop-blur-md z-50 flex items-end sm:items-center justify-center p-0 sm:p-4 animate-slide-up"
+      onClick={(e) => {
+        if (e.target === e.currentTarget) onClose();
+      }}
+    >
       <div className="bg-slate-900 border-t sm:border border-slate-800 rounded-t-3xl sm:rounded-3xl max-w-lg w-full p-5 shadow-2xl relative max-h-[92vh] flex flex-col">
         <button
           type="button"
@@ -309,6 +314,7 @@ export const QuickShortcutsModal: React.FC<QuickShortcutsModalProps> = ({
           <form
             ref={formRef}
             onSubmit={handleSubmit}
+            noValidate
             className={`p-4 rounded-2xl bg-slate-950 border space-y-3 transition ${
               editingId ? 'border-amber-500/70 ring-1 ring-amber-500/25' : 'border-indigo-500/30'
             }`}

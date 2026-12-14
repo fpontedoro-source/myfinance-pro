@@ -204,7 +204,12 @@ export const DebtsCreditsModal: React.FC<DebtsCreditsModalProps> = ({
   };
 
   return (
-    <div className="fixed inset-0 bg-slate-950/85 backdrop-blur-md z-50 flex items-end sm:items-center justify-center p-0 sm:p-4 no-print">
+    <div
+      className="fixed inset-0 bg-slate-950/85 backdrop-blur-md z-50 flex items-end sm:items-center justify-center p-0 sm:p-4 no-print"
+      onClick={(e) => {
+        if (e.target === e.currentTarget) onClose();
+      }}
+    >
       <div className="bg-slate-900 border-t sm:border border-slate-800 rounded-t-3xl sm:rounded-3xl max-w-md w-full p-5 shadow-2xl relative max-h-[92vh] overflow-y-auto no-scrollbar animate-slide-up">
         <button
           type="button"
@@ -239,7 +244,7 @@ export const DebtsCreditsModal: React.FC<DebtsCreditsModalProps> = ({
               : 'Traccia prestiti, piani a rate o soldi anticipati ad amici e colleghi.'}
         </p>
 
-        <form onSubmit={handleSubmit} className="space-y-3.5 text-xs">
+        <form onSubmit={handleSubmit} noValidate className="space-y-3.5 text-xs">
           {/* Direction Selector */}
           <div className="grid grid-cols-2 gap-2 bg-slate-950 p-1 rounded-2xl border border-slate-800">
             <button
@@ -382,9 +387,8 @@ export const DebtsCreditsModal: React.FC<DebtsCreditsModalProps> = ({
                 {isDe ? 'Gesamt *' : isEn ? 'Total *' : 'Totale *'}
               </label>
               <input
-                type="number"
-                step="0.01"
-                min="0.01"
+                type="text"
+                inputMode="decimal"
                 value={totalAmount}
                 onChange={(e) => handleTotalChange(e.target.value)}
                 placeholder="0.00"
@@ -397,9 +401,8 @@ export const DebtsCreditsModal: React.FC<DebtsCreditsModalProps> = ({
                 {isDe ? 'Offen *' : isEn ? 'Remaining *' : 'Residuo *'}
               </label>
               <input
-                type="number"
-                step="0.01"
-                min="0"
+                type="text"
+                inputMode="decimal"
                 value={remainingAmount}
                 onChange={(e) => {
                   setRemainingAmount(e.target.value);
@@ -448,9 +451,8 @@ export const DebtsCreditsModal: React.FC<DebtsCreditsModalProps> = ({
                     {isDe ? 'Rate/Monat' : isEn ? 'Monthly' : 'Importo Rata'}
                   </label>
                   <input
-                    type="number"
-                    step="0.01"
-                    min="0"
+                    type="text"
+                    inputMode="decimal"
                     value={monthlyInstallment}
                     onChange={(e) => setMonthlyInstallment(e.target.value)}
                     placeholder="35"
@@ -462,8 +464,8 @@ export const DebtsCreditsModal: React.FC<DebtsCreditsModalProps> = ({
                     {isDe ? 'Bezahlt' : isEn ? 'Paid #' : 'Rate pagate'}
                   </label>
                   <input
-                    type="number"
-                    min="0"
+                    type="text"
+                    inputMode="numeric"
                     value={paidInstallments}
                     onChange={(e) => setPaidInstallments(e.target.value)}
                     placeholder="0"
@@ -475,8 +477,8 @@ export const DebtsCreditsModal: React.FC<DebtsCreditsModalProps> = ({
                     {isDe ? 'Gesamt #' : isEn ? 'Total #' : 'Rate totali'}
                   </label>
                   <input
-                    type="number"
-                    min="1"
+                    type="text"
+                    inputMode="numeric"
                     value={totalInstallments}
                     onChange={(e) => setTotalInstallments(e.target.value)}
                     placeholder="12"

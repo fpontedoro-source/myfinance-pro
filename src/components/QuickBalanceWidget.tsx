@@ -123,7 +123,7 @@ export const QuickBalanceWidget: React.FC<QuickBalanceWidgetProps> = ({
 
   const handleSubmitTransfer = (e: React.FormEvent) => {
     e.preventDefault();
-    const amountNum = parseFloat(transferAmount);
+    const amountNum = parseFloat(transferAmount.replace(',', '.'));
 
     if (isNaN(amountNum) || amountNum <= 0) {
       setValidationError('Inserisci un importo valido maggiore di zero.');
@@ -361,6 +361,7 @@ export const QuickBalanceWidget: React.FC<QuickBalanceWidgetProps> = ({
       {isTransferOpen && (
         <form
           onSubmit={handleSubmitTransfer}
+          noValidate
           className="bg-slate-950/90 border border-indigo-500/30 rounded-2xl p-3.5 space-y-3 animate-fade-in"
         >
           <div className="flex items-center justify-between pb-1 border-b border-slate-800">
@@ -440,9 +441,8 @@ export const QuickBalanceWidget: React.FC<QuickBalanceWidgetProps> = ({
               )}
             </div>
             <input
-              type="number"
-              step="0.01"
-              min="0.01"
+              type="text"
+              inputMode="decimal"
               value={transferAmount}
               onChange={(e) => {
                 setTransferAmount(e.target.value);

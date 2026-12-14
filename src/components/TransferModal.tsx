@@ -114,8 +114,13 @@ export const TransferModal: React.FC<TransferModalProps> = ({
       : 0;
 
   return (
-    <div className="fixed inset-0 bg-slate-950/80 backdrop-blur-sm z-50 flex items-end sm:items-center justify-center no-print animate-fade-in">
-      <div className="bg-slate-900 border-t sm:border border-slate-700 rounded-t-3xl sm:rounded-3xl max-w-md w-full p-5 shadow-2xl relative animate-slide-up">
+    <div
+      onClick={(e) => {
+        if (e.target === e.currentTarget) onClose();
+      }}
+      className="fixed inset-0 bg-slate-950/80 backdrop-blur-sm z-50 flex items-end sm:items-center justify-center no-print animate-fade-in"
+    >
+      <div className="bg-slate-900 border-t sm:border border-slate-700 rounded-t-3xl sm:rounded-3xl max-w-md w-full p-5 shadow-2xl relative animate-slide-up max-h-[88dvh] overflow-y-auto">
         <button
           type="button"
           onClick={onClose}
@@ -136,7 +141,7 @@ export const TransferModal: React.FC<TransferModalProps> = ({
           </div>
         )}
 
-        <form onSubmit={handleSubmit} className="space-y-3">
+        <form onSubmit={handleSubmit} noValidate className="space-y-3">
               <div>
                 <div className="flex items-center justify-between mb-1">
                   <label className="text-xs text-slate-400">

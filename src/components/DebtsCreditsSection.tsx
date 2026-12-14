@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import {
   Users,
   CreditCard,
@@ -62,6 +62,17 @@ export const DebtsCreditsSection: React.FC<DebtsCreditsSectionProps> = ({
   const [postToAccount, setPostToAccount] = useState(true);
   const [payAccountId, setPayAccountId] = useState('');
   const [payError, setPayError] = useState<string | null>(null);
+
+  useEffect(() => {
+    const onNativeBack = (event: Event) => {
+      if (payModalEntry) {
+        event.preventDefault();
+        setPayModalEntry(null);
+      }
+    };
+    window.addEventListener('myfinance-native-back', onNativeBack);
+    return () => window.removeEventListener('myfinance-native-back', onNativeBack);
+  }, [payModalEntry]);
 
   const summary = useMemo(
     () => computeDebtCreditSummary(items, fxSettings),
@@ -480,7 +491,12 @@ export const DebtsCreditsSection: React.FC<DebtsCreditsSectionProps> = ({
 
       {/* Payment / Settlement Modal */}
       {payModalEntry && (
-        <div className="fixed inset-0 bg-slate-950/85 backdrop-blur-sm z-50 flex items-end sm:items-center justify-center p-0 sm:p-4 no-print">
+        <div
+          className="fixed inset-0 bg-slate-950/85 backdrop-blur-sm z-50 flex items-end sm:items-center justify-center p-0 sm:p-4 no-print"
+          onClick={(e) => {
+            if (e.target === e.currentTarget) setPayModalEntry(null);
+          }}
+        >
           <div className="bg-slate-900 border-t sm:border border-slate-700 rounded-t-3xl sm:rounded-3xl max-w-sm w-full p-5 shadow-2xl relative animate-slide-up">
             <button
               type="button"
@@ -516,7 +532,7 @@ export const DebtsCreditsSection: React.FC<DebtsCreditsSectionProps> = ({
               )
             </p>
 
-            <form onSubmit={handleConfirmPayment} className="space-y-3 text-xs">
+            <form onSubmit={handleConfirmPayment} noValidate className="space-y-3 text-xs">
               {/* Quick preset pills */}
               <div className="flex gap-1.5">
                 {payModalEntry.monthlyInstallment &&
@@ -567,15 +583,13 @@ export const DebtsCreditsSection: React.FC<DebtsCreditsSectionProps> = ({
                       : `Importo (${payModalEntry.currency || 'EUR'})`}
                 </label>
                 <input
-                  type="number"
-                  step="0.01"
-                  min="0.01"
+                  type="text"
+                  inputMode="decimal"
                   value={payAmount}
                   onChange={(e) => {
                     setPayAmount(e.target.value);
                     if (payError) setPayError(null);
                   }}
-                  autoFocus
                   className="w-full bg-slate-950 border border-slate-700 text-white rounded-xl px-3.5 py-2.5 text-base font-bold tabular-nums focus:outline-none focus:border-indigo-500"
                 />
               </div>

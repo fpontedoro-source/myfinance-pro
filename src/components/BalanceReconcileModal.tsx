@@ -460,11 +460,18 @@ export const BalanceReconcileModal: React.FC<BalanceReconcileModalProps> = ({
   };
 
   return (
-    <div className="fixed inset-0 bg-slate-950/85 backdrop-blur-md z-50 flex items-end sm:items-center justify-center p-0 sm:p-4 animate-slide-up">
-      <div className="bg-slate-900 border-t sm:border border-slate-700/80 rounded-t-3xl sm:rounded-3xl max-w-2xl w-full p-4 sm:p-6 shadow-2xl relative max-h-[92vh] flex flex-col">
+    <div
+      onClick={(e) => {
+        if (e.target === e.currentTarget) onClose();
+      }}
+      className="fixed inset-0 bg-slate-950/85 backdrop-blur-md z-50 flex items-end sm:items-center justify-center p-0 sm:p-4 animate-slide-up"
+    >
+      <div className="bg-slate-900 border-t sm:border border-slate-700/80 rounded-t-3xl sm:rounded-3xl max-w-2xl w-full p-4 sm:p-6 shadow-2xl relative max-h-[88dvh] flex flex-col">
         {/* Close Button */}
         <button
+          type="button"
           onClick={onClose}
+          aria-label="Chiudi"
           className="absolute top-4 right-4 text-slate-400 hover:text-white p-2 rounded-xl transition hover:bg-slate-800"
         >
           <X className="w-5 h-5" />
@@ -666,7 +673,8 @@ export const BalanceReconcileModal: React.FC<BalanceReconcileModalProps> = ({
                           {isDe ? 'Ausgaben:' : isEn ? 'Expenses:' : 'Uscite:'}
                         </span>
                         <span className="font-bold text-rose-400">
-                          -{formatCurrency(info.expenseSum, true, acc.currency)}
+                          {info.expenseSum > 0 ? '-' : ''}
+                          {formatCurrency(info.expenseSum, true, acc.currency)}
                         </span>
                       </div>
                       <div className="flex items-center justify-between px-1.5 py-0.5">
@@ -684,7 +692,8 @@ export const BalanceReconcileModal: React.FC<BalanceReconcileModalProps> = ({
                           {isDe ? 'Ausgang:' : isEn ? 'Transfer out:' : 'Giroconti out:'}
                         </span>
                         <span className="font-bold text-purple-300">
-                          -{formatCurrency(info.transfersOut, true, acc.currency)}
+                          {info.transfersOut > 0 ? '-' : ''}
+                          {formatCurrency(info.transfersOut, true, acc.currency)}
                         </span>
                       </div>
                     </div>
@@ -896,14 +905,16 @@ export const BalanceReconcileModal: React.FC<BalanceReconcileModalProps> = ({
 
           <div className="flex items-center gap-2 w-full sm:w-auto">
             <button
+              type="button"
               onClick={onClose}
-              className="flex-1 sm:flex-none px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs font-semibold transition"
+              className="flex-1 sm:flex-none px-4 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs font-semibold transition"
             >
               {isDe ? 'Schließen' : isEn ? 'Close' : 'Chiudi'}
             </button>
             <button
+              type="button"
               onClick={handleRecalculateAndNormalize}
-              className="flex-1 sm:flex-none px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold flex items-center justify-center gap-1.5 shadow-lg shadow-indigo-600/30 transition active:scale-95"
+              className="flex-1 sm:flex-none px-4 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold flex items-center justify-center gap-1.5 shadow-lg shadow-indigo-600/30 transition active:scale-95 whitespace-nowrap"
             >
               <RefreshCw
                 className={`w-3.5 h-3.5 ${recalculateSuccess ? 'animate-spin' : ''}`}
@@ -912,8 +923,8 @@ export const BalanceReconcileModal: React.FC<BalanceReconcileModalProps> = ({
                 {isDe
                   ? 'Alles neu berechnen'
                   : isEn
-                    ? 'Recalculate & Normalize All'
-                    : 'Ricalcola & Normalizza Tutto'}
+                    ? 'Recalculate & Normalize'
+                    : 'Ricalcola & Normalizza'}
               </span>
             </button>
           </div>

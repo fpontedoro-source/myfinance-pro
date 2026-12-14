@@ -126,13 +126,19 @@ export const FxRatesModal: React.FC<FxRatesModalProps> = ({
   };
 
   return (
-    <div className="fixed inset-0 bg-slate-950/80 backdrop-blur-sm z-50 flex items-end sm:items-center justify-center no-print">
-      <div className="bg-slate-900 border-t sm:border border-slate-700 rounded-t-3xl sm:rounded-3xl max-w-md w-full p-5 shadow-2xl relative animate-slide-up max-h-[90vh] overflow-y-auto">
+    <div
+      onClick={(e) => {
+        if (e.target === e.currentTarget) onClose();
+      }}
+      className="fixed inset-0 bg-slate-950/80 backdrop-blur-sm z-50 flex items-end sm:items-center justify-center no-print"
+    >
+      <div className="bg-slate-900 border-t sm:border border-slate-700 rounded-t-3xl sm:rounded-3xl max-w-md w-full p-5 shadow-2xl relative animate-slide-up max-h-[88dvh] overflow-y-auto">
         <div className="w-12 h-1 bg-slate-700 rounded-full mx-auto mb-3 sm:hidden" />
 
         <button
           type="button"
           onClick={onClose}
+          aria-label="Chiudi"
           className="absolute top-4 right-4 text-slate-400 hover:text-white min-h-[40px] min-w-[40px] flex items-center justify-center rounded-xl transition"
         >
           <X className="w-5 h-5" />
@@ -160,7 +166,7 @@ export const FxRatesModal: React.FC<FxRatesModalProps> = ({
           </div>
         </div>
 
-        <form onSubmit={handleSubmit} className="space-y-4">
+        <form onSubmit={handleSubmit} noValidate className="space-y-4">
           {/* Base Currency Selection */}
           <div>
             <label className="block text-xs text-slate-400 font-semibold mb-1.5">
@@ -250,9 +256,8 @@ export const FxRatesModal: React.FC<FxRatesModalProps> = ({
                       {info?.flag} 1 EUR = {code}
                     </label>
                     <input
-                      type="number"
-                      step="0.0001"
-                      min="0.0001"
+                      type="text"
+                      inputMode="decimal"
                       value={rateDrafts[code]}
                       onChange={(e) => {
                         setRateDrafts((prev) => ({ ...prev, [code]: e.target.value }));

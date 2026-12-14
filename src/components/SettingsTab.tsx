@@ -190,6 +190,45 @@ export const SettingsTab: React.FC<SettingsTabProps> = ({
     return () => window.removeEventListener('myfinance:files-updated', syncFilesCount);
   }, []);
 
+  useEffect(() => {
+    const onNativeBack = (event: Event) => {
+      if (isFoldersModalOpen) {
+        event.preventDefault();
+        setIsFoldersModalOpen(false);
+        setSavedFilesCount(getSavedAppFiles().length);
+      } else if (isSecurityModalOpen) {
+        event.preventDefault();
+        setIsSecurityModalOpen(false);
+      } else if (isAutoBackupModalOpen) {
+        event.preventDefault();
+        setIsAutoBackupModalOpen(false);
+        setAutoBackupSettings(getAutoBackupSettings());
+      } else if (isReconcileModalOpen) {
+        event.preventDefault();
+        setIsReconcileModalOpen(false);
+      } else if (isPasteModalOpen) {
+        event.preventDefault();
+        setIsPasteModalOpen(false);
+      } else if (isReportModalOpen) {
+        event.preventDefault();
+        setIsReportModalOpen(false);
+      } else if (isHtmlModalOpen) {
+        event.preventDefault();
+        setIsHtmlModalOpen(false);
+      }
+    };
+    window.addEventListener('myfinance-native-back', onNativeBack);
+    return () => window.removeEventListener('myfinance-native-back', onNativeBack);
+  }, [
+    isFoldersModalOpen,
+    isSecurityModalOpen,
+    isAutoBackupModalOpen,
+    isReconcileModalOpen,
+    isPasteModalOpen,
+    isReportModalOpen,
+    isHtmlModalOpen,
+  ]);
+
   const resolveBackupPayload = () => {
     if (getBackupPayload) return getBackupPayload();
     return {
@@ -1585,9 +1624,15 @@ INSTRUCTIONS (ENGLISH):
 
       {/* MODAL: Incolla Testo Backup JSON */}
       {isPasteModalOpen && (
-        <div className="fixed inset-0 bg-slate-950/85 backdrop-blur-md z-50 flex items-end sm:items-center justify-center p-0 sm:p-4 animate-slide-up">
+        <div
+          className="fixed inset-0 bg-slate-950/85 backdrop-blur-md z-50 flex items-end sm:items-center justify-center p-0 sm:p-4 animate-slide-up"
+          onClick={(e) => {
+            if (e.target === e.currentTarget) setIsPasteModalOpen(false);
+          }}
+        >
           <div className="bg-slate-900 border-t sm:border border-slate-800 rounded-t-3xl sm:rounded-3xl max-w-md w-full p-5 shadow-2xl relative max-h-[90vh] flex flex-col">
             <button
+              type="button"
               onClick={() => setIsPasteModalOpen(false)}
               className="absolute top-4 right-4 text-slate-400 hover:text-white p-2 rounded-xl"
             >
@@ -1605,7 +1650,7 @@ INSTRUCTIONS (ENGLISH):
                   : "Incolla qui il codice JSON esportato in precedenza per ripristinare all'istante tutte le tue transazioni e conti."}
             </p>
 
-            <form onSubmit={handlePasteSubmit} className="space-y-3 flex-1 flex flex-col">
+            <form onSubmit={handlePasteSubmit} noValidate className="space-y-3 flex-1 flex flex-col">
               <textarea
                 value={pasteText}
                 onChange={(e) => setPasteText(e.target.value)}
@@ -1644,9 +1689,15 @@ INSTRUCTIONS (ENGLISH):
 
       {/* MODAL: Report PDF Mensile Riassuntivo */}
       {isReportModalOpen && (
-        <div className="fixed inset-0 bg-slate-950/85 backdrop-blur-md z-50 flex items-end sm:items-center justify-center p-0 sm:p-4 animate-slide-up">
+        <div
+          className="fixed inset-0 bg-slate-950/85 backdrop-blur-md z-50 flex items-end sm:items-center justify-center p-0 sm:p-4 animate-slide-up"
+          onClick={(e) => {
+            if (e.target === e.currentTarget) setIsReportModalOpen(false);
+          }}
+        >
           <div className="bg-slate-900 border-t sm:border border-slate-800 rounded-t-3xl sm:rounded-3xl max-w-lg w-full p-5 shadow-2xl relative max-h-[92vh] flex flex-col">
             <button
+              type="button"
               onClick={() => setIsReportModalOpen(false)}
               className="absolute top-4 right-4 text-slate-400 hover:text-white p-2 rounded-xl transition"
             >
@@ -1837,9 +1888,15 @@ INSTRUCTIONS (ENGLISH):
 
       {/* MODAL: Come Scaricare il Codice HTML */}
       {isHtmlModalOpen && (
-        <div className="fixed inset-0 bg-slate-950/85 backdrop-blur-md z-50 flex items-end sm:items-center justify-center p-0 sm:p-4 animate-slide-up">
+        <div
+          className="fixed inset-0 bg-slate-950/85 backdrop-blur-md z-50 flex items-end sm:items-center justify-center p-0 sm:p-4 animate-slide-up"
+          onClick={(e) => {
+            if (e.target === e.currentTarget) setIsHtmlModalOpen(false);
+          }}
+        >
           <div className="bg-slate-900 border-t sm:border border-slate-800 rounded-t-3xl sm:rounded-3xl max-w-lg w-full p-5 shadow-2xl relative max-h-[92vh] flex flex-col">
             <button
+              type="button"
               onClick={() => setIsHtmlModalOpen(false)}
               className="absolute top-4 right-4 text-slate-400 hover:text-white p-2 rounded-xl transition"
             >

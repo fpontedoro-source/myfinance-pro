@@ -104,7 +104,12 @@ export const RulesModal: React.FC<RulesModalProps> = ({
     category && !categories.includes(category) ? [category, ...categories] : categories;
 
   return (
-    <div className="fixed inset-0 bg-slate-950/80 backdrop-blur-sm z-50 flex items-end sm:items-center justify-center no-print">
+    <div
+      className="fixed inset-0 bg-slate-950/80 backdrop-blur-sm z-50 flex items-end sm:items-center justify-center no-print"
+      onClick={(e) => {
+        if (e.target === e.currentTarget) onClose();
+      }}
+    >
       <div className="bg-slate-900 border-t sm:border border-slate-700 rounded-t-3xl sm:rounded-3xl max-w-md w-full p-5 shadow-2xl relative animate-slide-up max-h-[90vh] flex flex-col">
         <div className="w-12 h-1 bg-slate-700 rounded-full mx-auto mb-3 sm:hidden" />
 
@@ -141,6 +146,7 @@ export const RulesModal: React.FC<RulesModalProps> = ({
         <div ref={scrollContainerRef} className="overflow-y-auto no-scrollbar flex-1 space-y-4">
           <form
             onSubmit={handleSubmitRule}
+            noValidate
             className={`bg-slate-950 p-3.5 rounded-2xl border space-y-2.5 transition ${
               editingRule ? 'border-indigo-500/60 ring-1 ring-indigo-500/30' : 'border-slate-800'
             }`}
